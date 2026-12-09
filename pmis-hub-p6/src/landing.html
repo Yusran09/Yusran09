@@ -1,0 +1,31 @@
+<div class="hub-login v2-land" id="hubLogin" hidden>
+  <div class="v2-land__wrap">
+    <section class="v2-land__copy">
+      <div class="hub-login__brand v2-land__brand"><b id="lgTitle">ADH PMIS Hub</b><span id="lgProject">Arunika Deepwater Hub</span></div>
+      <div class="v2-land__lead">
+        <p class="v2-eyebrow">Project Management Information System</p>
+        <h1 class="v2-land__title">From steel cut to <em>first&nbsp;gas</em>, one line of sight.</h1>
+        <p class="v2-land__lede">Weekly progress, schedule health, cost and execution data in one governed source for site teams, project controls and the steering committee.</p>
+      </div>
+      <form class="hub-login__card" id="lgForm" novalidate aria-labelledby="lgFormTitle">
+        <div class="v2-land__formhd"><h2 id="lgFormTitle">Sign in</h2><span class="v2-land__lock"><i data-icon="check-circle"></i>Secure session</span></div>
+        <div class="hub-msg" id="lgMsg" role="alert" hidden><i data-icon="warning"></i><span></span></div>
+        <div class="ui-field"><label for="lgUser">Username</label><input class="ui-input" id="lgUser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required></div>
+        <div class="ui-field"><label for="lgPin">PIN</label><input class="ui-input" id="lgPin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" enterkeyhint="go" required></div>
+        <label class="hub-check"><input type="checkbox" id="lgRemember"> Remember me on this device for 7 days</label>
+        <button type="submit" class="ui-btn ui-btn--primary" id="lgBtn"><i data-icon="user"></i> Sign in</button>
+        <p class="hub-sub">Your PIN is verified on the server and is never stored in this page or in the browser.</p>
+      </form>
+      <ul class="v2-land__facts" aria-label="What the hub covers">
+        <li><b>Weekly</b><span>data-date cut-off</span></li>
+        <li><b>EVM</b><span>SPI · CPI · EAC · VAC</span></li>
+        <li><b>DCMA-14</b><span>schedule health</span></li>
+      </ul>
+      <p class="v2-land__status" role="status"><span class="v2-live" data-state="wait" aria-hidden="true"></span><span id="v2LinkTxt">Connecting to the project server…</span><span class="v2-land__ver" id="v2Ver"></span></p>
+    </section>
+    <section class="v2-land__stage" aria-hidden="true">
+      <div class="v2-scene" data-scene="land"></div>
+    </section>
+  </div>
+  <div class="hub-login__ft" id="lgVer">Connecting…</div>
+</div>
