@@ -1,6 +1,6 @@
 /* ADH PMIS Hub · Cost summary (lens a · Project cost Company vs AFE) – cost cut-off */
 const P = HUB.p7, f = P.f, esc = ADH.util.esc, I = ADH.icon, CH = ADH.charts;
-const colM = (key, label, kf, o) => Object.assign({key: key, label: label, type: 'usdM', dp: 1, width: 92,
+const colM = (key, label, kf, o) => Object.assign({key: key, label: label, type: 'usdM', dp: 1, width: 72,
   fmt: (v, r) => P.v(kf(r, key), v, v == null ? '–' : f.M(v)), xget: (r) => (r[key] == null ? '' : r[key] / 1e6)}, o || {});
 
 function rows(M) {
@@ -35,12 +35,12 @@ HUB.register('cost', {
     if (!M.ok) { main.innerHTML = ''; P.state(main, 'missing', M.missing.join(', ')); return; }
     const scope = ctx.scope, A = M.lensA, ks = P.scopeK(M, scope), one = ks.length === 1 && scope !== 'ALL' ? ks[0] : null, S = one ? A.c[one] : A.p, CT = M.cont;
     const pg = await P.page(main, {M: M, title: 'Cost Summary', sub: (one ? one + ' · ' + esc(M.con[one].name) : 'Project · K0–K5 + contingency') + ' · lens a: Company cost vs AFE · USD M', actions: [['p7x', 'download', 'Excel']], k2: true,
-      chips: P.prov('Derived', 'Commitment LSTK = ACA + approved VO (D-06); incurred = certified + accrual (fact_evm_monthly AC); EAC of record from fact_eac_monthly.')});
+      chips: P.prov('Derived', 'Commitment LSTK = ACA + approved VO; incurred = certified + accrual (fact_evm_monthly AC); EAC of record from fact_eac_monthly.')});
     if (!ctx.isCurrent()) return;
     P.$('#p7x', main).onclick = () => excel(M, scope);
     const rag = EVM.rag, afe = S.afe, eva = S.eac_vs_afe;
-    P.kpi(pg.k, {label: 'AFE', value: f.M(afe), unit: 'USD M', rag: 'neutral', note: one ? 'Contract AFE (excl. contingency)' : 'Σ contract AFE ' + f.M(A.p.afe_contracts) + ' + contingency ' + f.M(A.p.contingency_initial)}, 'Authorised budget. Project AFE = Σ dim_contract.afe_usd + contingency INITIAL (R-07).', one ? 'lensA.c.' + one + '.afe' : 'lensA.p.afe', afe, 'cost');
-    P.kpi(pg.k, {label: 'Commitment', value: f.M(S.commitment), unit: 'USD M', rag: 'neutral', note: f.pct(S.pct_committed) + ' of AFE'}, 'LSTK: ACA + approved VO at cut-off (D-06). Owner / services: fact_commitment (PO / service orders).', one ? 'lensA.c.' + one + '.commitment' : 'lensA.p.commitment', S.commitment, 'cost');
+    P.kpi(pg.k, {label: 'AFE', value: f.M(afe), unit: 'USD M', rag: 'neutral', note: one ? 'Contract AFE (excl. contingency)' : 'Σ contract AFE ' + f.M(A.p.afe_contracts) + ' + contingency ' + f.M(A.p.contingency_initial)}, 'Authorised budget. Project AFE = Σ dim_contract.afe_usd + contingency INITIAL.', one ? 'lensA.c.' + one + '.afe' : 'lensA.p.afe', afe, 'cost');
+    P.kpi(pg.k, {label: 'Commitment', value: f.M(S.commitment), unit: 'USD M', rag: 'neutral', note: f.pct(S.pct_committed) + ' of AFE'}, 'LSTK: ACA + approved VO at cut-off. Owner / services: fact_commitment (PO / service orders).', one ? 'lensA.c.' + one + '.commitment' : 'lensA.p.commitment', S.commitment, 'cost');
     P.kpi(pg.k, {label: 'Incurred', value: f.M(S.incurred), unit: 'USD M', rag: 'neutral', note: 'certified ' + f.M(S.certified) + ' + accrual ' + f.M(S.accrual)}, 'Incurred = certified + accrual = Σ fact_evm_monthly.ac_usd_cum at cost cut-off (K-EVM-03).', one ? 'lensA.c.' + one + '.incurred' : 'lensA.p.incurred', S.incurred, 'cost');
     P.kpi(pg.k, {label: 'EAC (official)', value: f.M(S.eac), unit: 'USD M', rag: 'neutral', note: 'Δ vs ' + f.d(M.meta.prev_cutoff) + ' ' + f.sM(S.d_eac)}, 'K-EVM-11 · EAC of record = Σ fact_eac_monthly.eac_usd_official at cost cut-off (CAM EAC, rolled up). Statistical EACs are reasonableness tests only.', one ? 'lensA.c.' + one + '.eac' : 'lensA.p.eac', S.eac, 'cost');
     P.kpi(pg.k2, {label: 'EAC vs AFE', value: f.spct(eva, 2), rag: rag.afe(eva), ragLabel: P.RL[rag.afe(eva)], note: 'EAC − AFE ' + f.sM(S.eac - afe)}, 'K-CST-07 = (EAC − AFE) ÷ AFE. Green ≤ 0 · amber ≤ +5 % · red > +5 %.', one ? 'lensA.c.' + one + '.eac_vs_afe' : 'lensA.p.eac_vs_afe', eva, 'cost');
@@ -52,7 +52,7 @@ HUB.register('cost', {
     const t = P.card(pg.g, 'p7cT', 'Cost by contract and owner cost', 'Lens a · USD M at cost cut-off · CB = AFE + drawdown; the contingency row shows the remaining reserve (CB + RC = AFE)', 's-12');
     const R = rows(M).filter((r) => r._cont || P.inScope(scope, r.k));
     ADH.table(t, {caption: 'Cost by contract', rows: R, totals: !one, totalLabel: 'Total project', compact: true, height: 360, exportName: 'ADH_cost_by_contract', sheetName: 'Cost by contract', search: false,
-      columns: [{key: 'name', label: 'Contract', width: 220, fmt: (v, r) => esc(v) + (r && r.kind ? ' <span class="p7-tag">' + esc(r.kind) + '</span>' : '')},
+      columns: [{key: 'name', label: 'Contract', width: 220, wrap: true, fmt: (v, r) => esc(v) + (r && r.kind ? ' <span class="p7-tag">' + esc(r.kind) + '</span>' : '')},
         colM('afe', 'AFE', key, {sum: true}), colM('cb', 'CB / RC', key, {sum: true}), colM('commitment', 'Commitment', key, {sum: true}),
         {key: 'pct_committed', label: '% committed', type: 'pct', fmt: (v) => f.pct(v), agg: (s) => (s.afe ? s.commitment / (s.afe) : null)},
         colM('incurred', 'Incurred', key, {sum: true}), {key: 'pct_incurred', label: '% of EAC', type: 'pct', fmt: (v) => f.pct(v), agg: (s) => (s.eac ? s.incurred / s.eac : null)},
@@ -85,10 +85,10 @@ HUB.register('cost', {
     const ac = P.card(pg.g, 'p7cA', 'After cost cut-off', 'Records dated after ' + f.D(M.meta.cost_cutoff) + ' – reported here, not in the cost figures', 's-4');
     const aft = M.chg.after.filter((x) => P.inScope(scope, x.contract)).map((x) => ({id: x.id, type: x.type, contract: x.contract, date: x.submission || x.raised || x.noc || x.status_date || '', value: x.value}))
       .concat(CT.after.map((x) => ({id: x.cont_txn_id, type: 'CONTINGENCY', contract: '', date: x.txn_date, value: x.amount_usd})));
-    ac.innerHTML = aft.length ? P.htable([{l: 'Record', k: 'id'}, {l: 'Type', k: 'type'}, {l: 'Contract', k: 'contract'}, {l: 'Date', k: 'date', f: (v) => f.d(v)}, {l: 'USD M', k: 'value', n: 1, f: (v) => f.M(v)}], aft, {caption: 'Records after cost cut-off'}) :
+    ac.innerHTML = aft.length ? P.htable([{l: 'Record', k: 'id', f: (v, r) => esc(v) + '<small>' + esc(P.hum(r.type, 'Type')) + '</small>'}, {l: 'Contract', k: 'contract'}, {l: 'Date', k: 'date', f: (v) => f.d(v)}, {l: 'USD M', k: 'value', n: 1, f: (v) => f.M(v)}], aft, {caption: 'Records after cost cut-off'}) :
       '<p class="p7-note">No VO, trend, claim or contingency record after the cost cut-off.</p>';
     const br = P.card(pg.g, 'p7cB', 'EAC movement bridge', f.mon(M.bridge.from) + ' → ' + f.mon(M.bridge.to) + ' · change in recorded drivers vs change in EAC of record · USD M', 's-8');
-    const bcols = [{key: 'driver', label: 'Driver', width: 260}].concat(M.contracts.filter((k) => P.inScope(scope, k)).map((k) => colM(k, k, (r) => 'bridge.' + r.key + '.' + k)), one ? [] : [colM('total', 'Total', (r) => 'bridge.' + r.key + '.total')]);
+    const bcols = [{key: 'driver', label: 'Driver', width: 220, wrap: true}].concat(M.contracts.filter((k) => P.inScope(scope, k)).map((k) => colM(k, k, (r) => 'bridge.' + r.key + '.' + k, {width: 64})), one ? [] : [colM('total', 'Total', (r) => 'bridge.' + r.key + '.total', {width: 64})]);
     ADH.table(br, {caption: 'EAC movement bridge', rows: M.bridge.rows, compact: true, search: false, height: 300, exportName: 'ADH_EAC_bridge', sheetName: 'EAC bridge', columns: bcols});
     HUB.out = HUB.out || {}; HUB.out.cost = {scope: scope, eac: S.eac, afe: afe, headroom: S.headroom, rc: CT.rc, adequacy: CT.adequacy, residual: W.residual};
   }

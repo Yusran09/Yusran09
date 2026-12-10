@@ -621,7 +621,7 @@
     CIDS.forEach(function (k) {
       var c = X.c[k], afe = n(CON[k].afe_usd), dd = drawK[k] || 0;
       var comm = lstk[k] ? n(CON[k].aca_usd) + FC.vo_approved[k] : (COMM[k] != null ? COMM[k] : null);
-      A.c[k] = { afe: afe, drawdown: dd, cb: afe + dd, commitment: comm, commitment_src: lstk[k] ? 'ACA + approved VO (D-06)' : 'fact_commitment (PO / service orders)', commitment_ds: COMM[k] != null ? COMM[k] : null,
+      A.c[k] = { afe: afe, drawdown: dd, cb: afe + dd, commitment: comm, commitment_src: lstk[k] ? 'ACA + approved VO' : 'Purchase and service orders', commitment_ds: COMM[k] != null ? COMM[k] : null,
         pct_committed: comm == null ? null : div(comm, afe), incurred: c.ac, certified: c.cert, accrual: c.ac - c.cert, pct_incurred: div(c.ac, c.eac),
         etc: c.eac - c.ac, eac: c.eac, eac_vs_afe: div(c.eac - afe, afe), rag_afe: EVM.rag.afe(div(c.eac - afe, afe)), headroom: afe - c.eac, unfunded: c.eac - (afe + dd), eac_prev: c.eac_prev, d_eac: c.d_eac };
     });
@@ -717,7 +717,7 @@
       var pd = pvc.length; for (var j = 0; j < pvc.length; j++) if (pvc[j] >= t.bac - 0.5) { pd = j + 1; break; }
       var es = EVM.es(pvc, t.bcwp, at, pd); t.es_wk = es.es; t.at_wk = at; t.pd_wk = pd; t.svt_wk = es.svt; t.spit = es.spit; t.ieact_wk = es.ieact;
       t.rag_spi = EVM.rag.idx(t.spi); t.rag_cpi = EVM.rag.idx(t.cpi);
-      // weekly curve (from first PV week to data date) + EAC_MH projection marker
+      // weekly curve (from first PV week to data date) + EAC (MH) projection marker
       var byW = {}; PROD.forEach(function (r) { var w = d10(r.week_ending); if (w <= DD) { var o = byW[w] || (byW[w] = { e: 0, a: 0 }); o.e += n(r.earned_mh_wk); o.a += n(r.actual_mh_wk); } });
       var ce = 0, ca = 0, curve = wk.filter(function (w) { return w <= DD; }).map(function (w, i) { var b = byW[w] || { e: 0, a: 0 }; ce += b.e; ca += b.a; return { week: w, bcws: pvc[i], bcwp: ce, acwp: ca }; });
       LC = { asof: DD, rows: rows, total: t, curve: curve, pv_weeks: wk, pv_cum: pvc, contractor_var: rows.filter(function (r) { return r.var_required; }).map(function (r) { return { var_id: 'CVAR-' + DD.slice(0, 7) + '-' + r.ca.slice(3), ca: r.ca, lens: 'MH · K1 contractor', triggers: r.triggers, spi: r.spi, cpi: r.cpi, svp: r.svp, cvp: r.cvp, cause: 'Contractor input required', status: 'Draft' }; }) };
@@ -889,10 +889,11 @@
         note: 'Potential recovery from K1, shown separately; never netted against EAC or the waterfall.' };
       var comp = lines.filter(function (l) { return l.company; });
       var inE = sum(comp.filter(function (l) { return l.in_eac_yes; }), function (l) { return l.usd; }), outE = sum(comp.filter(function (l) { return !l.in_eac_yes; }), function (l) { return l.usd; });
-      var drivers = lines.filter(function (l) { return l.company; }).slice().sort(function (a, b) { return b.usd - a.usd; }).slice(0, 2);
+      var drvM = {}; comp.forEach(function (l) { var dk = l.ref || l.id, dv = drvM[dk] || (drvM[dk] = { ref: dk, title: l.title, usd: 0 }); dv.usd += l.usd || 0; });
+      var drivers = Object.keys(drvM).map(function (dk) { return drvM[dk]; }).sort(function (a, b) { return b.usd - a.usd; }).slice(0, 2);
       var REC = tab('fact_recovery_action').map(function (r) { var c = n(r.cost_usd), a = nn(r.achieved_recovery_d); return { id: r.action_id, contract: r.contract_id, type: r.action_type, description: r.description, status: r.status, cost: c, bearer: r.cost_bearer, planned: nn(r.planned_recovery_d), achieved: a, usd_per_day: a ? c / a : null, start: d10(r.start_date), end: d10(r.end_date) }; });
       var standby = lines.filter(function (l) { return l.recover; }).map(function (l) { return { id: l.id, contract: l.contract, ref: l.ref, title: l.title, milestone: l.milestone, days: l.days, usd: l.usd, recover: l.recover, in_eac: l.in_eac }; });
-      FD.items.filter(function (it) { return it.type === 'CLAIM' && it.contract !== 'K1' && it.event && EVTD[it.event] && EVTD[it.event].event_category === 'OTHER_CONTRACTOR'; }).forEach(function (it) { standby.push({ id: it.id, contract: it.contract, ref: it.event, title: 'Claim ' + it.id + ' (' + it.status + ')', milestone: it.milestone, days: it.eot_claimed, usd: it.cost_claimed, recover: 'K1 via LD (capped)', in_eac: it.stage === 'claim_in_eac' ? 'Yes' : 'No – exposure' + (it.linked ? ' (linked ' + it.linked / 1e6 + ' M in EAC)' : '') }); });
+      FD.items.filter(function (it) { return it.type === 'CLAIM' && it.contract !== 'K1' && it.event && EVTD[it.event] && EVTD[it.event].event_category === 'OTHER_CONTRACTOR'; }).forEach(function (it) { standby.push({ id: it.id, contract: it.contract, ref: it.event, title: 'Claim ' + it.id + ' (' + it.status + ')', milestone: it.milestone, days: it.eot_claimed, usd: it.cost_claimed, recover: 'K1 via LD (capped)', in_eac: it.stage === 'claim_in_eac' ? 'Yes' : 'No – exposure' + (it.linked ? ' (linked ' + (it.linked / 1e6).toFixed(1) + ' M in EAC)' : '') }); });
       var cumSrc = {}; comp.forEach(function (l) { var m = l.src_date ? meOf(l.src_date) : meOf(asof); (cumSrc[l.type] = cumSrc[l.type] || {})[m] = (cumSrc[l.type][m] || 0) + l.usd; });
       var fg = msBy['MS-K1-18'], sa = msBy['MS-K1-13'];
       var nProg = REC.filter(function (r) { return r.status === 'IN_PROGRESS'; }).length, nProp = REC.filter(function (r) { return r.status === 'PROPOSED'; });
@@ -917,7 +918,8 @@
 
     /* ---------- DQ (reported tests computed from the same data) ---------- */
     M.dq = {
-      X03: { labels: (function () { var o = {}; Object.keys(EAC).forEach(function (k) { o[EAC[k].eac_method] = (o[EAC[k].eac_method] || 0) + 1; }); return o; })(), cpi_labelled: Object.keys(EAC).filter(function (k) { return /CPI/.test(EAC[k].eac_method || ''); }).length },
+      X03: { labels: (function () { var o = {}; Object.keys(EAC).forEach(function (k) { o[EAC[k].eac_method] = (o[EAC[k].eac_method] || 0) + 1; }); return o; })(), cpi_labelled: Object.keys(EAC).filter(function (k) { return /CPI/.test(EAC[k].eac_method || ''); }).length,
+        mismatch: Object.keys(EAC).filter(function (k) { return /CPI/.test(EAC[k].eac_method || '') && X.ca && X.ca[k] && X.ca[k].cpi > 0 && X.ca[k].bac > 0; }).map(function (k) { var x = X.ca[k], ref = x.bac / x.cpi; return { ca: k, eac: x.eac, ref: ref, gap: x.eac / ref - 1 }; }).filter(function (o) { return isFinite(o.gap) && Math.abs(o.gap) > 0.05; }).sort(function (a, b) { return Math.abs(b.gap) - Math.abs(a.gap); }) },
       X05: { max_probability_pct: TR.reduce(function (m, t) { return Math.max(m, n(t.probability_pct)); }, 0), unit: TR.reduce(function (m, t) { return Math.max(m, n(t.probability_pct)); }, 0) <= 1 ? 'fraction' : 'percent' },
       X06: { vo: FC.items.filter(function (it) { return it.type === 'VO' && it.stage === 'after'; }).map(function (it) { return it.id; }), trend: FC.items.filter(function (it) { return it.type === 'TREND' && it.stage === 'after'; }).map(function (it) { return it.id; }), contingency: CONT.after.map(function (t) { return t.cont_txn_id; }), claim: FC.items.filter(function (it) { return it.type === 'CLAIM' && it.stage === 'after'; }).map(function (it) { return it.id; }) },
       X07: { balance_cost_cutoff: CONT.rc, balance_data_date: CONT.balance_dd, movement: CONT.after_cutoff_movement },
@@ -942,9 +944,9 @@
       'K-PRD-07': MM ? MM.lop_mh : null
     };
 
-    M.contracts = CIDS; M.lstk = lstk; M.con = CIDS.reduce(function (o, k) { o[k] = { name: CON[k].contract_name, form: CON[k].contract_form, aca: n(CON[k].aca_usd), afe: n(CON[k].afe_usd), tfc: d10(CON[k].tfc_date), lstk: lstk[k] }; return o; }, {});
+    M.contracts = CIDS; M.lstk = lstk; M.con = CIDS.reduce(function (o, k) { o[k] = { name: CON[k].contract_name, form: CON[k].contract_form, aca: n(CON[k].aca_usd), afe: n(CON[k].afe_usd), tfc: d10(CON[k].tfc_date), lstk: lstk[k], ret_limit: CON[k].retention_limit_usd == null || CON[k].retention_limit_usd === '' ? null : n(CON[k].retention_limit_usd) }; return o; }, {});
     M.ca = X.ca; M.cam = CA; M.rca = X.r; M.rca_ids = RIDS; M.rca_meta = RCA; M.fac = X.f; M.c = X.c; M.p = PRJ;
-    M.ser = SER; M.proj = PROJ; M.lensA = A; M.lensB = LB; M.lensC = LC; M.wf = WF; M.cont = CONT; M.eac_trend = EAC_T; M.bridge = BR;
+    M.ser = SER; M.proj = PROJ; M.lensA = A; M.lensB = LB; M.lensC = LC && LC.total && LC.total.bac > 0 ? LC : null; M.wf = WF; M.cont = CONT; M.eac_trend = EAC_T; M.bridge = BR;
     M.funnel = { cut: FC, dd: FD }; M.chg = CHG; M.risk = RSK; M.cf = CF; M.imp = IMP; M.mm = MM; M.mp = MP; M.pob = POB; M.var = VAR; M.var_required = varReq; M.kpi = K;
     M.index_trend = (function () {
       var out = []; for (var i3 = P.index_trend_months - 1; i3 >= 0; i3--) {
@@ -1049,7 +1051,18 @@
     return H.read(t, q).catch(function (e) {
       var c = (e && e.code) || '';
       if (/^FORBIDDEN/.test(c)) { P.denied[t] = 1; return undefined; }
-      if (/UNKNOWN_TABLE|BAD_QUERY|NOT_FOUND/.test(c)) { P.missing[t] = 1; return undefined; }
+      var msg = String((e && e.message) || '');
+      if (/UNKNOWN_TABLE|BAD_QUERY|NOT_FOUND/.test(c) || (/VALIDATION/.test(c) && /unknown table|no such table|not found/i.test(msg))) { P.missing[t] = 1; return undefined; }
+      if (/VALIDATION/.test(c) && /unknown column/i.test(msg)) {
+        if (!q || !q.select || / in where/i.test(msg)) { P.missing[t] = 1; return undefined; }
+        var q2 = {}; Object.keys(q).forEach(function (x) { if (x !== 'select') q2[x] = q[x]; });   // read the columns the table has; absent ones stay empty
+        return H.read(t, q2).catch(function (e2) {
+          var c2 = (e2 && e2.code) || '';
+          if (/^FORBIDDEN/.test(c2)) { P.denied[t] = 1; return undefined; }
+          if (/UNKNOWN_TABLE|BAD_QUERY|NOT_FOUND|VALIDATION/.test(c2)) { P.missing[t] = 1; return undefined; }
+          throw e2;
+        });
+      }
       throw e;
     });
   }
@@ -1153,7 +1166,7 @@
       '<span class="p7-tag">' + esc(v.lens) + '</span>' + v.triggers.map(function (t) { return '<span class="p7-tag" data-rag="crit">' + I('warning', { cls: 'sm' }) + ' ' + esc(t) + '</span>'; }).join('') +
       '<span class="p7-tag">' + esc(v.status) + '</span></div></div>' +
       '<div class="p7-var__m">' + (v.lens.indexOf('MH') >= 0 ?
-        [['SPI_MH', f.idx(v.spi)], ['CPI_MH', f.idx(v.cpi)], ['SV%', f.spct(v.svp)], ['CV%', f.spct(v.cvp)]] :
+        [['SPI (MH)', f.idx(v.spi)], ['CPI (MH)', f.idx(v.cpi)], ['SV%', f.spct(v.svp)], ['CV%', f.spct(v.cvp)]] :
         [['SV cum', f.sM(m.sv)], ['SV%', f.spct(m.svp)], ['CV cum', f.sM(m.cv)], ['CV%', f.spct(m.cvp)], ['SPI', f.idx(m.spi)], ['CPI', f.idx(m.cpi)], ['SV month', f.sM((v.month || {}).sv)], ['CV month', f.sM((v.month || {}).cv)], ['ΔEAC', f.sM(v.d_eac)], ['VAC', f.sM(v.vac)], ['SV(t)', v.svt == null ? '–' : num(v.svt, 2) + ' mo']])
         .map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>' +
       '<dl><dt>Cause</dt><dd>' + esc(v.cause || v.cause_category || 'CAM input required') + '</dd>' +
@@ -1163,16 +1176,45 @@
   };
 
   /* small HTML table used by cards and reports (exportable through P.sheet) */
+  var WRAP = /^(Title|Description|Basis|Cause|Corrective action|Driver|Related records|Name|Note)$/i, WRAPS = /^(Rule|Recover from|In EAC\?|Related|Aspect|Form|Cost bearer|Bearer|Type)$/i,
+    ENUMC = /^(Type|Status|Stage|Kind|Class|Bearer|Cost bearer|Lens|Status \/ stage|Category|Source)$/i,
+    ACR = /^(VO|EOT|LD|NCR|RFI|LSTK|EPCI|EPC|FIDIC|IPC|PO|CA|WP|BCR|UB|MR|QRA|ACA|AFE|EAC|ETC|BAC|CPI|SPI|MH|USD|IDR|HSE|QA|QC|MC|NE|EC|EN|PMB|CAM|NOC|NOD|NOI|FDC|DAAB|DAB|TOC|DNP|RFSU|MCC|RFC|WTO|IFC|IFR|LOI|LOA|POB|NPT|CPM|K[0-9])$/;
+  P.hum = function (v, col) {
+    var s = String(v);
+    if (/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(s) || (col && ENUMC.test(col) && /^[A-Z]{3,}$/.test(s) && !ACR.test(s))) {
+      s = s.split('_').map(function (w) { return ACR.test(w) ? w : w.toLowerCase(); }).join(' ');
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    return s;
+  };
   P.htable = function (cols, rows, o) {
     o = o || {};
+    var cl = function (c) { var k = (c.n ? 'n' : '') + (c.w || (!c.n && WRAP.test(c.l)) ? ' w' : !c.n && WRAPS.test(c.l) ? ' ws' : ''); k = k.trim(); return k ? ' class="' + k + '"' : ''; };
     return '<div class="ui-tbl__wrap"' + (o.h ? ' style="--tbl-h:' + o.h + 'px"' : '') + '><table class="p7-rtbl"' + (o.id ? ' id="' + o.id + '"' : '') + '>' + (o.caption ? '<caption class="sr-only">' + esc(o.caption) + '</caption>' : '') +
-      '<thead><tr>' + cols.map(function (c) { return '<th scope="col"' + (c.n ? ' class="n"' : '') + '>' + esc(c.l) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      '<thead><tr>' + cols.map(function (c) { return '<th scope="col"' + cl(c) + '>' + esc(c.l).replace(/^(\S{1,2}) /, '$1&nbsp;').replace(/ (\S{1,3})$/, '&nbsp;$1') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr' + (r._tot ? ' class="tot"' : '') + '>' + cols.map(function (c) {
-          var v = typeof c.k === 'function' ? c.k(r) : r[c.k], txt = c.f ? c.f(v, r) : (v == null ? '–' : esc(v)), rag = c.rag ? c.rag(v, r) : null;
-          return '<td' + (c.n ? ' class="n"' : '') + (rag ? ' data-rag="' + rag + '"' : '') + (c.key ? ' data-k="' + esc(c.key(r)) + '" data-v="' + (v == null || (typeof v === 'number' && !isFinite(v)) ? '' : esc(String(v))) + '"' : '') + '>' + txt + '</td>';
+          var v = typeof c.k === 'function' ? c.k(r) : r[c.k], txt = c.f ? c.f(v, r) : (v == null || v === '' ? '–' : esc(P.hum(v, c.l))), rag = c.rag ? c.rag(v, r) : null;
+          return '<td' + cl(c) + (rag ? ' data-rag="' + rag + '"' : '') + (c.key ? ' data-k="' + esc(c.key(r)) + '" data-v="' + (v == null || (typeof v === 'number' && !isFinite(v)) ? '' : esc(String(v))) + '"' : '') + '>' + txt + '</td>';
         }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
+  };
+  /* compact VAR register (one row per draft) – the full drafts open below it */
+  P.varTable = function (vr) {
+    var f = P.f, g = function (v) { return v.lens.indexOf('MH') >= 0 ? v : (v.cum || {}); }, ix = function (x) { return x == null ? null : EVM.rag.idx(x); };
+    return P.htable([{ l: 'VAR ID', k: 'var_id' }, { l: 'Control account', k: 'ca' }, { l: 'Lens', k: 'lens' }, { l: 'Triggers', k: function (v) { return v.triggers.join(' / '); } },
+      { l: 'SV%', n: 1, k: function (v) { return g(v).svp; }, f: function (x) { return f.spct(x); } }, { l: 'CV%', n: 1, k: function (v) { return g(v).cvp; }, f: function (x) { return f.spct(x); } },
+      { l: 'SPI', n: 1, k: function (v) { return g(v).spi; }, f: function (x) { return f.idx(x); }, rag: ix }, { l: 'CPI', n: 1, k: function (v) { return g(v).cpi; }, f: function (x) { return f.idx(x); }, rag: ix },
+      { l: 'ΔEAC USD M', n: 1, k: 'd_eac', f: function (x) { return f.sM(x); } }, { l: 'Owner (CAM)', k: 'owner' }, { l: 'Status', k: 'status' }], vr, { caption: 'VAR register', h: 420 });
+  };
+  /* payment terms per LSTK contract – effective rates from the IPC register up to the cost cut-off */
+  P.terms = function (M) {
+    var by = {};
+    ((M.cf || {}).ipc || []).forEach(function (o) { if (!o.in_cut) return; var a = by[o.contract] || (by[o.contract] = { g: 0, adv: 0, ret: 0 }); a.g += o.gross || 0; a.adv += o.advance || 0; a.ret += o.retention || 0; });
+    return M.contracts.filter(function (k) { return M.lstk[k]; }).map(function (k) {
+      var a = by[k] || { g: 0, adv: 0, ret: 0 }, c = M.con[k] || {};
+      return { k: k, form: c.form || '', adv: c.aca && a.adv ? a.adv / c.aca : null, ret: a.g && a.ret ? Math.abs(a.ret) / a.g : null, lim: c.ret_limit, held: Math.abs(a.ret) };
+    });
   };
   /* Excel sheet from the same column spec: {name, title, cols:[{l, k, t}], rows} – coloured writer applies */
   P.sheet = function (name, title, cols, rows) {
@@ -1235,6 +1277,10 @@
   function yAxis(sc, ticks, x0, x1, fmt) { return ticks.map(function (t) { var y = r1(sc(t)); return '<line class="grid" x1="' + x0 + '" x2="' + x1 + '" y1="' + y + '" y2="' + y + '"/>' + txt(x0 - 6, y + 4, fmt(t), 't-lbl', 'end'); }).join(''); }
   function short(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   var M6 = 1e6, fm = function (v) { return F.num(v / M6, 1); };
+  function q4(hi) { hi = hi > 0 && isFinite(hi) ? hi : 1; var raw = hi / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, e = 1e-9; var st = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].filter(function (c) { return m <= c + e; })[0] * p; return { min: 0, max: st * 4, step: st }; }
+  function dg(v) { for (var d = 0; d < 3; d++) { var x = v * Math.pow(10, d); if (Math.abs(x - Math.round(x)) < 1e-6 * Math.max(1, Math.abs(x))) return d; } return 3; }
+  function chip(xc, y, label, W) { var cw = Math.round(String(label).length * 6.2 + 16), x = Math.max(2, Math.min(W - cw - 2, xc - cw / 2)); return '<rect class="r-chip" x="' + r1(x) + '" y="' + y + '" width="' + cw + '" height="15" rx="7.5"/>' + txt(x + cw / 2, y + 11, label, 't-chip', 'middle'); }
+  function every(n, bw, lw) { return Math.max(1, Math.round(n / 8), Math.ceil((lw + 10) / Math.max(1, bw))); }
 
   /* ---------------- waterfall: AFE (base + hatched contingency) → steps → Other → EAC ---------------- */
   C.waterfall = function (host, o) {
@@ -1248,9 +1294,9 @@
     var rows = []; bars.forEach(function (b) { rows.push([b.label, b.type === 'base' || b.type === 'total' ? fm(b.value) : (b.value >= 0 ? '+' : '') + fm(b.value), fm(b.end)]); });
     if (cont) rows.splice(1, 0, ['Contingency (AFE)', fm(cont), fm(afe)]);
     return frame(host, { title: o.title || 'AFE → EAC waterfall', summary: summary, note: o.note,
-      legend: [{ key: 'k-stone', label: 'Base budget', box: 1 }].concat(cont ? [{ key: 'k-hatch', label: 'Contingency (in AFE)', box: 1 }] : [], [{ key: 'k-copper', label: 'Increase', box: 1 }, { key: 'k-moss', label: 'Decrease', box: 1 }, { key: 'k-hatch2', label: 'Other / unallocated', box: 1 }, { key: 'k-ink', label: 'EAC', box: 1 }, { key: 'k-baseline', label: 'AFE', dash: 1 }]),
+      legend: [{ key: 'k-stone', label: 'Base budget', box: 1 }].concat(cont ? [{ key: 'k-hatch', label: 'Contingency (in AFE)', box: 1 }] : [], [{ key: 'k-copper', label: 'Increase', box: 1 }, { key: 'k-moss', label: 'Decrease', box: 1 }, { key: 'k-hatch2', label: 'Other / unallocated', box: 1 }, { key: 'k-ink', label: 'EAC', box: 1 }, { key: 'k-baseline', label: 'AFE ' + fm(afe), dash: 1 }]),
       table: { cols: ['Step', 'USD M', 'Running total USD M'], rows: rows } }, function (W) {
-      var h = o.height || 300, l = 56, r = 12, t = 22, b = 54, n = bars.length, bw = (W - l - r) / n, gap = Math.min(18, bw * 0.28);
+      var l = 56, r = 12, t = 22, n = bars.length, bw = (W - l - r) / n, narrow = bw < 52, b = narrow ? 84 : 54, h = (o.height || 300) + (narrow ? 30 : 0), gap = Math.min(18, bw * 0.28);
       var sy = lin(sc0.min, sc0.max, h - b, t), id1 = uid('wfh'), id2 = uid('wfo');
       var s = '<defs>' + hatch(id1) + hatch(id2, true) + '</defs>' + yAxis(sy, sc0.ticks, l, W - r, function (v) { return F.num(v / M6, 0); });
       var tg = [], fl = sy(sc0.min);
@@ -1263,15 +1309,19 @@
         if (bar.type === 'base' && cont) { var yc = sy(bar.value + cont); s += '<rect x="' + r1(x) + '" y="' + r1(yc) + '" width="' + r1(w) + '" height="' + r1(Math.max(1, sy(bar.value) - yc)) + '" fill="url(#' + id1 + ')" rx="2"/>'; top = yc; }
         if ((bar.type === 'base' || bar.type === 'total') && sc0.min > 0) s += '<path class="s-cut" d="M' + r1(x - 3) + ' ' + r1(fl - 9) + 'l' + r1(w + 6) + ' -6M' + r1(x - 3) + ' ' + r1(fl - 4) + 'l' + r1(w + 6) + ' -6"/>';
         lab = bar.type === 'base' || bar.type === 'total' ? fm(bar.type === 'base' && cont ? bar.value + cont : bar.value) : (bar.value >= 0 ? '+' : '') + fm(bar.value);
-        s += txt(x + w / 2, top - 5, lab, 't-val', 'middle');
+        if (!narrow || bar.type === 'base' || bar.type === 'total') s += txt(Math.max(l + 22, Math.min(W - r - 22, x + w / 2)), top - 5, lab, 't-val', 'middle');
         var SHORT = { base: cont ? 'AFE' : 'Base', vo_approved: 'VO approved', vo_pending: 'VO pending', trends: 'Trends', claims: 'Claims', realised_risk: 'Realised risk', productivity: 'Productivity', forex: 'Forex', other: 'Other', eac: 'EAC' };
-        var words = short(SHORT[bar.key] || bar.label, bw < 70 ? 14 : 30).split(' '), l1 = '', l2 = '';
-        words.forEach(function (wd) { if ((l1 + ' ' + wd).trim().length <= Math.max(8, Math.floor(bw / 6.4))) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
-        s += txt(x + w / 2, h - b + 15, l1, 't-lbl', 'middle') + (l2 ? txt(x + w / 2, h - b + 28, short(l2, Math.max(8, Math.floor(bw / 6.4))), 't-lbl', 'middle') : '');
+        var lname = SHORT[bar.key] || bar.label;
+        if (narrow) { var xr = r1(x + w / 2 + 4), yr = r1(h - b + 12); s += '<text x="' + xr + '" y="' + yr + '" text-anchor="end" class="t-lbl" transform="rotate(-45 ' + xr + ' ' + yr + ')">' + esc(short(lname, 16)) + '</text>'; }
+        else {
+          var lim = Math.max(6, Math.floor((bw - 6) / 6.4)), l1 = '', l2 = '';
+          short(lname, 30).split(' ').forEach(function (wd) { if (!l2 && (!l1 || (l1 + ' ' + wd).length <= lim)) l1 = l1 ? l1 + ' ' + wd : wd; else l2 = l2 ? l2 + ' ' + wd : wd; });
+          s += txt(x + w / 2, h - b + 15, short(l1, lim + 4), 't-lbl', 'middle') + (l2 ? txt(x + w / 2, h - b + 28, short(l2, lim + 2), 't-lbl', 'middle') : '');
+        }
         if (i < n - 1) { var nx = l + (i + 1) * bw + gap / 2, lvl = sy(bar.type === 'total' ? bar.value : bar.end); s += '<line class="s-conn" x1="' + r1(x + w) + '" x2="' + r1(nx) + '" y1="' + r1(lvl) + '" y2="' + r1(lvl) + '"/>'; }
         tg.push({ x: x, y: top, w: w, h: ht, html: '<b>' + esc(bar.label) + '</b>' + tip(bar.type === 'up' ? 'k-copper' : bar.type === 'down' ? 'k-moss' : bar.type === 'total' ? 'k-ink' : 'k-stone', bar.type === 'base' || bar.type === 'total' ? 'Value' : 'Step', (bar.type === 'base' || bar.type === 'total' ? '' : bar.value >= 0 ? '+' : '') + fm(bar.value) + ' M') + (bar.type !== 'base' && bar.type !== 'total' ? tip('k-baseline', 'Running total', fm(bar.end) + ' M') : '') + (bar.type === 'base' && cont ? tip('k-hatch', 'Contingency', fm(cont) + ' M') + tip('k-baseline', 'AFE', fm(afe) + ' M') : '') });
       });
-      var ya = sy(afe); s += '<line class="s-ref" x1="' + l + '" x2="' + (W - r) + '" y1="' + r1(ya) + '" y2="' + r1(ya) + '"/>' + txt(l + 4, ya - 5, 'AFE ' + fm(afe), 't-lbl', 'start');
+      var ya = sy(afe); s += '<line class="s-ref" x1="' + l + '" x2="' + (W - r) + '" y1="' + r1(ya) + '" y2="' + r1(ya) + '"/>';
       s += txt(l - 6, t - 8, 'USD M', 't-lbl', 'end');
       return { h: h, svg: s, targets: tg, mode: 'item', summary: summary };
     });
@@ -1350,20 +1400,20 @@
     return frame(host, { title: o.title || 'Cash flow S-curve', summary: summary, note: o.note,
       legend: [{ key: 'k-pvsoft2', label: 'Plan (month)', box: 1 }, { key: 'k-ink', label: 'Actual (month)', box: 1 }, { key: 'k-stone', label: 'Plan cumulative' }, { key: 'k-ink', label: 'Actual cumulative' }, { key: 'k-copper', label: 'Forecast cumulative', dash: 1 }],
       table: { cols: ['Month', 'Plan', 'Actual', 'Plan cum', 'Actual cum', 'Forecast cum'], rows: M.map(function (m, i) { return [F.month(m), fm(o.plan_m[i]), o.actual_m[i] == null ? '–' : fm(o.actual_m[i]), fm(o.plan_cum[i]), o.actual_cum[i] == null ? '–' : fm(o.actual_cum[i]), o.forecast_cum[i] == null ? '–' : fm(o.forecast_cum[i])]; }) } }, function (W) {
-      var h = o.height || 300, l = 52, r = 52, t = 22, b = 30, bw = (W - l - r) / n, sL = nice(0, hiM, 4), sR = nice(0, hiC, 4);
+      var h = o.height || 300, l = 52, r = 52, t = 22, b = 30, bw = (W - l - r) / n, sL = q4(hiM), sR = q4(hiC), dL = dg(sL.step / M6), dR = dg(sR.step / M6), ev = every(n, bw, 38);
       var syL = lin(0, sL.max, h - b, t), syR = lin(0, sR.max, h - b, t), s = '', tg = [];
-      [0, 0.25, 0.5, 0.75, 1].forEach(function (q) { var y = r1(lin(0, 1, h - b, t)(q)); s += '<line class="grid" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(l - 6, y + 4, F.num(sL.max * q / M6, 0), 't-lbl', 'end') + txt(W - r + 6, y + 4, F.num(sR.max * q / M6, 0), 't-lbl', 'start'); });
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (q) { var y = r1(lin(0, 1, h - b, t)(q)); s += '<line class="grid" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(l - 6, y + 4, F.num(sL.max * q / M6, dL), 't-lbl', 'end') + txt(W - r + 6, y + 4, F.num(sR.max * q / M6, dR), 't-lbl', 'start'); });
       M.forEach(function (m, i) {
         var x = l + i * bw, cw = Math.max(1, (bw - 3) / 2);
         s += '<rect class="f-pvsoft" x="' + r1(x + 1) + '" y="' + r1(syL(o.plan_m[i])) + '" width="' + r1(cw) + '" height="' + r1(Math.max(0, h - b - syL(o.plan_m[i]))) + '"/>';
         if (o.actual_m[i] != null) s += '<rect class="f-ink" x="' + r1(x + 1 + cw) + '" y="' + r1(syL(Math.max(0, o.actual_m[i]))) + '" width="' + r1(cw) + '" height="' + r1(Math.max(0, h - b - syL(Math.max(0, o.actual_m[i])))) + '"/>';
-        if (i % Math.max(1, Math.round(n / 8)) === 0) s += txt(x + bw / 2, h - 10, F.month(m), 't-lbl', 'middle');
+        if (i % ev === 0) s += txt(x + bw / 2, h - 10, F.month(m), 't-lbl', 'middle');
         tg.push({ x: x + bw / 2, y: syR(o.actual_cum[i] != null ? o.actual_cum[i] : o.forecast_cum[i] || 0), html: '<b>' + F.month(m) + '</b>' + tip('k-pvsoft2', 'Plan month', fm(o.plan_m[i]) + ' M') + (o.actual_m[i] != null ? tip('k-ink', 'Actual month', fm(o.actual_m[i]) + ' M') : '') + tip('k-stone', 'Plan cum', fm(o.plan_cum[i]) + ' M') + (o.actual_cum[i] != null ? tip('k-ink', 'Actual cum', fm(o.actual_cum[i]) + ' M') : '') + (o.forecast_cum[i] != null && m > cut ? tip('k-copper', 'Forecast cum', fm(o.forecast_cum[i]) + ' M') : '') });
       });
       function pth(vals, from) { var d = '', on = false; vals.forEach(function (v, i) { if (v == null || (from != null && i < from)) { on = false; return; } d += (on ? 'L' : 'M') + r1(l + i * bw + bw / 2) + ' ' + r1(syR(v)); on = true; }); return d; }
       var dp = pth(o.plan_cum), da = pth(o.actual_cum), fcv = o.forecast_cum.map(function (v, i) { return i === ic ? o.actual_cum[ic] : v; }), df = pth(fcv, ic);
       s += '<path class="halo" d="' + dp + '"/><path class="ln s-pv" d="' + dp + '"/><path class="halo" d="' + da + '"/><path class="ln s-actual" d="' + da + '"/><path class="halo" d="' + df + '"/><path class="ln s-eac dash" d="' + df + '"/>';
-      var xc = r1(l + ic * bw + bw); s += '<line class="s-cut" x1="' + xc + '" x2="' + xc + '" y1="' + (t - 6) + '" y2="' + (h - b) + '"/><rect class="r-chip" x="' + (xc - 44) + '" y="' + (t - 20) + '" width="88" height="15" rx="7"/>' + txt(xc, t - 9, 'Cut-off ' + F.date(cut), 't-chip', 'middle');
+      var xc = r1(l + ic * bw + bw); s += '<line class="s-cut" x1="' + xc + '" x2="' + xc + '" y1="' + (t - 6) + '" y2="' + (h - b) + '"/>' + chip(xc, t - 20, 'Cut-off ' + F.date(cut), W);
       return { h: h, svg: s, targets: tg, mode: 'x', cross: [t, h - b], summary: summary };
     });
   };
@@ -1412,13 +1462,16 @@
           '<rect class="band-crit" x="' + l + '" y="' + yb(0.9) + '" width="' + (W - l - r) + '" height="' + Math.max(0, yb(sc0.min) - yb(0.9)) + '"/>';
       }
       s += yAxis(sy, sc0.ticks, l, W - r, yf);
-      var lastX = -1e9, gap = o.labelGap || 64, idx = [];
-      L.forEach(function (d, i) { var x = sx(P.ms(d)); if (x - lastX >= (idx.length === 1 && idx[0] === 0 ? gap * 1.4 : gap)) { idx.push(i); lastX = x; } });
-      if (idx[idx.length - 1] !== n - 1) { if (sx(P.ms(L[n - 1])) - sx(P.ms(L[idx[idx.length - 1]])) < gap * 1.4) idx.pop(); idx.push(n - 1); }
+      var xl = function (i) { return String(o.xFmt ? o.xFmt(L[i]) : F.month(L[i])); }, lw = L.reduce(function (m, d, i) { return Math.max(m, xl(i).length); }, 0) * 6.2;
+      var lastX = -1e9, gap = Math.max(o.labelGap || 64, lw + 14), idx = [];
+      L.forEach(function (d, i) { var x = sx(P.ms(d)); if (x - lastX >= (idx.length === 1 && idx[0] === 0 ? Math.max(gap, lw * 1.5 + 12) : gap)) { idx.push(i); lastX = x; } });
+      if (idx[idx.length - 1] === n - 1) idx.pop();
+      while (idx.length && sx(P.ms(L[n - 1])) - sx(P.ms(L[idx[idx.length - 1]])) < (idx[idx.length - 1] === 0 ? lw * 2 + 12 : lw * 1.5 + 12)) idx.pop();
+      idx.push(n - 1);
       idx.forEach(function (i) { s += txt(sx(P.ms(L[i])), h - 9, o.xFmt ? o.xFmt(L[i]) : F.month(L[i]), 't-lbl', i === n - 1 && n > 1 ? 'end' : i === 0 ? 'start' : 'middle'); });
       if (o.bands === 'idx') { var y1 = r1(sy(1)); s += '<line class="s-one" x1="' + l + '" x2="' + (W - r) + '" y1="' + y1 + '" y2="' + y1 + '"/>' + txt(W - r - 2, y1 - 4, '1.00', 't-lbl', 'end'); }
       (o.refs || []).forEach(function (rf) { var y = r1(sy(rf.v)); s += '<line class="s-ref" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(l + 4, y - 4, rf.label, 't-lbl', 'start'); });
-      if (o.cutoff && o.cutoff >= L[0] && o.cutoff <= L[n - 1]) { var xc = r1(sx(P.ms(o.cutoff))); s += '<line class="s-cut" x1="' + xc + '" x2="' + xc + '" y1="' + (t - 4) + '" y2="' + (h - b) + '"/><rect class="r-chip" x="' + (xc - 40) + '" y="' + (t - 18) + '" width="80" height="14" rx="7"/>' + txt(xc, t - 8, 'Cut-off ' + F.date(o.cutoff), 't-chip', 'middle'); }
+      if (o.cutoff && o.cutoff >= L[0] && o.cutoff <= L[n - 1]) { var xc = r1(sx(P.ms(o.cutoff))); s += '<line class="s-cut" x1="' + xc + '" x2="' + xc + '" y1="' + (t - 4) + '" y2="' + (h - b) + '"/>' + chip(xc, t - 19, 'Cut-off ' + F.date(o.cutoff), W); }
       S.forEach(function (sr) {
         var d = '', on = false, prevY = null;
         sr.values.forEach(function (v, i) {
@@ -1439,17 +1492,18 @@
   C.p7stack = function (host, o) {
     var L = o.labels, n = L.length, S = o.series, tot = L.map(function (_, i) { return S.reduce(function (a, s) { return a + (s.values[i] || 0); }, 0); });
     var cum = [], c0 = o.cumStart || 0; tot.forEach(function (v) { c0 += v; cum.push(c0); });
-    var sL = nice(Math.min(0, Math.min.apply(null, tot)), Math.max.apply(null, tot.concat([1])), 4), sR = nice(0, Math.max.apply(null, cum.concat([1])), 4);
+    var neg = Math.min.apply(null, tot) < 0, sL = neg ? nice(Math.min.apply(null, tot), Math.max.apply(null, tot.concat([1])), 4) : q4(Math.max.apply(null, tot.concat([1]))), sR = q4(Math.max.apply(null, cum.concat([1])));
+    var dL = dg((sL.max - sL.min) / 4 / M6), dR = dg(sR.step / M6);
     var summary = (o.title || 'Stacked') + ': total ' + f.usdM(tot.reduce(function (a, v) { return a + v; }, 0)) + ' over ' + n + ' months; peak month ' + F.month(L[tot.indexOf(Math.max.apply(null, tot))]) + '.';
     return frame(host, { title: o.title || 'Stacked columns', summary: summary, note: o.note,
       legend: S.map(function (s) { return { key: 'k-' + s.cls, label: s.label, box: 1 }; }).concat(o.cum ? [{ key: 'k-copper', label: o.cumLabel || 'Cumulative', dash: 1 }] : []),
       table: { cols: ['Month'].concat(S.map(function (s) { return s.label; }), ['Total'], o.cum ? [o.cumLabel || 'Cumulative'] : []), rows: L.map(function (m, i) { return [F.month(m)].concat(S.map(function (s) { return fm(s.values[i] || 0); }), [fm(tot[i])], o.cum ? [fm(cum[i])] : []); }) } }, function (W) {
       var h = o.height || 280, l = 50, r = o.cum ? 50 : 12, t = 16, b = 28, bw = (W - l - r) / n, sy = lin(sL.min, sL.max, h - b, t), syR = lin(0, sR.max, h - b, t), s = '', tg = [];
-      [0, 0.25, 0.5, 0.75, 1].forEach(function (q) { var v = sL.min + (sL.max - sL.min) * q, y = r1(sy(v)); s += '<line class="grid" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(l - 6, y + 4, F.num(v / M6, 0), 't-lbl', 'end') + (o.cum ? txt(W - r + 6, y + 4, F.num(sR.max * q / M6, 0), 't-lbl', 'start') : ''); });
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (q) { var v = sL.min + (sL.max - sL.min) * q, y = r1(sy(v)); s += '<line class="grid" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(l - 6, y + 4, F.num(v / M6, dL), 't-lbl', 'end') + (o.cum ? txt(W - r + 6, y + 4, F.num(sR.max * q / M6, dR), 't-lbl', 'start') : ''); });
       L.forEach(function (m, i) {
         var x = l + i * bw + 2, cw = Math.max(1, bw - 4), pos = 0;
         S.forEach(function (sr) { var v = sr.values[i] || 0; if (v <= 0) return; var y1 = sy(pos + v), y0 = sy(pos); s += '<rect class="f-' + sr.cls + '" x="' + r1(x) + '" y="' + r1(y1) + '" width="' + r1(cw) + '" height="' + r1(Math.max(0.5, y0 - y1 - 1.5)) + '"/>'; pos += v; });
-        if (i % Math.max(1, Math.round(n / 8)) === 0) s += txt(x + cw / 2, h - 9, F.month(m), 't-lbl', 'middle');
+        if (i % every(n, bw, 38) === 0) s += txt(x + cw / 2, h - 9, F.month(m), 't-lbl', 'middle');
         tg.push({ x: x + cw / 2, y: sy(tot[i]), html: '<b>' + F.month(m) + '</b>' + S.map(function (sr) { return sr.values[i] ? tip('k-' + sr.cls, sr.label, fm(sr.values[i]) + ' M') : ''; }).join('') + tip('k-ink', 'Total', fm(tot[i]) + ' M') + (o.cum ? tip('k-copper', o.cumLabel || 'Cumulative', fm(cum[i]) + ' M') : '') });
       });
       if (o.cum) { var d = cum.map(function (v, i) { return (i ? 'L' : 'M') + r1(l + i * bw + bw / 2) + ' ' + r1(syR(v)); }).join(''); s += '<path class="halo" d="' + d + '"/><path class="ln s-eac dash" d="' + d + '"/>'; }
@@ -1464,8 +1518,8 @@
     return frame(host, { title: o.title || 'Exposure distribution', summary: summary, note: o.note,
       legend: [{ key: 'k-pvsoft2', label: 'Iterations per bin', box: 1 }, { key: 'k-ink', label: 'Cumulative probability' }, { key: 'k-copper', label: 'P50 / P80', dash: 1 }],
       table: { cols: ['From USD M', 'To USD M', 'Iterations', 'Cumulative'], rows: B.map(function (b) { return [fm(b.x0), fm(b.x1), F.int(b.n), F.pct(b.cdf)]; }) } }, function (W) {
-      var h = o.height || 260, l = 46, r = 44, t = 20, b = 28, sx = lin(x0, x1, l, W - r), sy = lin(0, mx * 1.1, h - b, t), sc = lin(0, 1, h - b, t), s = '', tg = [], ticks = nice(x0, x1, 5).ticks;
-      [0, 0.25, 0.5, 0.75, 1].forEach(function (q) { var y = r1(sc(q)); s += '<line class="grid" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(W - r + 6, y + 4, F.pct(q, 0), 't-lbl', 'start') + txt(l - 6, y + 4, F.int(mx * 1.1 * q), 't-lbl', 'end'); });
+      var h = o.height || 260, l = 46, r = 44, t = 20, b = 28, sx = lin(x0, x1, l, W - r), qy = q4(mx * 1.04), sy = lin(0, qy.max, h - b, t), sc = lin(0, 1, h - b, t), s = '', tg = [], ticks = nice(x0, x1, 5).ticks;
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (q) { var y = r1(sc(q)); s += '<line class="grid" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(W - r + 6, y + 4, F.pct(q, 0), 't-lbl', 'start') + txt(l - 6, y + 4, F.int(qy.max * q), 't-lbl', 'end'); });
       ticks.forEach(function (v) { if (v < x0 || v > x1) return; s += txt(sx(v), h - 9, F.num(v / M6, 0), 't-lbl', 'middle'); });
       B.forEach(function (bn, i) { var xa = sx(bn.x0), xb = sx(bn.x1); s += '<rect class="f-pvsoft" x="' + r1(xa + 0.5) + '" y="' + r1(sy(bn.n)) + '" width="' + r1(Math.max(0.5, xb - xa - 1)) + '" height="' + r1(h - b - sy(bn.n)) + '"/>'; tg.push({ x: (xa + xb) / 2, y: sy(bn.n), html: '<b>' + fm(bn.x0) + '–' + fm(bn.x1) + ' M</b>' + tip('k-pvsoft2', 'Iterations', F.int(bn.n)) + tip('k-ink', 'Cumulative', F.pct(bn.cdf)) }); });
       var d = 'M' + r1(sx(x0)) + ' ' + r1(sc(0)) + B.map(function (bn) { return 'L' + r1(sx(bn.x1)) + ' ' + r1(sc(bn.cdf)); }).join(''); s += '<path class="halo" d="' + d + '"/><path class="s-cdf" d="' + d + '"/>';
@@ -1499,18 +1553,18 @@
     return frame(host, { title: o.title || 'S-curve', summary: summary, note: o.note,
       legend: cols.map(function (c) { return { key: 'k-' + c.key, label: c.label, box: 1 }; }).concat(lines.map(function (l) { return { key: 'k-' + l.key, label: l.label, dash: l.dash ? 1 : 0 }; }), (o.refs || []).map(function (r) { return { key: 'k-baseline', label: r.label, dash: 1 }; })),
       table: { cols: ['Month'].concat(cols.map(function (c) { return c.label; }), lines.map(function (l) { return l.label; })), rows: M.map(function (m, i) { return [F.month(m)].concat(cols.map(function (c) { return c.values[i] == null ? '–' : vf(c.values[i]); }), lines.map(function (l) { return l.values[i] == null ? '–' : vf(l.values[i]); })); }) } }, function (W) {
-      var h = o.height || 280, l = 52, r = 52, t = 22, b = 30, bw = (W - l - r) / n, sL = nice(0, hiM, 4), sR = nice(0, hiC * 1.02, 4);
+      var h = o.height || 280, l = 52, r = 52, t = 22, b = 30, bw = (W - l - r) / n, sL = q4(hiM), sR = q4(hiC * 1.02), dL = dg(sL.step / M6), dR = dg(sR.step / M6), yf = o.yFmt || function (v, d) { return F.num(v / M6, d); };
       var syL = lin(0, sL.max, h - b, t), syR = lin(0, sR.max, h - b, t), s = '', tg = [], nc = cols.length;
-      [0, 0.25, 0.5, 0.75, 1].forEach(function (q) { var y = r1(lin(0, 1, h - b, t)(q)); s += '<line class="grid" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(l - 6, y + 4, (o.yFmt || function (v) { return F.num(v / M6, 0); })(sL.max * q), 't-lbl', 'end') + txt(W - r + 6, y + 4, (o.yFmt || function (v) { return F.num(v / M6, 0); })(sR.max * q), 't-lbl', 'start'); });
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (q) { var y = r1(lin(0, 1, h - b, t)(q)); s += '<line class="grid" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(l - 6, y + 4, yf(sL.max * q, dL), 't-lbl', 'end') + txt(W - r + 6, y + 4, yf(sR.max * q, dR), 't-lbl', 'start'); });
       M.forEach(function (m, i) {
         var x = l + i * bw, cw = Math.max(0.8, (bw - 2) / nc);
         cols.forEach(function (c, j) { var v = c.values[i]; if (v == null || v <= 0) return; s += '<rect class="' + c.cls + '" x="' + r1(x + 1 + j * cw) + '" y="' + r1(syL(v)) + '" width="' + r1(Math.max(0.6, cw - 0.6)) + '" height="' + r1(Math.max(0, h - b - syL(v))) + '"/>'; });
-        if (i % Math.max(1, Math.round(n / 8)) === 0) s += txt(x + bw / 2, h - 10, F.month(m), 't-lbl', 'middle');
+        if (i % every(n, bw, 38) === 0) s += txt(x + bw / 2, h - 10, F.month(m), 't-lbl', 'middle');
         tg.push({ x: x + bw / 2, y: t, html: '<b>' + F.month(m) + '</b>' + cols.map(function (c) { return c.values[i] == null ? '' : tip('k-' + c.key, c.label, vf(c.values[i])); }).join('') + lines.map(function (ln) { return ln.values[i] == null ? '' : tip('k-' + ln.key, ln.label, vf(ln.values[i])); }).join('') });
       });
       (o.refs || []).forEach(function (rf) { var y = r1(syR(rf.v)); s += '<line class="s-ref" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/>' + txt(l + 4, y - 4, rf.label, 't-lbl', 'start'); });
       lines.forEach(function (ln) { var d = '', on = false; ln.values.forEach(function (v, i) { if (v == null) { on = false; return; } d += (on ? 'L' : 'M') + r1(l + i * bw + bw / 2) + ' ' + r1(syR(v)); on = true; }); s += '<path class="halo" d="' + d + '"/><path class="ln ' + ln.cls + (ln.dash ? ' dash' : '') + '" d="' + d + '"/>'; });
-      var xc = r1(l + ic * bw + bw); s += '<line class="s-cut" x1="' + xc + '" x2="' + xc + '" y1="' + (t - 6) + '" y2="' + (h - b) + '"/><rect class="r-chip" x="' + (xc - 44) + '" y="' + (t - 20) + '" width="88" height="15" rx="7"/>' + txt(xc, t - 9, 'Cut-off ' + F.date(cut), 't-chip', 'middle');
+      var xc = r1(l + ic * bw + bw); s += '<line class="s-cut" x1="' + xc + '" x2="' + xc + '" y1="' + (t - 6) + '" y2="' + (h - b) + '"/>' + chip(xc, t - 20, 'Cut-off ' + F.date(cut), W);
       return { h: h, svg: s, targets: tg, mode: 'x', cross: [t, h - b], summary: summary };
     });
   };
@@ -1529,15 +1583,16 @@
 
   /* ---------------- report packs (registered into the Reports page list; Excel via its workbook writer) ---------------- */
   var M6 = 1e6;
-  var fmtCell = function (t, v) {
+  var fmtCell = function (t, v, col) {
     if (v == null || v === '' || (typeof v === 'number' && !isFinite(v))) return '–';
-    switch (t) { case 'M': return f.M(v); case 'M2': return f.M(v, 2); case 'sM': return f.sM(v); case 'pct': return f.pct(v); case 'spct': return f.spct(v); case 'idx': return f.idx(v); case 'int': return f.int(v); case 'days': return f.days(v); case 'date': return f.d(v); case 'mh': return f.mh(v); default: return esc(v); }
+    if (t == null || t === 'text') return esc(P.hum(v, col));
+    switch (t) { case 'M': return f.M(v); case 'M2': return f.M(v, 2); case 'sM': return f.sM(v); case 'pct': return f.pct(v); case 'spct': return f.spct(v); case 'idx': return f.idx(v); case 'd1': return F.num(v, 1); case 'int': return f.int(v); case 'days': return f.days(v); case 'date': return f.d(v); case 'mh': return f.mh(v); default: return esc(v); }
   };
   function secTable(s) {
-    return P.htable(s.cols.map(function (c) { return { l: c.l, k: c.k, n: c.t && c.t !== 'date' && c.t !== 'text', f: function (v) { return fmtCell(c.t, v); }, rag: c.rag, key: c.key }; }), s.rows, { caption: s.t });
+    return P.htable(s.cols.map(function (c) { return { l: c.l, k: c.k, n: c.t && c.t !== 'date' && c.t !== 'text', f: function (v, r) { return fmtCell(c.t === 'sM' && r && (r.type === 'base' || r.type === 'total') ? 'M' : c.t, v, c.l); }, rag: c.rag, key: c.key }; }), s.rows, { caption: s.t });
   }
   function excelSec(s) {           // P6 report workbook format: cols {k, l, t}, rows objects (USD → USD M)
-    var cols = s.cols.map(function (c, i) { return { k: 'c' + i, l: c.t === 'M' || c.t === 'M2' || c.t === 'sM' ? c.l + ' (USD M)' : c.l, t: c.t === 'M' || c.t === 'M2' || c.t === 'sM' ? 'num2' : c.t === 'idx' ? 'num2' : c.t === 'int' || c.t === 'days' || c.t === 'mh' ? 'int' : c.t === 'pct' || c.t === 'spct' ? 'pct' : null }; });
+    var cols = s.cols.map(function (c, i) { return { k: 'c' + i, l: c.t === 'M' || c.t === 'M2' || c.t === 'sM' ? c.l + ' (USD M)' : c.l, t: c.t === 'M' || c.t === 'M2' || c.t === 'sM' ? 'num2' : c.t === 'idx' || c.t === 'd1' ? 'num2' : c.t === 'int' || c.t === 'days' || c.t === 'mh' ? 'int' : c.t === 'pct' || c.t === 'spct' ? 'pct' : null }; });
     var rows = s.rows.map(function (r) { var o = {}; s.cols.forEach(function (c, i) { var v = typeof c.k === 'function' ? c.k(r) : r[c.k]; if (typeof v === 'number' && (c.t === 'M' || c.t === 'M2' || c.t === 'sM')) v = Math.round(v / M6 * 1e6) / 1e6; o['c' + i] = v; }); return o; });
     return { t: s.t, cols: cols, rows: rows };
   }
@@ -1578,14 +1633,14 @@
   function rcaRows(M, ks) { return M.rca_ids.filter(function (r) { return !ks || ks.indexOf(M.rca_meta[r].contract) >= 0; }).map(function (r) { return Object.assign({ id: r }, M.rca[r]); }); }
   var COLS_CA = [{ l: 'Control account', k: 'id' }, { l: 'BAC', k: 'bac', t: 'M' }, { l: 'PV', k: 'pv', t: 'M' }, { l: 'EV', k: 'ev', t: 'M' }, { l: 'AC', k: 'ac', t: 'M' }, { l: 'SV%', k: 'svp', t: 'spct' }, { l: 'CV%', k: 'cvp', t: 'spct' }, { l: 'SPI', k: 'spi', t: 'idx', rag: function (v) { return EVM.rag.idx(v); } }, { l: 'CPI', k: 'cpi', t: 'idx', rag: function (v) { return EVM.rag.idx(v); } }, { l: 'EAC', k: 'eac', t: 'M' }, { l: 'VAC', k: 'vac', t: 'sM' }, { l: 'VAR', k: function (r) { return r.var_required ? r.triggers.join(' / ') : ''; } }];
   function dq(M) {
-    var d = M.dq, out = [];
-    out.push('Cost cut-off ' + M.meta.cost_cutoff + ' and progress cut-off ' + M.meta.data_date + ' are never mixed in one ratio.');
-    out.push('EAC method labels: ' + Object.keys(d.X03.labels).map(function (k) { return k + ' ' + d.X03.labels[k]; }).join(', ') + ' – no CPI-labelled control account, so the label test (X-03) does not apply.');
-    out.push('Approved VO not in PMB (PMB-0 only, no BCR log): USD ' + f.M(d.X08.approved_vo_not_in_pmb) + ' M held as UB (X-08).');
-    if (d.X10.length) out.push('AC > EV on LSTK ' + d.X10.map(function (x) { return x.contract + ' ' + f.M(x.ac_minus_ev, 2); }).join(', ') + ' USD M: over-certification on some control accounts, not inefficiency (X-10).');
-    out.push('Contingency balance ' + f.M(d.X07.balance_cost_cutoff) + ' at cost cut-off and ' + f.M(d.X07.balance_data_date) + ' at data date (X-07).');
-    out.push('Records after cost cut-off: VO ' + (d.X06.vo.join(', ') || 'none') + '; trend ' + (d.X06.trend.join(', ') || 'none') + '; contingency ' + (d.X06.contingency.join(', ') || 'none') + ' (X-06).');
-    out.push('Trend probability stored as a fraction (max ' + d.X05.max_probability_pct + ') – D-09.');
+    var d = M.dq || {}, out = [], x3 = d.X03 || {}, lb = x3.labels || {}, lk = Object.keys(lb).filter(function (k) { return k && k !== 'undefined'; }), mm = x3.mismatch || [];
+    out.push('Cost cut-off ' + f.D(M.meta.cost_cutoff) + ' and progress cut-off ' + f.D(M.meta.data_date) + ' are never mixed in one ratio.');
+    if (lk.length) out.push('EAC method labels: ' + lk.map(function (k) { return P.hum(k) + ' ' + lb[k]; }).join(', ') + (!x3.cpi_labelled ? ' – no CPI-labelled control account.' : mm.length ? ' – ' + mm.length + ' of ' + x3.cpi_labelled + ' CPI-labelled control accounts differ from BAC ÷ CPI by more than 5 % (' + mm.slice(0, 3).map(function (o) { return o.ca + ' ' + f.M(o.eac) + ' vs ' + f.M(o.ref); }).join('; ') + ' USD M) – method label to be confirmed by the CAM.' : ' – all ' + x3.cpi_labelled + ' CPI-labelled control accounts agree with BAC ÷ CPI within 5 %.'));
+    if (d.X08) { var pv = Object.keys(d.X08.pmb_versions || {}).filter(function (k) { return k && k !== 'undefined'; }); out.push('Approved VO not yet in the PMB' + (pv.length ? ' (budget version ' + pv.join(', ') + ')' : '') + ': USD ' + f.M(d.X08.approved_vo_not_in_pmb) + ' M held as undistributed budget (UB).'); }
+    if (d.X10 && d.X10.length) out.push('AC > EV on LSTK ' + d.X10.map(function (x) { return x.contract + ' ' + f.M(x.ac_minus_ev, 2); }).join(', ') + ' USD M: over-certification on some control accounts, not inefficiency.');
+    if (d.X07) out.push('Contingency balance ' + f.M(d.X07.balance_cost_cutoff) + ' at cost cut-off and ' + f.M(d.X07.balance_data_date) + ' at data date.');
+    if (d.X06) out.push('Records after cost cut-off: VO ' + (d.X06.vo.join(', ') || 'none') + '; trend ' + (d.X06.trend.join(', ') || 'none') + '; contingency ' + (d.X06.contingency.join(', ') || 'none') + '.');
+    if (d.X05 && d.X05.max_probability_pct) out.push('Trend probability is recorded as ' + (d.X05.unit === 'fraction' ? 'a fraction (0–1)' : 'a percentage') + ' and shown in % throughout.');
     return out;
   }
   var dqHtml = function (M) { return '<ul class="p7-sum">' + dq(M).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>'; };
@@ -1603,7 +1658,7 @@
     return { kpis: kp, secs: [
       { t: 'Executive summary', html: '<ul class="p7-sum">' + ex.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' },
       { t: 'Cost summary per contract', sub: 'USD M', cols: COLS_COST, rows: contractRows(M) },
-      { t: 'Contingency & adequacy', cols: [{ l: 'Measure', k: 'l' }, { l: 'Value', k: 'v', t: 'M' }, { l: 'Rule', k: 'r' }], rows: [{ l: 'Initial', v: C.initial, r: 'INITIAL txn' }, { l: 'Drawdown (gross)', v: C.drawdownGross, r: 'DRAWDOWN txns ≤ cut-off' }, { l: 'Returned', v: C.returns, r: 'RETURN txns' }, { l: 'Remaining (RC)', v: C.rc, r: 'ledger balance at cut-off' }, { l: 'Current budget (CB)', v: C.cb, r: 'Σ AFE + drawdown' }, { l: 'CB + RC − AFE', v: C.identity, r: 'identity = 0' }, { l: 'Headroom', v: C.headroom, r: 'AFE − EAC' }, { l: 'P50', v: C.p50, r: 'Monte Carlo' }, { l: 'P80 (required contingency)', v: C.p80, r: 'Monte Carlo' }, { l: 'Shortfall @P80', v: C.shortfall, r: 'max(0, P80 − headroom)' }, { l: 'FFC @P80', v: C.ffc, r: 'EAC + P80' }, { l: 'AFE supplement', v: C.supplement, r: 'max(0, FFC − AFE)' }] },
+      { t: 'Contingency & adequacy', cols: [{ l: 'Measure', k: 'l' }, { l: 'Value', k: 'v', t: 'M' }, { l: 'Rule', k: 'r' }], rows: [{ l: 'Initial', v: C.initial, r: 'Initial transaction' }, { l: 'Drawdown (gross)', v: C.drawdownGross, r: 'Drawdown transactions ≤ cut-off' }, { l: 'Returned', v: C.returns, r: 'Return transactions' }, { l: 'Remaining (RC)', v: C.rc, r: 'ledger balance at cut-off' }, { l: 'Current budget (CB)', v: C.cb, r: 'Σ AFE + drawdown' }, { l: 'CB + RC − AFE', v: C.identity, r: 'identity = 0' }, { l: 'Headroom', v: C.headroom, r: 'AFE − EAC' }, { l: 'P50', v: C.p50, r: 'Monte Carlo' }, { l: 'P80 (required contingency)', v: C.p80, r: 'Monte Carlo' }, { l: 'Shortfall @P80', v: C.shortfall, r: 'max(0, P80 − headroom)' }, { l: 'FFC @P80', v: C.ffc, r: 'EAC + P80' }, { l: 'AFE supplement', v: C.supplement, r: 'max(0, FFC − AFE)' }] },
       { t: 'Waterfall AFE → EAC', sub: 'Company-borne, USD M', chart: function (h) { CH.waterfall(h, { bars: W.bars, contingency: A.contingency_initial, afe: A.afe, close: W.close, height: 250 }); }, cols: [{ l: 'Step', k: 'label' }, { l: 'USD M', k: 'value', t: 'sM' }, { l: 'Running total', k: 'end', t: 'M' }], rows: W.bars.filter(function (b) { return b.type !== 'total'; }).concat([W.bars[W.bars.length - 1]]) },
       { t: 'EAC movement bridge', sub: f.mon(M.bridge.from) + ' → ' + f.mon(M.bridge.to), cols: [{ l: 'Driver', k: 'driver' }].concat(M.contracts.map(function (k) { return { l: k, k: k, t: 'sM' }; }), [{ l: 'Total', k: 'total', t: 'sM' }]), rows: M.bridge.rows },
       { t: 'EAC trend – 12 months', chart: function (h) { CH.p7line(h, { title: 'EAC of record', labels: M.eac_trend.map(function (x) { return x.month; }), series: [{ label: 'Project EAC', cls: 'actual', values: M.eac_trend.map(function (x) { return x.total; }) }], refs: [{ v: A.afe, label: 'AFE ' + f.M(A.afe) }, { v: A.afe_contracts, label: 'Base ' + f.M(A.afe_contracts) }], height: 210 }); }, cols: [{ l: 'Month', k: 'month', t: 'date' }].concat(M.contracts.map(function (k) { return { l: k, k: k, t: 'M' }; }), [{ l: 'Total', k: 'total', t: 'M' }]), rows: M.eac_trend },
@@ -1618,17 +1673,17 @@
   pack('p7-evm', 'EVM Report', 'evm', 'Three EVM lenses (USD at the cost cut-off, MH K1 at the progress cut-off), curves, CA table, VAR, EAC & TCPI tests, trend, Earned Schedule.', function (M) {
     var p = M.p, LC = M.lensC, lb = P.lensB(M, M.contracts);
     var kp = [rk('SPI', f.idx(p.spi), EVM.rag.idx(p.spi), '', 'K-EVM-09'), rk('CPI', f.idx(p.cpi), EVM.rag.idx(p.cpi), '', 'K-EVM-08'), rk('SPI(t)', f.idx(p.spit), EVM.rag.idx(p.spit), '', 'K-EVM-22'), rk('VAC (PMB)', f.sM(p.vac), EVM.rag.vac(p.vacp), 'USD M', 'K-EVM-16'),
-      rk('SPI_MH K1', LC ? f.idx(LC.total.spi) : '–', LC ? EVM.rag.idx(LC.total.spi) : 'neutral', '', 'K-EVM-20'), rk('CPI_MH K1 (PI)', LC ? f.idx(LC.total.cpi) : '–', LC ? EVM.rag.idx(LC.total.cpi) : 'neutral', '', 'K-EVM-19'), rk('MH EAC overrun', LC ? f.spct(LC.total.overrun_pct) : '–', 'neutral', '', 'K-EVM-25'), rk('VAR compliance', f.pct(M.kpi['K-EVM-26'], 0), EVM.RAGX.varc(M.kpi['K-EVM-26']), M.var.length + ' of ' + M.var_required, 'K-EVM-26')];
+      rk('SPI (MH) K1', LC ? f.idx(LC.total.spi) : '–', LC ? EVM.rag.idx(LC.total.spi) : 'neutral', '', 'K-EVM-20'), rk('CPI (MH) K1 (PI)', LC ? f.idx(LC.total.cpi) : '–', LC ? EVM.rag.idx(LC.total.cpi) : 'neutral', '', 'K-EVM-19'), rk('MH EAC overrun', LC ? f.spct(LC.total.overrun_pct) : '–', 'neutral', '', 'K-EVM-25'), rk('VAR compliance', f.pct(M.kpi['K-EVM-26'], 0), EVM.RAGX.varc(M.kpi['K-EVM-26']), M.var.length + ' of ' + M.var_required, 'K-EVM-26')];
     kp[1].key = 'p.cpi'; kp[1].raw = p.cpi; kp[0].key = 'p.spi'; kp[0].raw = p.spi;
     var ex = ['Project SPI ' + f.idx(p.spi) + ' and CPI ' + f.idx(p.cpi) + ' at ' + f.D(M.meta.cost_cutoff) + '; Earned Schedule ' + f.idx(p.es, 1) + ' of ' + p.at + ' months (SPI(t) ' + f.idx(p.spit) + '), IEAC(t) finish ' + f.d(p.ieac_date) + ' vs CPM ' + f.d(p.cpm_fc) + '.',
       'EAC of record USD ' + f.M(p.eac) + ' M; statistical range EAC1 ' + f.M(p.eac1) + ' – EAC3 ' + f.M(p.eac3) + ' M; VAC ' + f.sM(p.vac) + ' M (' + f.spct(p.vacp) + ').',
       lb ? 'Contract value (LSTK): CV ' + f.M(lb.cv) + ' M incl. UB ' + f.M(lb.ub) + ' M; certification gap ' + f.sM(lb.gap) + ' M (' + f.spct(lb.gap_pct) + ' of CV), certification index ' + f.idx(lb.cpi_b) + '.' : '',
-      LC ? 'K1 manhours at ' + f.D(M.meta.data_date) + ': SPI_MH ' + f.idx(LC.total.spi) + ', CPI_MH ' + f.idx(LC.total.cpi) + ', EAC_MH ' + f.mhM(LC.total.eac) + ' (' + f.spct(LC.total.overrun_pct) + ' vs BAC) – contractor-borne.' : '',
+      LC ? 'K1 manhours at ' + f.D(M.meta.data_date) + ': SPI (MH) ' + f.idx(LC.total.spi) + ', CPI (MH) ' + f.idx(LC.total.cpi) + ', EAC (MH) ' + f.mhM(LC.total.eac) + ' (' + f.spct(LC.total.overrun_pct) + ' vs BAC) – contractor-borne.' : '',
       M.var.length + ' control accounts are outside thresholds; VAR drafts generated for all of them (status Draft, CAM input required).'].filter(Boolean);
-    var three = [{ l: 'Budget', a: 'AFE ' + f.M(M.lensA.p.afe) + ' / CB ' + f.M(M.lensA.p.cb), b: lb ? 'CV ' + f.M(lb.cv) + ' (UB ' + f.M(lb.ub) + ')' : '–', c: LC ? 'BAC_MH ' + f.mhM(LC.total.bac) : '–' },
+    var three = [{ l: 'Budget', a: 'AFE ' + f.M(M.lensA.p.afe) + ' / CB ' + f.M(M.lensA.p.cb), b: lb ? 'CV ' + f.M(lb.cv) + ' (UB ' + f.M(lb.ub) + ')' : '–', c: LC ? 'BAC (MH) ' + f.mhM(LC.total.bac) : '–' },
       { l: 'Plan / earned / actual', a: 'Commitment ' + f.M(M.lensA.p.commitment) + ' · incurred ' + f.M(M.lensA.p.incurred), b: lb ? 'PV_b ' + f.M(lb.pv_b) + ' · EV_b ' + f.M(lb.ev_b) + ' · AC_b ' + f.M(lb.ac_b) : '–', c: LC ? 'BCWS ' + f.mhM(LC.total.bcws) + ' · BCWP ' + f.mhM(LC.total.bcwp) + ' · ACWP ' + f.mhM(LC.total.acwp) : '–' },
-      { l: 'Indices', a: 'EAC vs AFE ' + f.spct(M.lensA.p.eac_vs_afe), b: lb ? 'SPI_b ' + f.idx(lb.spi_b) + ' · CPI_b ' + f.idx(lb.cpi_b) : '–', c: LC ? 'SPI_MH ' + f.idx(LC.total.spi) + ' · CPI_MH ' + f.idx(LC.total.cpi) : '–' },
-      { l: 'Forecast', a: 'EAC ' + f.M(M.lensA.p.eac) + ' · headroom ' + f.sM(M.lensA.p.headroom), b: lb ? 'Gap ' + f.sM(lb.gap) : '–', c: LC ? 'EAC_MH ' + f.mhM(LC.total.eac) + ' · VAC_MH ' + f.mhM(LC.total.vac) : '–' },
+      { l: 'Indices', a: 'EAC vs AFE ' + f.spct(M.lensA.p.eac_vs_afe), b: lb ? 'SPI_b ' + f.idx(lb.spi_b) + ' · CPI_b ' + f.idx(lb.cpi_b) : '–', c: LC ? 'SPI (MH) ' + f.idx(LC.total.spi) + ' · CPI (MH) ' + f.idx(LC.total.cpi) : '–' },
+      { l: 'Forecast', a: 'EAC ' + f.M(M.lensA.p.eac) + ' · headroom ' + f.sM(M.lensA.p.headroom), b: lb ? 'Gap ' + f.sM(lb.gap) : '–', c: LC ? 'EAC (MH) ' + f.mhM(LC.total.eac) + ' · VAC (MH) ' + f.mhM(LC.total.vac) : '–' },
       { l: 'Unit · cut-off', a: 'USD M · ' + M.meta.cost_cutoff, b: 'USD M · ' + M.meta.cost_cutoff, c: 'MH · ' + M.meta.data_date }];
     var S = M.ser.p, pr = {}; M.proj.p.months.forEach(function (x) { pr[x.month] = x.ac_fc_cum; });
     var labs = S.months.concat(M.proj.p.months.map(function (x) { return x.month; }).filter(function (m) { return S.months.indexOf(m) < 0; })).sort();
@@ -1639,15 +1694,15 @@
       { t: 'Curves', sub: 'USD (cost cut-off) and MH K1 (progress cut-off) on separate charts', chart: function (h) {
         h.innerHTML = '<div class="p7-r2"><div id="p7rcU"></div><div id="p7rcM"></div></div>';
         CH.p7line(P.$('#p7rcU', h), { title: 'Cumulative USD with EAC projection', labels: labs, cutoff: M.meta.cost_cutoff, height: 230, min: 0, series: [{ label: 'PV', cls: 'pv', values: labs.map(function (m) { return at(S.pv, m); }) }, { label: 'EV', cls: 'ev', values: labs.map(function (m) { return m <= M.meta.cost_cutoff ? at(S.ev, m) : null; }) }, { label: 'AC', cls: 'ac', values: labs.map(function (m) { return m <= M.meta.cost_cutoff ? at(S.ac, m) : null; }) }, { label: 'EAC projection', cls: 'eac', dash: true, values: labs.map(function (m) { return m === M.meta.cost_cutoff ? p.ac : pr[m] != null ? pr[m] : null; }) }], refs: [{ v: p.bac, label: 'BAC' }, { v: p.eac, label: 'EAC' }] });
-        if (LC) { var C2 = LC.curve.filter(function (x, i) { return i % 3 === 0 || i === LC.curve.length - 1; }); CH.p7line(P.$('#p7rcM', h), { title: 'K1 cumulative MH', labels: C2.map(function (x) { return x.week; }), height: 230, min: 0, yFmt: function (v) { return F.num(v / 1e6, 0) + ' M'; }, vFmt: function (v) { return F.num(v, 0) + ' MH'; }, series: [{ label: 'BCWS', cls: 'pv', values: C2.map(function (x) { return x.bcws; }) }, { label: 'BCWP', cls: 'ev', values: C2.map(function (x) { return x.bcwp; }) }, { label: 'ACWP', cls: 'ac', values: C2.map(function (x) { return x.acwp; }) }], refs: [{ v: LC.total.bac, label: 'BAC_MH' }] }); }
+        if (LC) { var C2 = LC.curve.filter(function (x, i) { return i % 3 === 0 || i === LC.curve.length - 1; }); CH.p7line(P.$('#p7rcM', h), { title: 'K1 cumulative MH', labels: C2.map(function (x) { return x.week; }), height: 230, min: 0, yFmt: function (v) { return F.num(v / 1e6, 0) + ' M'; }, vFmt: function (v) { return F.num(v, 0) + ' MH'; }, series: [{ label: 'BCWS', cls: 'pv', values: C2.map(function (x) { return x.bcws; }) }, { label: 'BCWP', cls: 'ev', values: C2.map(function (x) { return x.bcwp; }) }, { label: 'ACWP', cls: 'ac', values: C2.map(function (x) { return x.acwp; }) }], refs: [{ v: LC.total.bac, label: 'BAC (MH)' }] }); }
       } },
       { t: 'Contracts', cols: [{ l: 'Contract', k: 'k' }, { l: 'BAC', k: 'bac', t: 'M' }, { l: 'PV', k: 'pv', t: 'M' }, { l: 'EV', k: 'ev', t: 'M' }, { l: 'AC', k: 'ac', t: 'M' }, { l: 'SV', k: 'sv', t: 'sM' }, { l: 'CV', k: 'cv', t: 'sM' }, { l: 'SPI', k: 'spi', t: 'idx' }, { l: 'CPI', k: 'cpi', t: 'idx' }, { l: 'SPI(t)', k: 'spit', t: 'idx' }, { l: 'EAC', k: 'eac', t: 'M', key: function (r) { return r.k === 'Project' ? 'p.eac' : 'c.' + r.k + '.eac'; } }, { l: 'VAC', k: 'vac', t: 'sM' }], rows: M.contracts.map(function (k) { return Object.assign({ k: k }, M.c[k]); }).concat([Object.assign({ k: 'Project', _tot: 1 }, p)]) },
       { t: 'Control accounts', long: true, cols: COLS_CA, rows: rcaRows(M) },
-      { t: 'Variance analysis reports (VAR)', long: true, html: M.var.map(P.varCard).join('') || '<p class="p7-note">No VAR required.</p>' },
+      { t: 'Variance analysis reports (VAR)', long: true, html: M.var.length ? P.varTable(M.var) + M.var.map(P.varCard).join('') : '<p class="p7-note">No VAR required.</p>' },
       { t: 'EAC & TCPI tests', sub: 'range test applies to performance-based scope (K0, K5); LSTK tested by composition', cols: [{ l: 'Contract', k: 'k' }, { l: 'EAC1', k: 'eac1', t: 'M' }, { l: 'EAC2', k: 'eac2', t: 'M' }, { l: 'EAC3', k: 'eac3', t: 'M' }, { l: 'EAC of record', k: 'eac', t: 'M' }, { l: 'In range', k: function (r) { return M.lstk[r.k] ? 'composition test' : r.in_range ? 'yes' : r.optimistic ? 'optimistic' : 'above EAC3'; } }, { l: 'TCPI-EAC', k: 'tcpi_eac', t: 'idx' }, { l: 'TCPI − CPI', k: 'tcpi_gap', t: 'idx', rag: function (v) { return EVM.RAGX.tcpi(v); } }, { l: 'Waterfall residual', k: function (r) { return M.wf.c[r.k].residualPct; }, t: 'spct' }], rows: M.contracts.map(function (k) { return Object.assign({ k: k }, M.c[k]); }) },
       { t: 'Trend – indices', chart: function (h) { var IT = M.index_trend.slice(-12); CH.p7line(h, { title: 'SPI / CPI / SPI(t)', labels: IT.map(function (r) { return r.month; }), bands: 'idx', height: 210, yFmt: function (v) { return F.num(v, 2); }, vFmt: function (v) { return F.num(v, 3); }, series: [{ label: 'SPI', cls: 'pv', values: IT.map(function (r) { return r.spi; }) }, { label: 'CPI', cls: 'ac', values: IT.map(function (r) { return r.cpi; }) }, { label: 'SPI(t)', cls: 'ev', values: IT.map(function (r) { return r.spit; }) }] }); } },
       { t: 'Earned Schedule', cols: [{ l: 'Scope', k: 'k' }, { l: 'AT (months)', k: 'at', t: 'int' }, { l: 'ES', k: 'es', t: 'idx' }, { l: 'SV(t)', k: 'svt', t: 'idx' }, { l: 'SPI(t)', k: 'spit', t: 'idx' }, { l: 'PD', k: 'pd', t: 'int' }, { l: 'IEAC(t) finish', k: 'ieac_date', t: 'date' }, { l: 'CPM forecast', k: 'cpm_fc', t: 'date' }, { l: 'Δ days', k: 'ieac_vs_cpm_days', t: 'days' }], rows: M.contracts.map(function (k) { return Object.assign({ k: k }, M.c[k]); }).concat([Object.assign({ k: 'Project' }, p)]) },
-      { t: 'Method notes', html: '<ul class="p7-sum"><li>EV of record = fact_evm_monthly (PMB-0, D-01); indices from sums (roll-up), never averaged.</li><li>EAC of record = CAM EAC (fact_eac_monthly); EAC1 = AC + (BAC − EV), EAC2 = BAC ÷ CPI, EAC3 = AC + (BAC − EV) ÷ (CPI × SPI) are reasonableness tests.</li><li>Earned Schedule on the rolled-up monthly PMB: ES = C + (EV − PV_C) ÷ (PV_C+1 − PV_C); IEAC(t) = PD ÷ SPI(t).</li><li>Lens b: CV = ACA + approved VO (status ≤ cut-off); EV_b = EV % × CV; certification gap = certified − EV_b.</li><li>Lens c: BCWS weekly PMB, BCWP / ACWP cumulative from fact_productivity at the data date; MH overrun is contractor-borne.</li></ul>' },
+      { t: 'Method notes', html: '<ul class="p7-sum"><li>EV of record = fact_evm_monthly on the current PMB; indices from sums (roll-up), never averaged.</li><li>EAC of record = CAM EAC (fact_eac_monthly); EAC1 = AC + (BAC − EV), EAC2 = BAC ÷ CPI, EAC3 = AC + (BAC − EV) ÷ (CPI × SPI) are reasonableness tests.</li><li>Earned Schedule on the rolled-up monthly PMB: ES = C + (EV − PV_C) ÷ (PV_C+1 − PV_C); IEAC(t) = PD ÷ SPI(t).</li><li>Lens b: CV = ACA + approved VO (status ≤ cut-off); EV_b = EV % × CV; certification gap = certified − EV_b.</li><li>Lens c: BCWS weekly PMB, BCWP / ACWP cumulative from fact_productivity at the data date; MH overrun is contractor-borne.</li></ul>' },
       { t: 'Data quality', html: dqHtml(M) }];
     return { kpis: kp, secs: secs };
   });
@@ -1661,18 +1716,19 @@
     var KMS = ['MS-K1-04', 'MS-K1-11', 'MS-K1-13', 'MS-K1-17', 'MS-K1-18'];
     return { kpis: kp, secs: [
       { t: 'Executive summary', html: '<ol class="p7-sum">' + IM.summary.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' },
-      { t: 'Milestones', sub: 'net slip governs · attribution provisional – pending windows analysis', cols: [{ l: 'Milestone', k: 'id' }, { l: 'Name', k: 'label' }, { l: 'Baseline', k: 'bl', t: 'date' }, { l: 'Forecast', k: 'fc', t: 'date' }, { l: 'Net slip', k: 'net_slip', t: 'days', key: function (r) { return 'imp.ms.' + r.id + '.net_slip'; } }, { l: 'Δ vs previous', k: 'delta', t: 'days' }, { l: 'TF wd', k: 'tf', t: 'int' }, { l: 'EC d', k: function (r) { return r.attr.EC; }, t: 'idx' }, { l: 'EN d', k: function (r) { return r.attr.EN; }, t: 'idx' }, { l: 'NE d', k: function (r) { return r.attr.NE; }, t: 'idx' }], rows: IM.milestones.filter(function (m) { return m.key; }) },
-      { t: 'Impact register', long: true, sub: 'isolated days are not additive', cols: [{ l: 'Line', k: 'id' }, { l: 'Source', k: function (r) { return r.type + ' ' + r.ref; } }, { l: 'Contract', k: 'contract' }, { l: 'Milestone', k: 'milestone' }, { l: 'Days', k: 'days', t: 'int' }, { l: 'Bearer', k: 'bearer' }, { l: 'Class', k: 'cls' }, { l: 'USD Company', k: function (r) { return r.company ? r.usd : null; }, t: 'M' }, { l: 'In EAC?', k: 'in_eac' }], rows: IM.lines.concat(KMS.map(function (k) { return { id: 'Net slip', type: 'CPM', ref: k, contract: 'K1', milestone: k, days: IM.ms[k].net_slip, bearer: '', cls: '', in_eac: '' }; })) },
+      { t: 'Milestones', sub: 'net slip governs · attribution provisional – pending windows analysis', cols: [{ l: 'Milestone', k: 'id' }, { l: 'Name', k: 'label' }, { l: 'Baseline', k: 'bl', t: 'date' }, { l: 'Forecast', k: 'fc', t: 'date' }, { l: 'Net slip', k: 'net_slip', t: 'days', key: function (r) { return 'imp.ms.' + r.id + '.net_slip'; } }, { l: 'Δ vs previous', k: 'delta', t: 'days' }, { l: 'TF wd', k: 'tf', t: 'int' }, { l: 'EC d', k: function (r) { return r.attr.EC; }, t: 'd1' }, { l: 'EN d', k: function (r) { return r.attr.EN; }, t: 'd1' }, { l: 'NE d', k: function (r) { return r.attr.NE; }, t: 'd1' }], rows: IM.milestones.filter(function (m) { return m.key; }) },
+      { t: 'Impact register', long: true, sub: 'isolated days are not additive', cols: [{ l: 'Line', k: 'id' }, { l: 'Source', k: function (r) { return P.hum(r.type, 'Source') + ' ' + r.ref; } }, { l: 'Contract', k: 'contract' }, { l: 'Milestone', k: 'milestone' }, { l: 'Days', k: 'days', t: 'int' }, { l: 'Bearer', k: 'bearer' }, { l: 'Class', k: 'cls' }, { l: 'USD Company', k: function (r) { return r.company ? r.usd : null; }, t: 'M' }, { l: 'In EAC?', k: 'in_eac' }], rows: IM.lines.concat(KMS.map(function (k) { return { id: 'Net slip', type: 'CPM', ref: k, contract: 'K1', milestone: k, days: IM.ms[k].net_slip, bearer: '', cls: '', in_eac: '' }; })) },
       { t: 'Delay damages – K1 scenarios', cols: [{ l: 'Scenario', k: 's' }, { l: 'Days', k: 'd', t: 'int' }, { l: 'USD M', k: 'v', t: 'M' }, { l: '% cap', k: 'p', t: 'pct' }], rows: [{ s: 'Worst (net slip − EOT determined)', d: LD.worst.days, v: LD.worst.ld, p: LD.worst.pctCap }, { s: 'Provisional (NE share)', d: LD.prov.days, v: LD.prov.ld, p: LD.prov.pctCap }, { s: 'Best (net slip − EOT claimed)', d: LD.best.days, v: LD.best.ld, p: LD.best.pctCap }], note: 'Rate USD ' + f.M(LD.rate, 3) + ' M/day; cap USD ' + f.M(LD.cap) + ' M (' + F.num(LD.cap_days, 0) + ' days). ' + LD.note },
-      { t: 'Standby & recovery', cols: [{ l: 'Item', k: 'id' }, { l: 'Contract', k: 'contract' }, { l: 'Ref', k: 'ref' }, { l: 'Days', k: 'days', t: 'int' }, { l: 'USD M', k: 'usd', t: 'M' }, { l: 'Recover from', k: 'recover' }, { l: 'In EAC?', k: 'in_eac' }], rows: IM.standby, html: P.htable([{ l: 'Action', k: 'id' }, { l: 'Status', k: 'status' }, { l: 'Bearer', k: 'bearer' }, { l: 'Cost USD M', k: 'cost', n: 1, f: function (v) { return f.M(v, 2); } }, { l: 'Planned d', k: 'planned', n: 1, f: function (v) { return v == null ? '–' : F.num(v, 1); } }, { l: 'Achieved d', k: 'achieved', n: 1, f: function (v) { return v == null ? '–' : F.num(v, 1); } }], IM.recovery, { caption: 'Recovery actions' }) },
-      { t: 'Bridge ' + IM.prev + ' → ' + IM.asof, cols: [{ l: 'Milestone', k: 'label' }, { l: 'Forecast prev', k: 'fc_prev', t: 'date' }, { l: 'Forecast now', k: 'fc', t: 'date' }, { l: 'Net slip prev', k: 'net_slip_prev', t: 'days' }, { l: 'Net slip now', k: 'net_slip', t: 'days' }, { l: 'Δ', k: 'delta', t: 'days' }], rows: IM.milestones.filter(function (m) { return m.key; }), note: 'New items since the previous update: ' + (IM.bridge.new.join(', ') || 'none') + '; changed: ' + (IM.bridge.changed.join(', ') || 'none') + '.' },
+      { t: 'Standby & knock-on', cols: [{ l: 'Item', k: 'id' }, { l: 'Contract', k: 'contract' }, { l: 'Ref', k: 'ref' }, { l: 'Milestone', k: 'milestone' }, { l: 'Days', k: 'days', t: 'int' }, { l: 'USD M', k: 'usd', t: 'M' }, { l: 'Recover from', k: 'recover' }, { l: 'In EAC?', k: 'in_eac' }], rows: IM.standby },
+      { t: 'Recovery & acceleration', html: P.htable([{ l: 'Action', k: 'id' }, { l: 'Status', k: 'status' }, { l: 'Bearer', k: 'bearer' }, { l: 'Cost USD M', k: 'cost', n: 1, f: function (v) { return f.M(v, 2); } }, { l: 'Planned d', k: 'planned', n: 1, f: function (v) { return v == null ? '–' : F.num(v, 1); } }, { l: 'Achieved d', k: 'achieved', n: 1, f: function (v) { return v == null ? '–' : F.num(v, 1); } }], IM.recovery, { caption: 'Recovery actions' }) },
+      { t: 'Bridge ' + f.d(IM.prev) + ' → ' + f.d(IM.asof), cols: [{ l: 'Milestone', k: 'label' }, { l: 'Forecast prev', k: 'fc_prev', t: 'date' }, { l: 'Forecast now', k: 'fc', t: 'date' }, { l: 'Net slip prev', k: 'net_slip_prev', t: 'days' }, { l: 'Net slip now', k: 'net_slip', t: 'days' }, { l: 'Δ', k: 'delta', t: 'days' }], rows: IM.milestones.filter(function (m) { return m.key; }), note: 'New items since the previous update: ' + (IM.bridge.new.join(', ') || 'none') + '; changed: ' + (IM.bridge.changed.join(', ') || 'none') + '.' },
       { t: 'Cumulative charts', chart: function (h) {
         h.innerHTML = '<div class="p7-r2"><div id="p7rcA"></div><div id="p7rcB"></div></div>';
         var srcs = Object.keys(IM.cum_src), mm = {}; srcs.forEach(function (s) { Object.keys(IM.cum_src[s]).forEach(function (m) { mm[m] = 1; }); });
         var ML = Object.keys(mm).sort(), run = {};
-        CH.p7line(P.$('#p7rcA', h), { title: 'Cumulative Company USD by source', labels: ML, height: 210, series: srcs.map(function (s) { run[s] = 0; return { label: s, cls: P.SRC_CLS[s] || 'c7', step: true, values: ML.map(function (m) { return (run[s] += IM.cum_src[s][m] || 0); }) }; }) });
+        CH.p7line(P.$('#p7rcA', h), { title: 'Cumulative Company USD by source', labels: ML, height: 210, series: srcs.map(function (s) { run[s] = 0; return { label: P.hum(s, 'Source'), cls: P.SRC_CLS[s] || 'c7', step: true, values: ML.map(function (m) { return (run[s] += IM.cum_src[s][m] || 0); }) }; }) });
         var dts = {}; KMS.forEach(function (k) { IM.ms[k].hist.forEach(function (x) { dts[x.dd] = 1; }); }); var DL = Object.keys(dts).sort().slice(-12);
-        CH.p7line(P.$('#p7rcB', h), { title: 'Net slip per milestone (days)', labels: DL, height: 210, yFmt: function (v) { return F.num(v, 0); }, vFmt: function (v) { return F.num(v, 0) + ' d'; }, series: KMS.map(function (k, i) { var hh = {}; IM.ms[k].hist.forEach(function (x) { hh[x.dd] = x.net_slip; }); return { label: k, cls: 'c' + (i + 1), values: DL.map(function (d) { return hh[d] == null ? null : hh[d]; }) }; }) });
+        CH.p7line(P.$('#p7rcB', h), { title: 'Net slip per milestone (days)', labels: DL, height: 210, yFmt: function (v) { return F.num(v, 0); }, vFmt: function (v) { return F.num(v, 0) + ' d'; }, series: KMS.map(function (k, i) { var hh = {}; IM.ms[k].hist.forEach(function (x) { hh[x.dd] = x.net_slip; }); return { label: IM.ms[k].label || k, cls: 'c' + (i + 1), values: DL.map(function (d) { return hh[d] == null ? null : hh[d]; }) }; }) });
       } }] };
   });
 
@@ -1688,13 +1744,14 @@
       { t: 'IPC register', long: true, cols: [{ l: 'IPC', k: 'ipc' }, { l: 'Contract', k: 'contract' }, { l: 'Period end', k: 'period_end', t: 'date' }, { l: 'Gross', k: 'gross', t: 'M2' }, { l: 'Advance', k: 'advance', t: 'M2' }, { l: 'Recovery', k: 'recovery', t: 'M2' }, { l: 'Retention', k: 'retention', t: 'M2' }, { l: 'Net', k: 'net', t: 'M2' }, { l: 'Certified', k: 'issued', t: 'date' }, { l: 'Paid', k: 'paid', t: 'date' }, { l: 'Days to pay', k: 'days_to_pay', t: 'int' }, { l: 'Late d', k: 'late_days', t: 'int' }], rows: CF.ipc.filter(function (o) { return o.in_cut && (o.gross || o.advance || o.retention || o.recovery); }) },
       { t: 'Forecast – 24 months', chart: function (h) { CH.p7stack(h, { title: 'Forecast payments by contract', labels: CF.forecast24.map(function (r) { return r.month; }), series: M.contracts.map(function (k) { return { label: k, cls: P.CON_CLS[k], values: CF.forecast24.map(function (r) { return r[k] || 0; }) }; }), cum: true, height: 230 }); },
         cols: [{ l: 'Month', k: 'month', t: 'date' }].concat(M.contracts.map(function (k) { return { l: k, k: k, t: 'M' }; }), [{ l: 'Total', k: 'total', t: 'M' }]), rows: CF.forecast24 },
-      { t: 'Payment-term assumptions', html: '<ul class="p7-sum"><li>Advance 10 % of ACA, recovered by deduction once certified value passes the contract threshold (FIDIC 2017 14.2) – advance and recovery lines from fact_ipc_payment.</li><li>Retention 5 % up to the contract limit (dim_contract.retention_limit_usd); 50 % released at Taking-Over and 50 % after the DNP (14.9).</li><li>Payment due date per IPC (dataset); late payment counted when paid date &gt; due date (14.7 / 14.8).</li><li>Forecast = fact_cashflow FORECAST (net payments); no synthetic IPC (S-01) needed.</li></ul>' }] };
+      { t: 'Payment terms', sub: 'effective rates from the IPC register to the cost cut-off', cols: [{ l: 'Contract', k: 'k' }, { l: 'Form', k: 'form' }, { l: 'Advance % of ACA', k: 'adv', t: 'pct' }, { l: 'Retention % of gross', k: 'ret', t: 'pct' }, { l: 'Retention held', k: 'held', t: 'M' }, { l: 'Retention limit', k: 'lim', t: 'M' }], rows: P.terms(M),
+        html: '<ul class="p7-sum"><li>Advance and advance recovery from the IPC lines; recovery by deduction once certified value passes the contract threshold (FIDIC 2017 14.2).</li><li>Retention released 50 % at Taking-Over and 50 % after the Defects Notification Period (14.9).</li><li>Payment due date per IPC certificate; late payment counted when the paid date is after the due date (14.7 / 14.8).</li><li>Forecast = fact_cashflow FORECAST (net payments).</li></ul>' }] };
   });
 
   pack('p7-mpw', 'Manpower & Productivity Update', 'manpower', 'Manpower histogram by location, peak and trend, POB offshore, PI, measured mile and lost productivity, MH EVM K1 and MH impact on EAC – as of the progress cut-off.', function (M) {
     var MP = M.mp, MM = M.mm, LC = M.lensC, PB = M.pob;
-    var kp = [rk('Headcount vs plan', MP ? f.pct(MP.ratio) : '–', MP ? MP.rag : 'neutral', MP && MP.last ? F.int(MP.last.act) + ' / ' + F.int(MP.last.plan) : '', 'K-MPW-01'), rk('Peak headcount (52 wk)', MP ? F.int(MP.peak) : '–', 'neutral', MP ? 'week ending ' + f.d(MP.peak_week) : '', ''), rk('POB peak (52 wk)', PB ? F.int(PB.peak) : '–', 'neutral', '', 'K-MPW-04'), rk('PI cumulative K1', LC ? f.idx(LC.total.cpi) : '–', LC ? EVM.rag.idx(LC.total.cpi) : 'neutral', '= CPI_MH', 'K-EVM-19'),
-      rk('LoP (measured mile)', MM ? f.mh(MM.lop_mh) : '–', 'neutral', 'MH', 'K-PRD-07'), rk('SPI_MH K1', LC ? f.idx(LC.total.spi) : '–', LC ? EVM.rag.idx(LC.total.spi) : 'neutral', '', 'K-EVM-20'), rk('EAC_MH K1', LC ? f.mhM(LC.total.eac) : '–', 'neutral', LC ? f.spct(LC.total.overrun_pct) + ' vs BAC' : '', 'K-EVM-25'), rk('Company USD of MH overrun', '0', 'neutral', 'LSTK', '')];
+    var kp = [rk('Headcount vs plan', MP ? f.pct(MP.ratio) : '–', MP ? MP.rag : 'neutral', MP && MP.last ? F.int(MP.last.act) + ' / ' + F.int(MP.last.plan) : '', 'K-MPW-01'), rk('Peak headcount (52 wk)', MP ? F.int(MP.peak) : '–', 'neutral', MP ? 'week ending ' + f.d(MP.peak_week) : '', ''), rk('POB peak (52 wk)', PB ? F.int(PB.peak) : '–', 'neutral', '', 'K-MPW-04'), rk('PI cumulative K1', LC ? f.idx(LC.total.cpi) : '–', LC ? EVM.rag.idx(LC.total.cpi) : 'neutral', '= CPI (MH)', 'K-EVM-19'),
+      rk('LoP (measured mile)', MM ? f.mh(MM.lop_mh) : '–', 'neutral', 'MH', 'K-PRD-07'), rk('SPI (MH) K1', LC ? f.idx(LC.total.spi) : '–', LC ? EVM.rag.idx(LC.total.spi) : 'neutral', '', 'K-EVM-20'), rk('EAC (MH) K1', LC ? f.mhM(LC.total.eac) : '–', 'neutral', LC ? f.spct(LC.total.overrun_pct) + ' vs BAC' : '', 'K-EVM-25'), rk('Company USD of MH overrun', '0', 'neutral', 'LSTK', '')];
     if (MM) { kp[4].key = 'mm.lop_mh'; kp[4].raw = MM.lop_mh; }
     if (LC) { kp[3].key = 'lensC.total.cpi'; kp[3].raw = LC.total.cpi; }
     var W = MP ? MP.weeks : [];
@@ -1702,11 +1759,11 @@
       { t: 'Histogram', sub: 'headcount by location vs plan', chart: function (h) { if (!MP) return; CH.histogram(h, { title: 'Headcount by location', labels: W.map(function (x) { return x.week; }), series: MP.locations.map(function (l, i) { return { label: l, cls: 'c' + (i % 8 + 1), values: W.map(function (x) { return x.loc[l] || 0; }) }; }), plan: W.map(function (x) { return x.plan; }), planLabel: 'Plan', unit: 'heads', height: 230 }); } },
       { t: 'Peak & trend', cols: [{ l: 'Week ending', k: 'week', t: 'date' }, { l: 'Plan', k: 'plan', t: 'int' }, { l: 'Actual', k: 'actual', t: 'int' }, { l: 'Actual vs plan', k: function (r) { return r.plan ? r.actual / r.plan : null; }, t: 'pct' }], rows: W.slice(-8) },
       { t: 'POB offshore', chart: function (h) { if (!PB) return; CH.p7line(h, { title: 'POB – weekly peak', labels: PB.weeks.map(function (x) { return x.week; }), series: [{ label: 'POB', cls: 'c5', values: PB.weeks.map(function (x) { return x.pob; }) }], height: 190, yFmt: function (v) { return F.num(v, 0); }, vFmt: function (v) { return F.num(v, 0); } }); } },
-      { t: 'PI', sub: '4-week blocks backward from the data date (D-11), K1', cols: [{ l: 'Block ending', k: 'to', t: 'date' }, { l: 'PI 4-wk', k: 'pi', t: 'idx' }], rows: M.pi4_blocks || [] },
+      { t: 'PI', sub: '4-week blocks backward from the data date, K1', cols: [{ l: 'Block ending', k: 'to', t: 'date' }, { l: 'PI 4-wk', k: 'pi', t: 'idx' }], rows: M.pi4_blocks || [] },
       { t: 'Measured mile', html: MM ? P.mini([['Impacting event', esc(MM.event)], ['Impacted window', f.d(MM.impacted_from) + ' – ' + f.d(MM.impacted_to)], ['Least-impacted window', f.d(MM.unimpacted_from) + ' – ' + f.d(MM.unimpacted_to)], ['PI unimpacted', f.idx(MM.pi_u)], ['PI impacted', f.idx(MM.impacted.pi)], ['Expected MH', f.mh(MM.expected)]]) : '<p class="p7-note">No productivity event recorded.</p>' },
       { t: 'Lost productivity (LoP)', html: MM ? '<p>LoP = actual MH (impacted) − earned MH (impacted) ÷ PI (unimpacted) = <b>' + f.mh(MM.lop_mh) + ' MH</b>. ' + esc(MM.bearer) + '; Company USD 0 unless compensable.</p>' : '' },
-      { t: 'MH EVM K1', cols: [{ l: 'Control account', k: 'ca' }, { l: 'BAC_MH', k: 'bac', t: 'mh' }, { l: 'BCWS', k: 'bcws', t: 'mh' }, { l: 'BCWP', k: 'bcwp', t: 'mh' }, { l: 'ACWP', k: 'acwp', t: 'mh' }, { l: 'SPI_MH', k: 'spi', t: 'idx' }, { l: 'CPI_MH', k: 'cpi', t: 'idx' }, { l: 'EAC_MH', k: 'eac', t: 'mh' }, { l: 'VAC_MH', k: 'vac', t: 'mh' }], rows: LC ? LC.rows.concat([Object.assign({ ca: 'Total K1' }, LC.total)]) : [] },
-      { t: 'MH impact on EAC', html: LC ? '<p>EAC_MH ' + f.mh(LC.total.eac) + ' MH vs BAC_MH ' + f.mh(LC.total.bac) + ' MH (' + f.spct(LC.total.overrun_pct) + '). Under the LSTK contract the overrun is contractor-borne and does not enter the Company EAC unless converted into a compensable claim or paid acceleration. Blended MH rates are applied only to Company-borne MH (Assumption).</p>' : '' }] };
+      { t: 'MH EVM K1', cols: [{ l: 'Control account', k: 'ca' }, { l: 'BAC (MH)', k: 'bac', t: 'mh' }, { l: 'BCWS', k: 'bcws', t: 'mh' }, { l: 'BCWP', k: 'bcwp', t: 'mh' }, { l: 'ACWP', k: 'acwp', t: 'mh' }, { l: 'SPI (MH)', k: 'spi', t: 'idx' }, { l: 'CPI (MH)', k: 'cpi', t: 'idx' }, { l: 'EAC (MH)', k: 'eac', t: 'mh' }, { l: 'VAC (MH)', k: 'vac', t: 'mh' }], rows: LC ? LC.rows.concat([Object.assign({ ca: 'Total K1' }, LC.total)]) : [] },
+      { t: 'MH impact on EAC', html: LC ? '<p>EAC (MH) ' + f.mh(LC.total.eac) + ' MH vs BAC (MH) ' + f.mh(LC.total.bac) + ' MH (' + f.spct(LC.total.overrun_pct) + '). Under the LSTK contract the overrun is contractor-borne and does not enter the Company EAC unless converted into a compensable claim or paid acceleration. Blended MH rates are applied only to Company-borne MH (Assumption).</p>' : '' }] };
   });
 
   /* ---------------- hook: register packs into the Reports page, extend Manpower / Productivity ---------------- */
@@ -1728,7 +1785,7 @@
       var g = P.$('#xG', main) || P.$('.ui-grid', main); if (!g) return;
       var M = await P.model(); if (!ctx.isCurrent() || !M.ok) return;
       var MP = M.mp, PB = M.pob;
-      var h = P.card(g, 'p7mH', 'Manpower by location – plan vs actual', '52 weeks to ' + f.d(M.meta.data_date) + ' · columns actual by location (fact_manpower.location_code), stepped plan line, peak marker · ' + P.prov('Derived', 'Location from fact_manpower (D-10 mapping not needed).'), 's-12');
+      var h = P.card(g, 'p7mH', 'Manpower by location – plan vs actual', '52 weeks to ' + f.d(M.meta.data_date) + ' · columns actual by location (fact_manpower.location_code), stepped plan line, peak marker · ' + P.prov('Derived', 'Location from fact_manpower.location_code.'), 's-12');
       if (!MP) P.need(h, M, ['fact_manpower']) && P.state(h, 'missing', 'fact_manpower');
       else CH.histogram(h, { title: 'Headcount by location', labels: MP.weeks.map(function (x) { return x.week; }), series: MP.locations.map(function (l, i) { return { label: l, cls: 'c' + (i % 8 + 1), values: MP.weeks.map(function (x) { return x.loc[l] || 0; }) }; }), plan: MP.weeks.map(function (x) { return x.plan; }), planLabel: 'Plan (all locations)', unit: 'heads', note: 'Peak ' + F.int(MP.peak) + ' in week ending ' + f.d(MP.peak_week) + '; latest ' + (MP.last ? F.int(MP.last.act) + ' vs plan ' + F.int(MP.last.plan) + ' (' + f.pct(MP.ratio) + ')' : '–') + '.' });
       var pb = P.card(g, 'p7mP', 'POB offshore – weekly peak', 'Σ POB across vessels per day, weekly maximum (fact_marine_ops) · separate chart', 's-12');
@@ -1744,17 +1801,17 @@
       if (!MM) P.need(mm, M, ['fact_productivity']) && (mm.innerHTML = '<p class="p7-note">No K1 productivity event recorded.</p>');
       else mm.innerHTML = P.mini([['Impacting event', esc(MM.event)], ['Impacted window', f.d(MM.impacted_from) + ' – ' + f.d(MM.impacted_to)], ['Least-impacted window', f.d(MM.unimpacted_from) + ' – ' + f.d(MM.unimpacted_to)], ['PI unimpacted', f.idx(MM.pi_u)], ['PI impacted', f.idx(MM.impacted.pi)], ['Expected MH (impacted)', f.mh(MM.expected)], ['Actual MH (impacted)', f.mh(MM.impacted.actual)], ['Lost productivity', f.mh(MM.lop_mh) + '<small>MH</small>', MM.lop_mh > 0 ? 'warn' : 'ok', ['mm.lop_mh', MM.lop_mh]]]) +
         '<p class="p7-note">' + esc(MM.bearer) + '. Company USD 0 – the LoP is valued in USD only if a compensable claim is agreed (K-PRD-07).</p>';
-      var pi = P.card(g, 'p7pB', 'PI – 4-week blocks (K1)', 'Non-overlapping 4-week blocks backward from ' + f.d(M.meta.data_date) + ' (D-11) · 1.00 reference', 's-6');
+      var pi = P.card(g, 'p7pB', 'PI – 4-week blocks (K1)', 'Non-overlapping 4-week blocks backward from ' + f.d(M.meta.data_date) + ' · 1.00 reference', 's-6');
       var B = M.pi4_blocks || [];
       if (B.length) CH.p7line(pi, { title: 'PI 4-week blocks', labels: B.map(function (x) { return x.to; }), bands: 'idx', series: [{ label: 'PI 4-wk', cls: 'ev', values: B.map(function (x) { return x.pi; }) }], height: 220, yFmt: function (v) { return F.num(v, 2); }, vFmt: function (v) { return F.num(v, 3); }, xFmt: function (d) { return f.d(d); } });
-      var lc = P.card(g, 'p7pC', 'MH EVM – K1 by control account (lens c)', 'BAC_MH, BCWS, BCWP, ACWP at ' + f.d(M.meta.data_date) + ' · contractor-borne under LSTK · EAC_MH = BAC_MH ÷ CPI_MH', 's-12');
+      var lc = P.card(g, 'p7pC', 'MH EVM – K1 by control account (lens c)', 'BAC (MH), BCWS, BCWP, ACWP at ' + f.d(M.meta.data_date) + ' · contractor-borne under LSTK · EAC (MH) = BAC (MH) ÷ CPI (MH)', 's-12');
       if (!LC) P.need(lc, M, ['fact_productivity', 'fact_pv_weekly']) && P.state(lc, 'missing', 'fact_productivity');
       else {
         A.table(lc, { caption: 'MH EVM K1', rows: LC.rows, totals: true, totalLabel: 'Total K1', compact: true, search: false, height: 400, exportName: 'ADH_MH_EVM_K1', sheetName: 'MH EVM K1',
-          columns: [{ key: 'ca', label: 'Control account', mono: true, width: 140 }, { key: 'bac', label: 'BAC_MH', type: 'int', sum: true }, { key: 'bcws', label: 'BCWS', type: 'int', sum: true }, { key: 'bcwp', label: 'BCWP', type: 'int', sum: true }, { key: 'acwp', label: 'ACWP', type: 'int', sum: true },
-            { key: 'spi', label: 'SPI_MH', type: 'idx', heat: function (v) { return EVM.rag.idx(v); }, fmt: function (v, r) { return P.v(r ? 'lensC.ca.' + r.ca + '.spi' : 'lensC.total.spi', v, f.idx(v)); }, agg: function (s) { return s.bcws ? s.bcwp / s.bcws : null; } },
-            { key: 'cpi', label: 'CPI_MH', type: 'idx', heat: function (v) { return EVM.rag.idx(v); }, fmt: function (v, r) { return P.v(r ? 'lensC.ca.' + r.ca + '.cpi' : 'lensC.total.cpi', v, f.idx(v)); }, agg: function (s) { return s.acwp ? s.bcwp / s.acwp : null; } },
-            { key: 'eac', label: 'EAC_MH', type: 'int', agg: function (s) { return s.acwp && s.bcwp ? s.bac / (s.bcwp / s.acwp) : null; } }, { key: 'vac', label: 'VAC_MH', type: 'int', agg: function (s) { return s.acwp && s.bcwp ? s.bac - s.bac / (s.bcwp / s.acwp) : null; } },
+          columns: [{ key: 'ca', label: 'Control account', mono: true, width: 140 }, { key: 'bac', label: 'BAC (MH)', type: 'int', sum: true }, { key: 'bcws', label: 'BCWS', type: 'int', sum: true }, { key: 'bcwp', label: 'BCWP', type: 'int', sum: true }, { key: 'acwp', label: 'ACWP', type: 'int', sum: true },
+            { key: 'spi', label: 'SPI (MH)', type: 'idx', heat: function (v) { return EVM.rag.idx(v); }, fmt: function (v, r) { return P.v(r ? 'lensC.ca.' + r.ca + '.spi' : 'lensC.total.spi', v, f.idx(v)); }, agg: function (s) { return s.bcws ? s.bcwp / s.bcws : null; } },
+            { key: 'cpi', label: 'CPI (MH)', type: 'idx', heat: function (v) { return EVM.rag.idx(v); }, fmt: function (v, r) { return P.v(r ? 'lensC.ca.' + r.ca + '.cpi' : 'lensC.total.cpi', v, f.idx(v)); }, agg: function (s) { return s.acwp ? s.bcwp / s.acwp : null; } },
+            { key: 'eac', label: 'EAC (MH)', type: 'int', agg: function (s) { return s.acwp && s.bcwp ? s.bac / (s.bcwp / s.acwp) : null; } }, { key: 'vac', label: 'VAC (MH)', type: 'int', agg: function (s) { return s.acwp && s.bcwp ? s.bac - s.bac / (s.bcwp / s.acwp) : null; } },
             { key: 'var_required', label: 'Contractor VAR', fmt: function (v, r) { return r && v ? '<span class="p7-tag" data-rag="crit">' + esc(r.triggers.join(' / ')) + '</span>' : ''; }, xget: function (r) { return r.var_required ? r.triggers.join(' / ') : ''; } }] });
         lc.insertAdjacentHTML('beforeend', '<p class="p7-note">Forecast MH overrun ' + f.mh(LC.total.eac - LC.total.bac) + ' MH (' + f.spct(LC.total.overrun_pct) + '): borne by the contractor; it enters the Company EAC only through a compensable claim or paid acceleration. SV(t) ' + f.idx(LC.total.svt_wk, 1) + ' weeks (ES ' + f.idx(LC.total.es_wk, 1) + ' of ' + LC.total.at_wk + ').</p>');
       }

@@ -1,0 +1,14 @@
+# The hub file carries the Web App URL in its settings block: it never goes into git.
+in/
+build/
+deliver*/
+ADH_PMIS_Hub_P7.html
+ADH_PMIS_Hub_P7.html.txt
+
+# Test PINs, written by the mock Web App at every run.
+.p6_pins.json
+.p5_pins.json
+
+# Python caches.
+__pycache__/
+*.pyc
