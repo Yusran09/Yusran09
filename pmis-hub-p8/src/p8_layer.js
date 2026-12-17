@@ -400,7 +400,7 @@
 
 /* ADH PMIS Hub · Recovery Plan engine (P8) – builds delayed fronts, gap analysis, levers, CPM re-forecast,
    recommended combination, recovery curve, tracking and letter context from the PMIS tables.
-   UMD: window.P8E (browser, needs window.RCV) / module.exports (Node).  DUMMY DATA – FOR DEMONSTRATION ONLY */
+   UMD: window.P8E (browser, needs window.RCV) / module.exports (Node). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(root.RCV || require('../P8_Recovery/lib/recovery_calc.js'));
   else root.P8E = factory(root.RCV);
@@ -683,7 +683,7 @@
       var oid2 = offReceiver(M); if (oid2) rd[oid2] = (rd[oid2] || M.cpm.rdId[oid2]) + dOff;
       var rY = M.rate('K1', 'H', 'F20') || 82, pob = P.pobBase + crewsOff * 6, fl4 = pob > P.pobFpso + P.pobAsv ? [{ code: 'POB', txt: 'Offshore POB ' + pob + ' > ' + (P.pobFpso + P.pobAsv) }] : [];
       caseLines.push({ lever: 'CARRY_OVER_OFFSHORE:COM', cost: mhO * rY - mhY * rY + dOff * P.asvDay, flags: fl4, mhYard: mhY, mhOff: mhO, offDays: dOff, pob: pob, receiver: oid2,
-        txt: Math.round(x * 100) + '% of yard commissioning scope offshore: ' + Math.round(mhY) + ' MH yard → ' + Math.round(mhO) + ' MH offshore (CF-07 ' + cf7 + '), +' + dOff + ' d offshore, POB ' + pob });
+        txt: Math.round(x * 100) + '% of yard commissioning scope offshore: ' + Math.round(mhY) + ' MH yard → ' + Math.round(mhO) + ' MH offshore (factor ' + cf7 + '), +' + dOff + ' d offshore, POB ' + pob });
     }
     caseLines.forEach(function (l) { cost.caseLv += l.cost; l.flags.forEach(function (x) { flags.push(Object.assign({ lever: l.lever }, x)); }); });
     var run = R.cpmRun(M.cpm, { rd: rd, del: del, add: add });
@@ -755,8 +755,8 @@
   }
   function residual(M, C, r) { return r.targetRows.length ? R.sum(r.targetRows, function (x) { return x.slipAfter; }) / r.targetRows.length : null; }
   function riskOf(type) {
-    return ({ ADD_CREWS: 'Congestion, learning curve, supervision ratio', EXTEND_HOURS: 'Fatigue (CF-06), HSE exposure', SECOND_SHIFT: 'Night productivity (CF-05), lighting, QA cover',
-      ADD_SUBCON: 'Mobilisation lead, interface, learning (CF-09)', OFFLOAD_SCOPE: 'Re-access after lift-in (CF-12), integration congestion', CARRY_OVER_OFFSHORE: 'Offshore productivity (CF-07), POB, weather, RFSU slip',
+    return ({ ADD_CREWS: 'Congestion, learning curve, supervision ratio', EXTEND_HOURS: 'Fatigue, HSE exposure', SECOND_SHIFT: 'Night productivity, lighting, QA cover',
+      ADD_SUBCON: 'Mobilisation lead, interface, learning', OFFLOAD_SCOPE: 'Re-access after lift-in, integration congestion', CARRY_OVER_OFFSHORE: 'Offshore productivity, POB, weather, RFSU slip',
       RESEQUENCE: 'Ballast / stability and HLV rigging changes', VESSEL_SPREAD: 'Second HLV availability, quay space, weather (Hs 1.5 m)', PARALLEL_WORK: 'Temporary power, SIMOPS, PTW load',
       EXPEDITE_SUPPLY: 'Vendor capacity, air-freight limits' })[type] || '';
   }
@@ -924,8 +924,7 @@
 }));
 
 /* ADH PMIS Hub · Recovery layer core (P8) – loader, model cache, UI state and report pack registration.
-   Reads through the P3 Web App (role × contract permissions); the engine (window.P8E + window.RCV) runs in the browser.
-   DUMMY DATA – FOR DEMONSTRATION ONLY */
+   Reads through the P3 Web App (role × contract permissions); the engine (window.P8E + window.RCV) runs in the browser. */
 (function () {
   'use strict';
   var H = window.HUB, A = window.ADH, R = window.RCV, E = window.P8E;
@@ -948,7 +947,18 @@
     return H.read(t, q).catch(function (e) {
       var c = (e && e.code) || '';
       if (/^FORBIDDEN/.test(c)) { P8.denied[t] = 1; return []; }
-      if (/UNKNOWN_TABLE|BAD_QUERY|NOT_FOUND/.test(c)) { P8.missing[t] = 1; return null; }
+      var msg = String((e && e.message) || '');
+      if (/UNKNOWN_TABLE|BAD_QUERY|NOT_FOUND/.test(c) || (/VALIDATION/.test(c) && /unknown table|no such table|not found/i.test(msg))) { P8.missing[t] = 1; return null; }
+      if (/VALIDATION/.test(c) && /unknown column/i.test(msg)) {
+        if (!q || !q.select || / in where/i.test(msg)) { P8.missing[t] = 1; return null; }
+        var q2 = {}; Object.keys(q).forEach(function (x) { if (x !== 'select') q2[x] = q[x]; });   // read the columns the table has; absent ones stay empty
+        return H.read(t, q2).catch(function (e2) {
+          var c2 = (e2 && e2.code) || '';
+          if (/^FORBIDDEN/.test(c2)) { P8.denied[t] = 1; return []; }
+          if (/UNKNOWN_TABLE|BAD_QUERY|NOT_FOUND|VALIDATION/.test(c2)) { P8.missing[t] = 1; return null; }
+          throw e2;
+        });
+      }
       throw e;
     });
   }
@@ -1032,7 +1042,7 @@
 
   /* Recovery Plan Report pack in the Reports page (view = report layout of the recovery module) */
   var PACK = { id: 'p8-recovery', title: 'Recovery Plan Report', icon: 'recovery', p7: true,
-    desc: 'Recovery Plan: gap analysis per front, options with feasibility, recommended levers, milestones and delay damages, recovery curve, weekly targets and tracking of accepted plans. Data date, norms indicative (P1) unless edited.',
+    desc: 'Recovery Plan: gap analysis per front, options with feasibility, recommended levers, milestones and delay damages, recovery curve, weekly targets and tracking of accepted plans. Data date, norms indicative unless edited.',
     build: async function () { var m = await H.loadModule('recovery'); return m.packData(); },
     view: async function (main, ctx) { var m = await H.loadModule('recovery'); var M = await P8.model(); if (!ctx.isCurrent()) return; return m.report(main, ctx, M, 'ALL'); } };
   var lm0 = H.loadModule;
