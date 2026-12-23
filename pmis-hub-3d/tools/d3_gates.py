@@ -1,0 +1,62 @@
+"""Release gates for the 1.7 hub (3D model page, section buttons). One line per gate; exit 1 when any fails.
+usage: python3 -I d3_gates.py <input hub> <built hub>          (node from $NODE, else from PATH)
+The P7 and P8 gates run on the readable build (--no-pack), see build.sh."""
+import base64, collections, gzip, os, pathlib, re, shutil, subprocess, sys, tempfile
+
+P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
+a, b = (pathlib.Path(p).read_text(encoding='utf-8') for p in sys.argv[1:3]); FAILS = []
+
+
+def gate(name, ok, info=''):
+    print('%-4s %s%s' % ('PASS' if ok else 'FAIL', name, (' – ' + str(info)) if info else ''))
+    if not ok: FAILS.append(name)
+
+
+# 1. what must not change
+size = len(b.encode()); gate('size under 1000 KB', size < 1024000, '%d B, room %d B' % (size, 1024000 - size))
+api = lambda t: re.findall(r'(?m)^API_URL\s*=.*$', t); sett = lambda t: re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0)
+gate('API_URL line and settings block identical to the input', len(api(a)) == 1 and api(a) == api(b) and sett(a) == sett(b))
+mods = lambda t: re.findall(r'<script type="text/x-adh-module" data-mod="(\w+)"', t); gate('all page modules kept, one added', mods(b) == mods(a) + ['model'], '%d modules' % len(mods(b)))
+
+
+def lib(t, name):
+    m = re.search(r'<script>/\* ADH PMIS Hub %s.*?</script>' % re.escape(name), t, re.S); s = m.group(0); k = s.index('/*! ADH PMIS'); return s[k:k + 5 + re.search(r'\n/\*!? ADH PMIS', s[k + 5:]).start() + 1]
+
+
+for name in ('Cost & EVM layer', 'Recovery layer'): L = lib(a, name); gate('calculation library of the %s byte for byte' % name, b.count(L) == 1, '%d characters' % len(L))
+rc = P.parent / 'pmis-hub-p8' / 'package' / 'lib' / 'recovery_calc.js'
+if rc.exists(): gate('recovery_calc in the hub = package library', b.count(rc.read_text(encoding='utf-8').strip()) == 1)
+
+# 2. styles: hub tokens only
+css = re.search(r'<style id="x3-css">(.*?)</style>', b, re.S).group(1); rest = b.replace(css, '')
+defined = set(re.findall(r'(--[a-z0-9-]+)\s*:', ''.join(re.findall(r'<style[^>]*>(.*?)</style>', rest, re.S)))) | set(re.findall(r'(--[a-z0-9-]+)\s*:', css)) | set(re.findall(r"(?:setProperty\('|style=\")(--[a-z0-9-]+)", ''.join(p.read_text(encoding='utf-8') for p in SRC.rglob('*.js'))))
+miss = sorted(set(re.findall(r'var\((--[a-z0-9-]+)\)', css)) - defined); gate('every token the new styles use is defined', not miss, ', '.join(miss))
+lit = re.findall(r'(--m3-s[1-5]:)?(#[0-9A-Fa-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\))', css); bad = [x[1] for x in lit if not x[0]]
+gate('no colour literals in the new styles (but the five steps of the progress scale)', not bad and len(lit) == 10, bad[:5])
+px = re.findall(r'(?:border-radius|font-size|font):[^;}]*\b(?:[1-9]\d*)px', css); px = [x for x in px if '999px' not in x]; gate('no fixed radius or font sizes in the new styles', not px, px[:4])
+
+# 3. wording: string literals of the new source, comments removed
+files = sorted(SRC.rglob('*.js')); src = ''.join(p.read_text(encoding='utf-8') for p in files)
+plain = re.sub(r'(?m)(^|[\s;{}(,])//[^\n]*', r'\1', re.sub(r'/\*.*?\*/', ' ', src, flags=re.S))
+strs = [x or y or z for x, y, z in re.findall(r"'((?:[^'\\\n]|\\.)*)'|\"((?:[^\"\\\n]|\\.)*)\"|`((?:[^`\\]|\\.)*)`", plain)]
+hits = lambda rx: collections.Counter(m.group(0) for s in strs for m in re.finditer(rx, s)).most_common(5)
+h = hits(r'\bP(?:[0-9]|1[0-9])\b'); gate('no phase references in the new strings', not h, h)
+h = hits(r'\b(?:CR|CF|A-RCV|A-P\d|MOD)-\d\d\b'); gate('no calculation-rule IDs in the new strings', not h, h)
+h = hits(r'(?<![.\w-])(?:demo|Demo|DEMO|mock|Mock|soon|Soon|TODO|lorem|placeholder(?!=)|dummy|Dummy|DUMMY|fixture|prototype|synthetic)\b'); gate('no demo or development wording in the new strings', not h, h)
+net = [u for u in re.findall(r'https?://[^\s"\'`)]+', src + css) if 'www.w3.org' not in u]; gate('no outside address in the new code', not net, net[:3])
+
+# 4. the 3D page: unpacks to a module that registers itself and is valid JavaScript
+stub = re.search(r'<script type="text/x-adh-module" data-mod="model">(.*?)</script>', b, re.S).group(1); js = gzip.decompress(base64.b64decode(re.search(r'atob\("([A-Za-z0-9+/=]+)"\)', stub).group(1))).decode()
+node = os.environ.get('NODE') or shutil.which('node') or 'node'
+with tempfile.TemporaryDirectory() as d:
+    f = pathlib.Path(d) / 'model.js'; f.write_text(js, encoding='utf-8'); r = subprocess.run([node, '--check', str(f)], capture_output=True, text=True)
+gate('3D module unpacks and is valid', r.returncode == 0 and 'model' in js, '%d B packed, %d B unpacked%s' % (len(stub), len(js), '' if r.returncode == 0 else r.stderr[:200]))
+gate('3D page in the menu', b.count('["model","quantity","3D model","3D model"]') == 1)
+
+# 5. section buttons: every page has a map and every card named there exists
+m = re.search(r'var MAP = \{(.*?)\n  \};', (SRC / 'sections.js').read_text(encoding='utf-8'), re.S).group(1); MAP = dict(re.findall(r"(\w+): '([^']*)'", m))
+none = [k for k in mods(a) if k not in MAP and k not in ('reports', 'input', 'xlib')]; gate('every page has section buttons', not none, ', '.join(none) or '%d pages, %d sections' % (len(MAP), sum(len(v.split('|')) for v in MAP.values())))
+own = {'k', 'k1', 'k2', 'hero', 'lens'}; ids = {c.split('/')[0] for v in MAP.values() for s in v.split('|') for c in s.split(':')[1].split(',')} - own
+gone = sorted(i for i in ids if not re.search(r'["\'`]%s["\'`]|id=\\?["\']?%s\b' % (re.escape(i), re.escape(i)), rest)); gate('every card named in the section map exists', not gone, ', '.join(gone) or '%d cards' % len(ids))
+
+print('gates failed:', len(FAILS)); sys.exit(1 if FAILS else 0)

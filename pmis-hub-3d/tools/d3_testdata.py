@@ -4,7 +4,7 @@ usage: python3 -I d3_testdata.py <source dataset> <target dataset>"""
 import csv, datetime as dt, pathlib, random, shutil, sys
 
 SRC, DST = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); R = random.Random(2026); DD = dt.date(2026, 11, 20)
-if DST.exists(): shutil.rmtree(DST)
+if DST.exists(): sys.exit('the target folder exists already: choose a new one')
 shutil.copytree(SRC, DST)
 
 

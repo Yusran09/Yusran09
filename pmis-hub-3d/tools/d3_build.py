@@ -1,7 +1,7 @@
 """Add the 3D model page and the section buttons to a hub file.
 usage: python3 -I d3_build.py <input hub> <output hub> [--no-pack]
 Text in, text out: the settings block and every existing module stay as they are. Running it on its own output replaces the added blocks.
-Needs esbuild (env ESBUILD, default: npx esbuild) and node (env NODE). --no-pack keeps the script blocks of the earlier layers unminified."""
+Needs esbuild (env ESBUILD, else from PATH) and node (env NODE, else from PATH). --no-pack keeps the script blocks of the earlier layers unminified."""
 import base64, gzip, os, pathlib, re, subprocess, sys
 
 P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
