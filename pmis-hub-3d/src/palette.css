@@ -1,0 +1,37 @@
+/* Colours and corner sizes of the hub, taken from the paint schedule of the vessel: primer grey for the page, graphite hull for text, buttons and
+   the menu, crane yellow only for "you are here" and "selected", red only for behind plan or critical. No blue.
+   tools/d3_build.py writes these values into every token block of the hub (screen light, screen dark, paper, print). Tokens not named here keep their value. */
+.light{
+--bg:#EAEDEB;--surface:#FFFFFF;--surface-2:#F1F4F2;--surface-3:#F8FAF9;--border:#D0D7D3;--text:#1A1F20;--text-2:#566062;
+--primary:#24292B;--primary-hover:#3C4447;--primary-soft:#E3E8E5;--secondary:#2F6B57;--accent:#F0B400;--accent-ink:#24292B;--accent-soft:#FFF0BD;--on-primary:#FFFFFF;
+--ok:#1C7A4A;--ok-soft:#DFF0E5;--warn:#A85D00;--warn-soft:#FBEAD2;--crit:#B3231C;--crit-soft:#FBE3DF;--neutral:#69736F;
+--chart-pv:#87918D;--chart-pv-soft:#D9DFDC;--chart-actual:#1F2527;--chart-ev:#4B8B4A;--chart-ac:#7E3526;--chart-eac:#B86F00;--chart-baseline:#C9D0CC;
+--cat-1:#0A8269;--cat-2:#DB9A00;--cat-3:#96372B;--cat-4:#6CA96E;--cat-5:#B95011;--cat-6:#E88793;--cat-7:#586207;--cat-8:#BDB452;
+--dv-n4:#8E1D14;--dv-n3:#BD382B;--dv-n2:#EB9F94;--dv-n1:#F9DFDB;--dv-0:#EBEFED;--dv-p1:#D8ECDF;--dv-p2:#93CBA8;--dv-p3:#1F8455;--dv-p4:#125C3A;--dv-t3:#FFFFFF;--dv-t4:#FFFFFF;
+--hairline:rgba(20,28,30,.11);--shadow-card:0 1px 0 rgba(20,28,30,.04);--shadow-raise:0 1px 2px rgba(20,28,30,.08),0 6px 18px -10px rgba(20,28,30,.24);--shadow-pop:0 2px 4px rgba(20,28,30,.08),0 18px 44px -14px rgba(20,28,30,.32);--shadow-press:inset 0 1px 2px rgba(20,28,30,.10);
+--overlay:rgba(15,20,21,.42);--topbar-bg:#FFFFFF;--glass:rgba(255,255,255,.92);--glass-strong:#FFFFFF;--glass-line:rgba(20,28,30,.12);--glass-shadow:0 1px 2px rgba(20,28,30,.08),0 6px 18px -10px rgba(20,28,30,.24);--nav-active:#343C3F;
+--side-bg:#1F2527;--side-2:#2A3134;--side-text:#F1F4F2;--side-text-2:#A9B3B0;--side-line:rgba(255,255,255,.09);
+--sc-sky-1:#F1F4F2;--sc-sky-2:#E4E9E6;--sc-sky-3:#D5DCD8;--sc-sun:#F6D36B;--sc-sun-glow:rgba(246,211,107,.28);--sc-cloud:rgba(255,255,255,.75);--sc-hill-1:#CFD7D2;--sc-hill-2:#C1CBC5;--sc-far:rgba(70,84,80,.26);--sc-steam:rgba(255,255,255,.85);
+--sc-ground-1:#D3D8D4;--sc-ground-2:#BAC2BD;--sc-ground-line:rgba(60,72,68,.16);--sc-road:#DEE2DF;--sc-road-line:rgba(60,72,68,.36);--sc-earth:#7B6A57;--sc-earth-line:rgba(40,32,24,.32);--sc-spoil:#B09C82;
+--sc-steel:#2C3436;--sc-col:#C9CFCB;--sc-tank:#F1F3F0;--sc-tank-line:rgba(44,54,56,.22);--sc-tank-roof:#E0E4E1;--sc-scaf:rgba(96,104,100,.62);--sc-scaf-board:rgba(178,142,84,.85);
+--sc-equip:#F0B400;--sc-equip-2:#24292B;--sc-track:#24292B;--sc-wheel:#5C6664;--sc-glass:#A9B7B3;--sc-win:#8F9E9A;--sc-pipe:#8D9894;--sc-pipe-ins:#D7A62C;--sc-pipeline:#5C6B67;--sc-pipe-end:#7F8C88;--sc-pipe-hole:#36403F;
+--sc-mod-1:#BCC4BF;--sc-mod-2:#9FAAA5;--sc-mod-3:#E6EAE7;--sc-line-soft:rgba(44,54,56,.35);--sc-box-1:#9C3F2C;--sc-box-2:#3F7A5E;--sc-box-3:#3A4447;--sc-box-line:rgba(20,28,30,.22);--sc-cabin:#F4F6F4;
+--sc-vest:#F07A1E;--sc-legs:#2C3436;--sc-cone:#EE6E1E;--sc-flare:#F0873A;--sc-flare-glow:rgba(240,135,58,.24);--sc-sheet:#E3E7E5;--land-1:#EAEDEB;--land-2:#D9DFDC;
+--r-ctl:6px;--r-card:8px;--r-lg:10px;--r-xl:12px;--r-pill:4px;--content-max:1680px;--focus-ring:0 0 0 2px var(--surface),0 0 0 4px var(--primary);
+}
+.dark{
+--bg:#121516;--surface:#1B1F21;--surface-2:#262B2D;--surface-3:#202527;--border:#373F41;--text:#E9EDEB;--text-2:#A5AEAB;
+--primary:#E6EAE7;--primary-hover:#FFFFFF;--primary-soft:#2C3335;--secondary:#6FBF9F;--accent:#F5BD1F;--accent-ink:#F7CB45;--accent-soft:#3B3210;--on-primary:#15191A;
+--ok:#5CBC86;--ok-soft:#16341F;--warn:#EDA23F;--warn-soft:#3E2A12;--crit:#F0705F;--crit-soft:#43201B;--neutral:#909A96;
+--chart-pv:#8B9591;--chart-pv-soft:#3A4345;--chart-actual:#EEF1EF;--chart-ev:#8CC27C;--chart-ac:#B85F45;--chart-eac:#E8A33A;--chart-baseline:#454E50;
+--cat-1:#12876F;--cat-2:#D08B1C;--cat-3:#B04A43;--cat-4:#62A551;--cat-5:#A35E08;--cat-6:#D7788F;--cat-7:#576A0B;--cat-8:#A59D30;
+--dv-n4:#F0907F;--dv-n3:#B3392C;--dv-n2:#6E2C24;--dv-n1:#402421;--dv-0:#272D2F;--dv-p1:#1A3526;--dv-p2:#205139;--dv-p3:#1F7A4E;--dv-p4:#6CC795;--dv-t3:#FFFFFF;--dv-t4:#121516;
+--hairline:rgba(255,255,255,.10);--shadow-card:none;--shadow-raise:0 6px 18px -10px rgba(0,0,0,.70);--shadow-pop:0 0 0 1px #373F41,0 20px 48px -14px rgba(0,0,0,.75);--shadow-press:inset 0 1px 2px rgba(0,0,0,.40);
+--overlay:rgba(4,6,7,.64);--topbar-bg:#1B1F21;--glass:rgba(27,31,33,.92);--glass-strong:#1B1F21;--glass-line:rgba(255,255,255,.12);--glass-shadow:0 6px 18px -10px rgba(0,0,0,.70);--nav-active:#2A3032;
+--side-bg:#0C0E0F;--side-2:#1B1F21;--side-text:#F1F4F2;--side-text-2:#9AA4A1;--side-line:rgba(255,255,255,.08);
+--sc-sky-1:#0C0F10;--sc-sky-2:#161B1D;--sc-sky-3:#232A2C;--sc-sun:#E4E8E5;--sc-sun-glow:rgba(228,232,229,.08);--sc-cloud:rgba(160,172,168,.09);--sc-hill-1:#1A2022;--sc-hill-2:#14191A;--sc-far:rgba(4,6,7,.55);--sc-steam:rgba(176,188,184,.18);
+--sc-ground-1:#1E2426;--sc-ground-2:#101314;--sc-ground-line:rgba(170,184,179,.08);--sc-road:#242B2D;--sc-road-line:rgba(170,184,179,.26);--sc-earth:#0A0C0C;--sc-spoil:#2A3133;
+--sc-steel:#8A9692;--sc-col:#3F4A4B;--sc-tank:#424D4E;--sc-tank-line:rgba(170,184,179,.18);--sc-tank-roof:#394344;--sc-scaf:rgba(150,160,156,.45);--sc-scaf-board:rgba(140,112,68,.75);
+--sc-equip:#C79414;--sc-equip-2:#0B0D0E;--sc-track:#050606;--sc-wheel:#30383A;--sc-pipe:#66726F;--sc-pipe-ins:#98742A;--sc-pipeline:#505C59;--sc-pipe-end:#56635F;--sc-pipe-hole:#0F1213;
+--sc-mod-1:#445051;--sc-mod-2:#3C4748;--sc-mod-3:#525E5E;--sc-line-soft:rgba(140,152,148,.30);--sc-box-1:#6E3022;--sc-box-2:#2C5442;--sc-box-3:#1C2224;--sc-cabin:#333C3E;--sc-vest:#D9701E;--sc-legs:#0B0D0E;--sc-cone:#C4602A;--sc-sheet:#1D2224;--land-1:#121516;--land-2:#0C0E0F;
+}

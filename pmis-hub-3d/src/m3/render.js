@@ -10,11 +10,6 @@ export function renderer(E, mesh, S, mat, inv) {
   const upTo = (f) => (f >= 0.9999 ? MANY : f <= 0 ? -1 : MANY * (f + 0.0002));             // build order that is reached at a progress
   /** light curve: linear light -> screen value */
   const TONE = new Uint8Array(16385); for (let i = 0; i < 16385; i++) TONE[i] = Math.pow(1 - Math.exp((-i / 4096) * 1.28), 0.4545) * 255 + 0.5;
-  /** waves: slope of the sea surface, one tile of 128 m, one value per metre */
-  const WAVE = new Int8Array(32768); for (let q = 0, k = Math.PI / 64; q < 16384; q++) {
-    const x = (q & 127) * k, y = (q >> 7) * k; WAVE[q * 2] = 25 * (Math.sin(x * 5 + y * 2) + Math.sin(x * -3 + y * 6 + 1.3) + 0.7 * Math.sin(x * 12 - y * 10) + 0.5 * Math.sin(x * 22 + y * 19));
-    WAVE[q * 2 + 1] = 25 * (Math.cos(x * 4 - y * 5) + Math.cos(x * 7 + y * 3 + 2.1) + 0.7 * Math.cos(x * 9 + y * 14) + 0.5 * Math.cos(x * 20 - y * 25));
-  }
 
   /** mesh in chunks of one object: corner range, bounding sphere, triangles sorted by the build order of their first corner (o0; o1 = last corner,
       s = largest difference). All triangles get the same direction, so the front of a triangle can be told from its outline */
@@ -35,7 +30,7 @@ export function renderer(E, mesh, S, mat, inv) {
   }
 
   const { p, n, c, o, ix, nv, lp, lc, lo, nl, shut } = mesh, { L: ALL, o0, o1 } = mesh.L ? mesh : Object.assign(mesh, chunks(mesh)), X = new F32(nv), Y = new F32(nv), Z = new F32(nv);
-  const lit = new F32(nv * 12), seen = new Int32Array(nv * 2), rim = new F32(nv), rimF = new Int32Array(nv), ao = new F32(nv).fill(0.8), B = { ao };
+  const lit = new F32(nv * 12), seen = new Int32Array(nv * 2), ao = new F32(nv).fill(0.8), B = { ao };
   let F = 0, T, J, ex = 0, ey = 0, ez = 0, acc = [0, 0, 0], vis = [];
 
   /* ---------------- triangles ---------------- */
@@ -121,7 +116,7 @@ export function renderer(E, mesh, S, mat, inv) {
   B.shadeEnd = () => { ao.fill(1); for (const k of near) for (let v = k.v0; v < k.v1; v++) ao[v] = sum[v * 2 + 1] > 0 ? sum[v * 2] / sum[v * 2 + 1] : 0.8; bz = sum = null; };
 
   /* ---------------- 1. what is visible, 2. its colour ---------------- */
-  let w0 = 0, h0 = 0, zb = null, tb = null, px = null, img = null, bg = null, bgK = '', mk = null, od = null;
+  let w0 = 0, h0 = 0, zb = null, tb = null, px = null, img = null, mk = null, od = null;
   /** direction of the view ray per pixel, for a distance of 1 along the view axis: first pixel, step to the right, step down */
   const rays = () => {
     const I = inv(J), f = (a, b) => { const x = (a / W) * 2 - 1, y = 1 - (b / H) * 2, w = I[3] * x + I[7] * y + I[15], P = [0, 1, 2].map((i) => (I[i] * x + I[i + 4] * y + I[i + 12]) / w), d = J[3] * P[0] + J[7] * P[1] + J[11] * P[2] + J[15]; return [(P[0] - ex) / d, (P[1] - ey) / d, (P[2] - ez) / d]; };
@@ -129,12 +124,12 @@ export function renderer(E, mesh, S, mat, inv) {
   };
   const surface = ([O, A, G], j0, j1, fine) => {
     const m = sm, aw = SW / 2, ah = -SH / 2, m0 = m[0] * aw, m4 = m[4] * aw, m8 = m[8] * aw, m1 = m[1] * ah, m5 = m[5] * ah, m9 = m[9] * ah, m2 = -m[2] / 2, m6 = -m[6] / 2, m10 = -m[10] / 2, qx = m0 * ex + m4 * ey + m8 * ez + m[12] * aw + aw + j0, qy = m1 * ex + m5 * ey + m9 * ez + m[13] * ah - ah + j1, qz = m2 * ex + m6 * ey + m10 * ez + 0.5 - m[14] / 2;
-    const wet = 0.02 * E.wet, deep = wet > 0.001 ? -2.1 / wet : -1e9, sr = T.sea[0] * 255, sg = T.sea[1] * 255, sb = T.sea[2] * 255, [mx, my, d0, d1] = E.rim, d02 = d0 * d0, ax = A[0], ay = A[1], az = A[2], hx = m0 * ax + m4 * ay + m8 * az, hy = m1 * ax + m5 * ay + m9 * az, hz = m2 * ax + m6 * ay + m10 * az;
+    const wet = 0.02 * E.wet, deep = wet > 0.001 ? -2.1 / wet : -1e9, sr = T.bg[0] * 255, sg = T.bg[1] * 255, sb = T.bg[2] * 255, BG = 0xff000000 | (Math.round(sb) << 16) | (Math.round(sg) << 8) | Math.round(sr), [mx, my, d0, d1] = E.rim, d02 = d0 * d0, ax = A[0], ay = A[1], az = A[2], hx = m0 * ax + m4 * ay + m8 * az, hy = m1 * ax + m5 * ay + m9 * az, hz = m2 * ax + m6 * ay + m10 * az;
     for (let y = 0, q = 0; y < H; y++) {
       const rx = O[0] + G[0] * y, ry = O[1] + G[1] * y, rz = O[2] + G[2] * y, i0 = m0 * rx + m4 * ry + m8 * rz, i1 = m1 * rx + m5 * ry + m9 * rz, i2 = m2 * rx + m6 * ry + m10 * rz, yc = y + 0.5;
       let now = -1, e1 = 0, f1 = 0, e2 = 0, f2 = 0, a0 = 0, a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0, c0 = 0, c1 = 0, c2 = 0, u0 = 0, u1 = 0, u2 = 0, v0 = 0, v1 = 0, v2 = 0, n0 = 0, n1 = 0, n2 = 0, sun = false, ox = 0, oy = 0, oz = 0;
       for (let x = 0; x < W; x++, q++) {
-        const t = tb[q]; if (!t) { px[q] = bg[q]; continue; }
+        const t = tb[q]; if (!t) { px[q] = BG; continue; }
         if (t !== now) {                                     // next triangle: colours of its corners, blended across it
           now = t; const g = t * 3 - 3, i = ix[g], j = ix[g + 1], k = ix[g + 2], x0 = X[i], y0 = Y[i], x1 = X[j] - x0, y1 = Y[j] - y0, x2 = X[k] - x0, y2 = Y[k] - y0, cut = Z[i] < 0 || Z[j] < 0 || Z[k] < 0, ar = cut ? 0 : x1 * y2 - x2 * y1, bk = ar > 0 ? 1 : 0, bo = bk * nv;
           if (seen[i + bo] !== F) light(i, bk); if (seen[j + bo] !== F) light(j, bk); if (seen[k + bo] !== F) light(k, bk);
@@ -155,125 +150,117 @@ export function renderer(E, mesh, S, mat, inv) {
         r = TONE[r > 4 ? 16384 : (r * 4096) | 0]; g = TONE[g > 4 ? 16384 : (g * 4096) | 0]; b = TONE[b > 4 ? 16384 : (b * 4096) | 0];
         if (z < 0) {                                         // under water: colour of the sea by depth, fading out at the edge of the scene
           const f = Math.exp(z * wet), X0 = ex + (rx + x * ax) * w - mx, Y0 = ey + (ry + x * ay) * w - my, d = X0 * X0 + Y0 * Y0; r = sr + (r - sr) * f; g = sg + (g - sg) * f; b = sb + (b - sb) * f;
-          if (d > d02) { const v = (Math.sqrt(d) - d0) / (d1 - d0), h = v > 1 ? 1 : v * v * (3 - 2 * v), k = bg[q]; r += ((k & 255) - r) * h; g += (((k >> 8) & 255) - g) * h; b += (((k >> 16) & 255) - b) * h; }
+          if (d > d02) { const v = (Math.sqrt(d) - d0) / (d1 - d0), h = v > 1 ? 1 : v * v * (3 - 2 * v); r += (sr - r) * h; g += (sg - g) * h; b += (sb - b) * h; }
         }
         px[q] = 0xff000000 | (b << 16) | (g << 8) | r;
       }
     }
   };
 
-  /* ---------------- 3. transparent parts, sea, lines, outline ---------------- */
-  let s0 = 0, sX = 0, sY = 0;                               // depth of the sea surface: s0 + x sX + y sY
-  /** one transparent triangle: strength at the corners (0..256), colour rb and g; w = 1 only behind the surface of the sea, 2 only in front of it */
-  const pane = (x0, y0, z0, a0, x1, y1, z1, a1, x2, y2, z2, a2, rb, gg, w) => {
-    let t; if (y1 < y0) { t = x0; x0 = x1; x1 = t; t = y0; y0 = y1; y1 = t; t = z0; z0 = z1; z1 = t; t = a0; a0 = a1; a1 = t; } if (y2 < y0) { t = x0; x0 = x2; x2 = t; t = y0; y0 = y2; y2 = t; t = z0; z0 = z2; z2 = t; t = a0; a0 = a2; a2 = t; } if (y2 < y1) { t = x1; x1 = x2; x2 = t; t = y1; y1 = y2; y2 = t; t = z1; z1 = z2; z2 = t; t = a1; a1 = a2; a2 = t; }
-    let y = ceil(y0 - 0.5), e = ceil(y2 - 0.5); if (y < 0) y = 0; if (e > H) e = H; if (y >= e) return;
-    const h = y2 - y0, A = (x1 - x0) * h - (x2 - x0) * (y1 - y0); if (!A) return;
-    const gx = ((z1 - z0) * h - (z2 - z0) * (y1 - y0)) / A, gy = ((z2 - z0) * (x1 - x0) - (z1 - z0) * (x2 - x0)) / A, ux = ((a1 - a0) * h - (a2 - a0) * (y1 - y0)) / A, uy = ((a2 - a0) * (x1 - x0) - (a1 - a0) * (x2 - x0)) / A, sl = (x2 - x0) / h, s1 = (x1 - x0) / (y1 - y0), s2 = (x2 - x1) / (y2 - y1);
-    for (; y < e; y++) {
-      const c = y + 0.5, a = x0 + (c - y0) * sl, b = c < y1 ? x0 + (c - y0) * s1 : x1 + (c - y1) * s2; let l, r; if (A > 0) { l = ceil(a - 0.5); r = ceil(b - 0.5); } else { l = ceil(b - 0.5); r = ceil(a - 0.5); }
-      if (l < 0) l = 0; if (r > W) r = W; if (l >= r) continue;
-      let z = z0 + (c - y0) * gy + (l + 0.5 - x0) * gx, v = a0 + (c - y0) * uy + (l + 0.5 - x0) * ux, q = y * W + l, k = s0 + sY * y + sX * l; const f = y * W + r;
-      for (; q < f; q++, z += gx, v += ux, k += sX) {
-        if (z <= zb[q] || (w && (w === 1 ? z >= k : z < k))) continue;
-        const i = v | 0, j = 256 - i, d = px[q]; px[q] = 0xff000000 | (((Math.imul(d & 0xff00ff, j) + Math.imul(rb, i) + 0x800080) >>> 8) & 0xff00ff) | (((Math.imul(d & 0xff00, j) + Math.imul(gg, i) + 0x8000) >>> 8) & 0xff00);
-      }
-    }
-  };
-  /** strength of a corner: more towards the edges of a body */
-  const glow = (v) => { rimF[v] = F; const k = o[v * 2] * 16, x = ex - p[v * 3] - S[k + 8], y = ey - p[v * 3 + 1] - S[k + 9], z = ez - p[v * 3 + 2] - S[k + 10], f = 1 - Math.abs(n[v * 4] * x + n[v * 4 + 1] * y + n[v * 4 + 2] * z) / 127 / Math.sqrt(x * x + y * y + z * z); rim[v] = (0.3 + 1.5 * f * f) * 256; };
-  const ghostCol = (s, k, a, b) => { const tw = S[s + 3] * k; return [0, 1, 2].map((i) => { const v = T.ghost[i] + ((tw ? Math.pow(S[s + i], 0.4545) : 0) - T.ghost[i]) * tw; return (v + (T.acc[i] - v) * (S[s + 6] > 1.5 ? a : 0)) * 255; }); };
-  const glass = (w) => {
-    const wet = 0.011 * E.wet;
+  /* ---------------- 3. parts to come, water line, ink lines, outline ---------------- */
+  let gz = null, gt = null, s0 = 0, sX = 0, sY = 0;                               // depth and triangle of the parts to come; depth of the water line: s0 + x sX + y sY
+  /** front of everything that is not built yet. Only the nearest surface counts, so parts to come never pile up into a haze */
+  const rest = () => {
+    target(W, H, gz, gt); let n = 0;
     for (const k of vis) {
-      const s = k.id * 16, al = S[s + 5], hl = S[s + 6], dx = S[s + 8], dy = S[s + 9], dz = S[s + 10], lim = upTo(S[s + 4]), all = al > 0.99, one = shut[k.id]; if (all && lim === MANY) continue;
-      const sea = (ez > 0 ? k.lo + dz >= 0 : k.hi + dz <= 0) ? 0 : w; if (w === 1 && !sea) continue;                                    // completely on the side of the camera: once, after the sea
-      const g0 = S[s + 11] * Math.min(1, al * 1.2), C0 = ghostCol(s, 0.85, 0.45), mul = hl > 1.5 ? 1.7 : hl > 0.5 ? 1.5 : 1, ad = hl > 1.5 ? 15 : hl > 0.5 ? 10 : 0; let mt = -1, rb = 0, gg = 0;
-      let a = k.a; if (all) { if (g0 * mul < 0.012 && !ad) continue; let n = (k.e - a) / 3; while (n > 0) { const h = n >> 1; if (o0[a / 3 + h] + k.s <= lim) { a += h * 3 + 3; n -= h + 1; } else n = h; } }             // the built part is not transparent: start behind it
-      for (let t = a / 3; a < k.e; a += 3, t++) for (let done = !all && o0[t] <= lim ? 1 : 0; done >= (o1[t] > lim ? 0 : 1); done--) {                          // the built part of a triangle, then the rest
-        let f = (done ? al : g0) * mul; if (f < 0.012 && !ad) continue;
-        const i = ix[a], j = ix[a + 1], l = ix[a + 2], z0 = Z[i], z1 = Z[j], z2 = Z[l]; if (z0 < 0 || z1 < 0 || z2 < 0) continue;
-        const x0 = X[i], x1 = X[j], x2 = X[l], y0 = Y[i], y1 = Y[j], y2 = Y[l]; if ((one && (x1 - x0) * (y2 - y0) >= (x2 - x0) * (y1 - y0)) || tiny(y0, y1, y2, H) || tiny(x0, x1, x2, W)) continue;
-        const key = done ? c[i * 4] * 256 + c[i * 4 + 1] + 1 : 0; if (key !== mt) {
-          mt = key; let C = C0; if (done) { const m = c[i * 4] * 3, h = c[i * 4 + 1] / 255, u = S[s + 3]; C = C0.map((v, q) => v + (TONE[Math.min(16384, (T.pal[m + q] * h * (1 - u) + S[s + q] * u) * T.sky[q] * 3686) | 0] - v) * 0.55); } rb = (Math.round(C[2]) << 16) | Math.round(C[0]); gg = Math.round(C[1]) << 8;
+      const s = k.id * 16, lim = S[s + 5] > 0.99 ? upTo(S[s + 4]) : -1, one = shut[k.id]; if (lim === MANY || S[s + 5] * S[s + 11] < 0.012) continue; n++;
+      for (let a = k.a, t = a / 3; a < k.e; a += 3, t++) {
+        if (o1[t] <= lim) continue; const i = ix[a], j = ix[a + 1], l = ix[a + 2], z0 = Z[i], z1 = Z[j], z2 = Z[l]; if (z0 < 0 || z1 < 0 || z2 < 0) continue;
+        const x0 = X[i], x1 = X[j], x2 = X[l], y0 = Y[i], y1 = Y[j], y2 = Y[l]; if ((one && (x1 - x0) * (y2 - y0) >= (x2 - x0) * (y1 - y0)) || tiny(y0, y1, y2, H) || tiny(x0, x1, x2, W)) continue; tri(x0, y0, z0, x1, y1, z1, x2, y2, z2, t + 1);
+      }
+    }
+    return n;
+  };
+  const BIAS = 1.0004;                                       // a part to come lies in front of a built one only if it is nearer by this factor
+  /** colour of the parts to come: white like paper; hatched where the plan says they should be there. w = 1 only behind the water line, 2 only in front of it */
+  const paper = ([O, A, G], w) => {
+    const L = E.sun, pr = T.paper.map((v) => v * 255), lr = T.late.map((v) => v * 255), lp = T.late2.map((v) => v * 255), per = 1 / Math.pow(2, Math.ceil(Math.log2((6 * E.dist) / E.px))), wet = 0.011 * E.wet;
+    const lum = (v, sg) => { const d = sg / 127, nz = n[v * 4 + 2] * d, l = n[v * 4] * d * L[0] + n[v * 4 + 1] * d * L[1] + nz * L[2]; return (0.8 + 0.1 * nz + 0.1 * l) * (0.8 + 0.2 * ao[v]); };
+    for (let y = 0, q = 0; y < H; y++) {
+      const yc = y + 0.5, rx = O[0] + G[0] * y, ry = O[1] + G[1] * y, rz = O[2] + G[2] * y; let now = -1, e1 = 0, f1 = 0, e2 = 0, f2 = 0, a0 = 0, a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0, op = 0, l2 = -1, cr = 0, cg = 0, cb = 0;
+      for (let x = 0; x < W; x++, q++) {
+        const t = gt[q]; if (!t) continue; const z = gz[q]; if (z <= zb[q] * BIAS || (w && z < s0 + sY * y + sX * x === (w === 2))) continue;
+        if (t !== now) {
+          now = t; const g = t * 3 - 3, i = ix[g], j = ix[g + 1], k = ix[g + 2], x0 = X[i], y0 = Y[i], x1 = X[j] - x0, y1 = Y[j] - y0, x2 = X[k] - x0, y2 = Y[k] - y0, ar = x1 * y2 - x2 * y1, sg = ar > 0 ? -1 : 1, s = o[i * 2] * 16;
+          if (!ar) e1 = f1 = e2 = f2 = 0; else { const r = Z[j] / ar, s = Z[k] / ar; f1 = y2 * r; e1 = ((0.5 - x0) * y2 - x2 * (yc - y0)) * r; f2 = -y1 * s; e2 = (x1 * (yc - y0) - (0.5 - x0) * y1) * s; }
+          a0 = lum(i, sg); a1 = lum(j, sg) - a0; a2 = lum(k, sg) - a0; b0 = o[i * 2 + 1]; b1 = o[j * 2 + 1] - b0; b2 = o[k * 2 + 1] - b0; op = S[s + 11] * Math.min(1, S[s + 5]); l2 = S[s + 5] > 0.99 && S[s + 12] > S[s + 4] ? upTo(S[s + 12]) : -1;
+          const u = S[s + 3] * 0.5, m = (v, i) => v + ((u ? Math.pow(S[s + i], 0.4545) * 255 : 0) - v) * u; cr = m(pr[0], 0); cg = m(pr[1], 1); cb = m(pr[2], 2);
         }
-        if (rimF[i] !== F) glow(i); if (rimF[j] !== F) glow(j); if (rimF[l] !== F) glow(l); const z = p[i * 3 + 2] + dz; if (z < 0) f *= Math.exp(z * wet);
-        const q = (v) => { let e = rim[v] * f + ad; if (one) e *= 2 - e / 256; return e > 235 ? 235 : e; };                                   // closed part: front only, with the strength of both sides
-        if (o0[t] > lim || o1[t] <= lim) pane(x0, y0, z0, q(i), x1, y1, z1, q(j), x2, y2, z2, q(l), rb, gg, sea);
-        else { const R = split([i, j, l], lim, done ? 1 : -1, 0, [q(i), q(j), q(l)]); for (let q = 1; q + 1 < R.length; q++) pane(...R[0], ...R[q], ...R[q + 1], rb, gg, sea); }
+        const v = 1 / z, m1 = (e1 + x * f1) * v, m2 = (e2 + x * f2) * v, l = a0 + m1 * a1 + m2 * a2, pz = ez + (rz + x * A[2]) * v; let r = cr, g = cg, b = cb, a = op;
+        if (l2 >= 0 && b0 + m1 * b1 + m2 * b2 <= l2) { const h = (ex + (rx + x * A[0]) * v + ey + (ry + x * A[1]) * v + pz) * per, c = h - Math.floor(h) < 0.3 ? lr : lp; r = c[0]; g = c[1]; b = c[2]; a = op < 0.5 ? op * 1.7 : 0.88; }
+        if (pz < 0) a *= Math.exp(pz * wet); const d = px[q], D0 = d & 255, D1 = (d >> 8) & 255, D2 = (d >> 16) & 255; px[q] = 0xff000000 | ((D2 + (b * l - D2) * a) << 16) | ((D1 + (g * l - D1) * a) << 8) | (D0 + (r * l - D0) * a);
       }
     }
   };
-  const seaPass = ([O, A, G], j0, j1) => {
-    const op = E.sea * T.seaA, L = E.sun, L0 = L[0], L1 = L[1], L2 = L[2], m = sm, aw = SW / 2, ah = -SH / 2, up = ez > 0, sr = T.sea[0] * 255, sg = T.sea[1] * 255, sb = T.sea[2] * 255, hr = T.hz[0] * 255 - sr, hg = T.hz[1] * 255 - sg, hb = T.hz[2] * 255 - sb, [mx, my, d0, d1] = E.rim, d02 = d0 * d0, d12 = d1 * d1;
-    const m0 = m[0] * aw, m4 = m[4] * aw, mc = m[12] * aw + aw + j0, m1 = m[1] * ah, m5 = m[5] * ah, md = m[13] * ah - ah + j1, m2 = -m[2] / 2, m6 = -m[6] / 2, mz = 0.5006 - m[14] / 2, ax = A[0], ay = A[1], az = A[2];
+  /** water line: a flat sheet with a grid of 10 and 50 m, as on a drawing; the vessel throws its shadow on it */
+  const water = ([O, A, G], j0, j1) => {
+    const op = E.sea * T.seaA, m = sm, aw = SW / 2, ah = -SH / 2, up = ez > 0, sr = T.sea[0] * 255, sg = T.sea[1] * 255, sb = T.sea[2] * 255, gr = T.grid[0] * 255, gg = T.grid[1] * 255, gb = T.grid[2] * 255, [mx, my, d0, d1] = E.rim, d02 = d0 * d0, d12 = d1 * d1;
+    const m0 = m[0] * aw, m4 = m[4] * aw, mc = m[12] * aw + aw + j0, m1 = m[1] * ah, m5 = m[5] * ah, md = m[13] * ah - ah + j1, m2 = -m[2] / 2, m6 = -m[6] / 2, mz = 0.5006 - m[14] / 2, ax = A[0], ay = A[1];
+    const row = (v, f, g) => { const t = v / g, d = Math.abs(t - Math.round(t)) * g, k = 1 - (f * 5) / g; return k <= 0 || d >= f ? 0 : (1 - d / f) * k; };
     for (let y = 0; y < H; y++) {
-      let dx = O[0] + G[0] * y, dy = O[1] + G[1] * y, dz = O[2] + G[2] * y, s = s0 + sY * y, q = y * W;
-      for (let x = 0; x < W; x++, q++, s += sX, dx += ax, dy += ay, dz += az) {
+      let dx = O[0] + G[0] * y, dy = O[1] + G[1] * y, s = s0 + sY * y, q = y * W;
+      for (let x = 0; x < W; x++, q++, s += sX, dx += ax, dy += ay) {
         if (s <= zb[q] || s < 0.0003) continue;
         const w = 1 / s, X0 = ex + dx * w, Y0 = ey + dy * w, e = (X0 - mx) * (X0 - mx) + (Y0 - my) * (Y0 - my); if (e >= d12) continue; let k = 1; if (e > d02) { const v = (Math.sqrt(e) - d0) / (d1 - d0); k = 1 - v * v * (3 - 2 * v); }
-        const d = px[q], D0 = d & 255, D1 = (d >> 8) & 255, D2 = (d >> 16) & 255; let r, g, b, a;
-        if (!up) { a = 0.3 * op * k; r = sr; g = sg; b = sb; } else {
-          const i = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz), u = 170 * i * s, t = u > 1 ? 0.002 : u < 0.12 ? 0.00024 : u * 0.002, xi = Math.floor(X0), yi = Math.floor(Y0), c0 = ((yi & 127) << 8) | ((xi & 127) << 1); let nx, ny;      // waves get smaller with the distance
-          if (u < 0.6) { nx = WAVE[c0] * t; ny = WAVE[c0 + 1] * t; } else { const fx = X0 - xi, fy = Y0 - yi, c1 = ((yi & 127) << 8) | (((xi + 1) & 127) << 1), c2 = (((yi + 1) & 127) << 8) | ((xi & 127) << 1), c3 = (((yi + 1) & 127) << 8) | (((xi + 1) & 127) << 1), w3 = fx * fy, w1 = fx - w3, w2 = fy - w3, w0 = 1 - w1 - w2 - w3; nx = (WAVE[c0] * w0 + WAVE[c1] * w1 + WAVE[c2] * w2 + WAVE[c3] * w3) * t; ny = (WAVE[c0 + 1] * w0 + WAVE[c1 + 1] * w1 + WAVE[c2 + 1] * w2 + WAVE[c3 + 1] * w3) * t; }
-          const nz = 1 - 0.5 * (nx * nx + ny * ny), nd = -(nx * dx + ny * dy + nz * dz) * i, h = nd > 0 ? 1 - nd : 1, h2 = h * h, f = 0.03 + 0.97 * h2 * h2 * h, rl = (dx * i + 2 * nd * nx) * L0 + (dy * i + 2 * nd * ny) * L1 + (dz * i + 2 * nd * nz) * L2; let v = 1, gl = 0;
-          const sx = m0 * X0 + m4 * Y0 + mc, sy = m1 * X0 + m5 * Y0 + md; if (sx >= 0 && sy >= 0 && sx < SW && sy < SH && sz[(sy | 0) * SW + (sx | 0)] > m2 * X0 + m6 * Y0 + mz) v = 0.76; else if (rl > 0.975) gl = Math.pow(rl, 220) * 127;
-          const z = f > 0.76 ? 0.8 : f * 1.05, l = v * (1 - z) + z; r = sr * l + hr * z + gl; g = sg * l + hg * z + gl * 0.93; b = sb * l + hb * z + gl * 0.8; a = op * (1 + (1 - op) * f) * k;
-        }
-        r = D0 + (r - D0) * a; g = D1 + (g - D1) * a; b = D2 + (b - D2) * a; px[q] = 0xff000000 | ((b > 255 ? 255 : b) << 16) | ((g > 255 ? 255 : g) << 8) | (r > 255 ? 255 : r);
+        let a = op * k, r = sr, g = sg, b = sb;
+        if (up) {
+          const sx = m0 * X0 + m4 * Y0 + mc, sy = m1 * X0 + m5 * Y0 + md; if (sx >= 0 && sy >= 0 && sx < SW && sy < SH && sz[(sy | 0) * SW + (sx | 0)] > m2 * X0 + m6 * Y0 + mz) { r *= 0.84; g *= 0.85; b *= 0.86; a += (1 - a) * 0.16 * E.sea; }
+          const p = sX * w, t = sY * w, fx = (Math.abs(ax - dx * p) + Math.abs(G[0] - dx * t)) * w, fy = (Math.abs(ay - dy * p) + Math.abs(G[1] - dy * t)) * w, l = Math.max(row(X0, fx, 50), row(Y0, fy, 50), 0.35 * row(X0, fx, 10), 0.35 * row(Y0, fy, 10)) * T.gridA * k * E.sea; if (l > 0) { r += (gr - r) * l; g += (gg - g) * l; b += (gb - b) * l; a += (1 - a) * l; }
+        } else a *= 0.4;
+        const d = px[q], D0 = d & 255, D1 = (d >> 8) & 255, D2 = (d >> 16) & 255; px[q] = 0xff000000 | ((D2 + (b - D2) * a) << 16) | ((D1 + (g - D1) * a) << 8) | (D0 + (r - D0) * a);
       }
     }
   };
-  /** feature lines; thinner with the distance */
-  const lines = (sc) => {
-    const m = J, wet = 0.02 * E.wet, hw = W / 2, hh = H / 2, vw = new Uint8Array(S.length / 16); for (const k of vis) vw[k.id] = 1;
+  /** ink along the edges, as in a drawing: where the depth picture jumps or bends. on = parts to come */
+  const ink = ([O, A, G], on, u) => {
+    const d = on ? gz : zb, P = E.px * u, wet = 0.02 * E.wet, C = on ? T.line : T.ink, cr = C[0] * 255, cg = C[1] * 255, cb = C[2] * 255, lr = T.late.map((v) => v * 190);
+    for (let y = 1; y < H - 1; y++) for (let x = 1, q = y * W + 1; x < W - 1; x++, q++) {
+      const z = d[q]; if (!z || (on && z <= zb[q] * BIAS)) continue; const n = P / z; let a = (2 * z - d[q - 1] - d[q + 1]) * n, b = (2 * z - d[q - W] - d[q + W]) * n; if (a < 0) a = a < -9 ? 0 : -a; if (b < 0) b = b < -9 ? 0 : -b; const e = a + b; if (e < 1) continue;
+      const f = E.px * z, h = ez + (O[2] + G[2] * y + A[2] * x) / z; let k = (f > 20 ? 0.78 : 0.2 + f * 0.029) * (e < 2.6 ? (e - 1) / 1.6 : 1); if (h < 0) k *= Math.exp(h * wet); let r = cr, g = cg, b2 = cb;
+      if (on) { const s = o[ix[gt[q] * 3 - 3] * 2] * 16; k *= Math.min(1, S[s + 5]) * T.lineA; if (S[s + 12] > S[s + 4] && S[s + 5] > 0.99 && o0[gt[q] - 1] <= upTo(S[s + 12])) { r = lr[0]; g = lr[1]; b2 = lr[2]; } }
+      const c = px[q], D0 = c & 255, D1 = (c >> 8) & 255, D2 = (c >> 16) & 255; px[q] = 0xff000000 | ((D2 + (b2 - D2) * k) << 16) | ((D1 + (g - D1) * k) << 8) | (D0 + (r - D0) * k);
+    }
+  };
+  /** feature lines of the built parts (on = false) or of the parts to come; thinner with the distance */
+  const lines = (sc, on) => {
+    const m = J, wet = 0.02 * E.wet, hw = W / 2, hh = H / 2, vw = new Uint8Array(S.length / 16), C = (on ? T.line : T.ink).map((v) => v * 255); for (const k of vis) vw[k.id] = 1;
     for (let e = 0; e < nl; e += 2) {
-      const id = lo[e * 2]; if (!vw[id]) continue; const s = id * 16, al = S[s + 5], i = e * 3, dx = S[s + 8], dy = S[s + 9], dz = S[s + 10], ax = lp[i] + dx, ay = lp[i + 1] + dy, az = lp[i + 2] + dz, bx = lp[i + 3] + dx, by = lp[i + 4] + dy, bz = lp[i + 5] + dz, wa = m[3] * ax + m[7] * ay + m[11] * az + m[15], wb = m[3] * bx + m[7] * by + m[11] * bz + m[15]; if (wa < NEAR || wb < NEAR) continue;
+      const id = lo[e * 2]; if (!vw[id]) continue; const s = id * 16, al = S[s + 5], lim = al > 0.99 ? upTo(S[s + 4]) : -1, a0 = lo[e * 2 + 1], a1 = lo[e * 2 + 3]; if (on ? a0 <= lim && a1 <= lim : a0 > lim && a1 > lim) continue;
+      const i = e * 3, dx = S[s + 8], dy = S[s + 9], dz = S[s + 10], ax = lp[i] + dx, ay = lp[i + 1] + dy, az = lp[i + 2] + dz, bx = lp[i + 3] + dx, by = lp[i + 4] + dy, bz = lp[i + 5] + dz, wa = m[3] * ax + m[7] * ay + m[11] * az + m[15], wb = m[3] * bx + m[7] * by + m[11] * bz + m[15]; if (wa < NEAR || wb < NEAR) continue;
       let x0 = ((m[0] * ax + m[4] * ay + m[8] * az + m[12]) / wa) * hw + hw, y0 = hh - ((m[1] * ax + m[5] * ay + m[9] * az + m[13]) / wa) * hh, z0 = 1.0012 / wa; const x1 = ((m[0] * bx + m[4] * by + m[8] * bz + m[12]) / wb) * hw + hw, y1 = hh - ((m[1] * bx + m[5] * by + m[9] * bz + m[13]) / wb) * hh;
       if ((x0 < 0 && x1 < 0) || (y0 < 0 && y1 < 0) || (x0 > W && x1 > W) || (y0 > H && y1 > H)) continue;
-      const f = E.px / wa / 5, hl = S[s + 6], k0 = (lc[e * 4 + 1] / 255) * (f > 1 ? 1 : f < 0.04 ? 0.04 : f) * (az < 0 ? Math.exp(az * wet) : 1) * sc, len = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), M = Math.max(1, ceil(len)); if (M > 9000) continue;
-      const vx = (x1 - x0) / M, vy = (y1 - y0) / M, vz = (1.0012 / wb - z0) / M, lim = al > 0.99 ? upTo(S[s + 4]) : -1, a0 = lo[e * 2 + 1], a1 = lo[e * 2 + 3], half = lim < 0 || a0 > lim === a1 > lim ? M : ceil((M * (lim - a0)) / (a1 - a0));     // pixel where the built part ends
-      for (let t = 0, end = half, bl = lim >= 0 && a0 <= lim; ; end = M, bl = !bl) {
-        let a = k0 * (bl ? 0.62 : Math.min(1, S[s + 11] * 3.2 + 0.1) * Math.min(1, al * 1.1)); if (hl > 1.5) a = Math.min(1, a * 1.6);
-        if (a < 0.02) { x0 += vx * (end - t); y0 += vy * (end - t); z0 += vz * (end - t); t = end; } else {
-          const C = bl ? T.line.map((v, q) => (v + (T.acc[q] - v) * (hl > 1.5 ? 0.75 : 0)) * 255) : ghostCol(s, 0.8, 0.75), u = Math.round(a * Math.min(1, len) * 256), j = 256 - u, rb = Math.imul((Math.round(C[2]) << 16) | Math.round(C[0]), u) + 0x800080, gg = Math.imul(Math.round(C[1]) << 8, u) + 0x8000;
-          for (; t < end; t++, x0 += vx, y0 += vy, z0 += vz) { if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) continue; const q = (y0 | 0) * W + (x0 | 0); if (z0 < zb[q]) continue; const d = px[q]; px[q] = 0xff000000 | (((Math.imul(d & 0xff00ff, j) + rb) >>> 8) & 0xff00ff) | (((Math.imul(d & 0xff00, j) + gg) >>> 8) & 0xff00); }
-        }
-        if (end >= M) break;
-      }
+      const f = E.px / wa / 5, a = (lc[e * 4 + 1] / 255) * (f > 1 ? 1 : f < 0.04 ? 0.04 : f) * (az < 0 ? Math.exp(az * wet) : 1) * sc * (on ? T.lineA * al : 0.62), len = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), M = Math.max(1, ceil(len)); if (M > 9000 || a < 0.02) continue;
+      const vx = (x1 - x0) / M, vy = (y1 - y0) / M, vz = (1.0012 / wb - z0) / M, half = a0 > lim === a1 > lim ? (a0 > lim === on ? M : 0) : ceil((M * (lim - a0)) / (a1 - a0)), from = a0 > lim === on ? 0 : half, end = a0 > lim === on ? half : M;      // from the pixel where the built part ends
+      const u = Math.round(a * Math.min(1, len) * 256), j = 256 - u, rb = Math.imul((Math.round(C[2]) << 16) | Math.round(C[0]), u) + 0x800080, gg = Math.imul(Math.round(C[1]) << 8, u) + 0x8000; x0 += vx * from; y0 += vy * from; z0 += vz * from;
+      for (let t = from; t < end; t++, x0 += vx, y0 += vy, z0 += vz) { if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) continue; const q = (y0 | 0) * W + (x0 | 0); if (z0 < zb[q] || (on && z0 < gz[q])) continue; const d = px[q]; px[q] = 0xff000000 | (((Math.imul(d & 0xff00ff, j) + rb) >>> 8) & 0xff00ff) | (((Math.imul(d & 0xff00, j) + gg) >>> 8) & 0xff00); }
     }
   };
-  /** outline of the selection, also where something stands in front of it; u = width of a screen pixel in this picture. e = columns beside the strip, so that it continues in the next one */
+  /** outline of the selection, also where something stands in front of it: a yellow band with an ink edge; u = width of a screen pixel in this picture. e = columns beside the strip, so that it continues in the next one */
   const outline = (u) => {
-    const e = Math.ceil(4 * u) + 2, w = W + 2 * e, h = H, wp = W, m = J.slice(); for (let i = 0; i < 16; i += 4) m[i] *= W / w; const L = inView(m).filter((k) => S[k.id * 16 + 6] > 0.5); if (!L.length) return;
+    const e = Math.ceil(2 * u) + 2, w = W + 2 * e, h = H, wp = W, m = J.slice(); for (let i = 0; i < 16; i += 4) m[i] *= W / w; const L = inView(m).filter((k) => S[k.id * 16 + 6] > 0.5); if (!L.length) return;
     if (!mk || mk.length !== w * h) { mk = new F32(w * h); od = new Uint8Array(w * h); } else mk.fill(0); const d = od; let xa = w, ya = h, xb = 0, yb = 0; target(w, h, mk, null);
     for (const k of L) { const s = k.id * 16; put(k, m, S[s + 8], S[s + 9], S[s + 10]); fill(k, MANY, m, S[s + 8], S[s + 9], S[s + 10], 1, shut[k.id]); for (let v = k.v0; v < k.v1; v++) if (Z[v] > 0) { const x = X[v], y = Y[v]; if (x < xa) xa = x; if (x > xb) xb = x; if (y < ya) ya = y; if (y > yb) yb = y; } }
     W = wp; xa = Math.max(1, Math.floor(xa) - e); ya = Math.max(1, Math.floor(ya) - e); xb = Math.min(w - 2, ceil(xb) + e); yb = Math.min(h - 2, ceil(yb) + e); if (xa >= xb || ya >= yb) return;
     for (let y = ya - 1; y <= yb + 1; y++) d.fill(255, y * w + xa - 1, y * w + xb + 2);                                                    // distance to the edge in thirds of a pixel
     for (let y = ya; y <= yb; y++) for (let x = xa, q = y * w + xa; x <= xb; x++, q++) { const i = mk[q] > 0; if (i !== mk[q - 1] > 0 || i !== mk[q + 1] > 0 || i !== mk[q - w] > 0 || i !== mk[q + w] > 0) { d[q] = 1; continue; } let t = Math.min(d[q - 1], d[q - w]) + 3; const v = Math.min(d[q - w - 1], d[q - w + 1]) + 4; if (v < t) t = v; if (t < d[q]) d[q] = t; }
-    const a1 = 3.4 * u, a2 = 5.5 * u, a3 = 12 * u, C = T.acc.map((v) => v * 255);
+    const a1 = 6.6 * u, a2 = 9.6 * u, C = T.acc.map((v) => v * 255), I = T.ink.map((v) => v * 255);
     for (let y = yb; y >= ya; y--) for (let x = xb, q = y * w + xb; x >= xa; x--, q--) {
-      let t = Math.min(d[q + 1], d[q + w]) + 3; const v = Math.min(d[q + w + 1], d[q + w - 1]) + 4; if (v < t) t = v; if (t < d[q]) d[q] = t; else t = d[q]; if (t >= a3 || x < e || x >= e + wp) continue;
-      const a = mk[q] > 0 ? (t < a1 ? 0.45 * (1 - t / a1) : 0) : t < a1 ? 1 : t < a2 ? 1 - (0.85 * (t - a1)) / (a2 - a1) : 0.15 * (1 - (t - a2) / (a3 - a2)); if (a <= 0) continue;
-      const o = y * wp + x - e, k = px[o], r = k & 255, g = (k >> 8) & 255, b = (k >> 16) & 255; px[o] = 0xff000000 | ((b + (C[2] - b) * a) << 16) | ((g + (C[1] - g) * a) << 8) | (r + (C[0] - r) * a);
+      let t = Math.min(d[q + 1], d[q + w]) + 3; const v = Math.min(d[q + w + 1], d[q + w - 1]) + 4; if (v < t) t = v; if (t < d[q]) d[q] = t; else t = d[q]; if (t >= a2 || mk[q] > 0 || x < e || x >= e + wp) continue;
+      const c = t < a1 ? C : I, a = t < a1 ? 1 : 0.8; const o = y * wp + x - e, k = px[o], r = k & 255, g = (k >> 8) & 255, b = (k >> 16) & 255; px[o] = 0xff000000 | ((b + (c[2] - b) * a) << 16) | ((g + (c[1] - g) * a) << 8) | (r + (c[0] - r) * a);
     }
   };
 
   /* ---------------- picture ---------------- */
-  const back = (w, x0) => {
-    const k = [W, H, w, x0, T.bg0, T.bg1].join(); if (k === bgK) return; bgK = k; bg = new Uint32Array(W * H); const [r0, g0, b0] = T.bg0, [r1, g1, b1] = T.bg1; let r = 1;
-    for (let y = 0, q = 0; y < H; y++) { const v = ((H - y - 0.5) / H - 0.58) * 0.9; for (let x = 0; x < W; x++, q++) { const u = (x + x0 + 0.5) / w - 0.5; let t = (Math.sqrt(u * u + v * v) - 0.05) / 0.75; t = t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t); r = (Math.imul(r, 1103515245) + 12345) | 0; const z = (r >>> 16) / 50400 + 0.1; bg[q] = 0xff000000 | (((b0 + (b1 - b0) * t) * 254 + z) << 16) | (((g0 + (g1 - g0) * t) * 254 + z) << 8) | ((r0 + (r1 - r0) * t) * 254 + z); } }
-  };
   /** columns x0 to x1 of a picture of w x h; u = picture pixels per screen pixel. no = 0: single picture, 1, 2, …: picture of a series with a shift of a
       part of a pixel each, the result is the average so far, which makes edges smooth */
   let avg = null;
   B.paint = (w, h, x0, x1, u, no) => {
     const t0 = performance.now(), s = x1 - x0, jx = no > 1 ? ((no * 0.7549 + 0.745) % 1) - 0.5 : 0, jy = no > 1 ? ((no * 0.5698 + 0.93) % 1) - 0.5 : 0; T = E.th; [ex, ey, ez] = E.eye; F++; acc = T.acc.map((v) => Math.pow(v, 2.2));
-    if (s !== w0 || h !== h0) { w0 = s; h0 = h; zb = new F32(s * h); tb = new Int32Array(s * h); img = new ImageData(s, h); px = new Uint32Array(img.data.buffer); } else { zb.fill(0); tb.fill(0); }
-    W = s; H = h; back(w, x0); J = E.vp.slice(); for (let i = 0; i < 16; i += 4) { J[i] = (J[i] * w + (w - s - 2 * (x0 - jx)) * J[i + 3]) / s; J[i + 1] += ((2 * jy) / h) * J[i + 3]; }
+    if (s !== w0 || h !== h0) { w0 = s; h0 = h; zb = new F32(s * h); tb = new Int32Array(s * h); img = new ImageData(s, h); px = new Uint32Array(img.data.buffer); gz = new F32(s * h); gt = new Int32Array(s * h); } else { zb.fill(0); tb.fill(0); }
+    W = s; H = h; J = E.vp.slice(); for (let i = 0; i < 16; i += 4) { J[i] = (J[i] * w + (w - s - 2 * (x0 - jx)) * J[i + 3]) / s; J[i + 1] += ((2 * jy) / h) * J[i + 3]; }
     target(W, H, zb, tb); vis = inView(J); for (const k of vis) { const s = k.id * 16, f = S[s + 4]; put(k, J, S[s + 8], S[s + 9], S[s + 10]); if (S[s + 5] > 0.99 && f > 0) fill(k, upTo(f), J, S[s + 8], S[s + 9], S[s + 10], 0, f >= 0.9999 && shut[k.id]); }
-    const G = rays(), j0 = jy * 1.6, j1 = jx * 1.6; surface(G, j0, j1, no > 0); s0 = -G[0][2] / ez; sX = -G[1][2] / ez; sY = -G[2][2] / ez;
-    glass(1); if (E.sea >= 0.01) seaPass(G, j0, j1); glass(2); lines(Math.min(1, u)); outline(u);
+    const G = rays(), j0 = jy * 1.6, j1 = jx * 1.6, wa = E.sea >= 0.01; surface(G, j0, j1, no > 0); ink(G, false, u); lines(Math.min(1, u), false); s0 = -G[0][2] / ez; sX = -G[1][2] / ez; sY = -G[2][2] / ez; gz.fill(0); gt.fill(0);
+    if (rest()) { if (wa) { paper(G, 1); water(G, j0, j1); } paper(G, wa ? 2 : 0); ink(G, true, u); lines(Math.min(1, u), true); } else if (wa) water(G, j0, j1); outline(u);
     if (no) { const d = img.data, n = W * H * 3; if (!avg || avg.length !== n) avg = new Uint16Array(n); else if (no === 1) avg.fill(0); for (let i = 0, s = 0; s < n; i += 4, s += 3) { d[i] = (avg[s] += d[i]) / no; d[i + 1] = (avg[s + 1] += d[i + 1]) / no; d[i + 2] = (avg[s + 2] += d[i + 2]) / no; } }
     B.ms = performance.now() - t0; return img;
   };

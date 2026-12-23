@@ -1,14 +1,14 @@
-"""Behaviour of the section buttons: links, late cards, Back, menu, keys, 3D buttons, filters, print, phone.
-usage: python3 -I d3_act_sections.py <hub> <nav|filter|print|phone>"""
-import sys, pathlib, os, json; sys.path.insert(0, str(pathlib.Path(__file__).parent))
+"""Behaviour of the section buttons: links, late cards, Back, menu, keys, 3D buttons, filters, print, phone, and the fit to the window.
+usage: python3 -I d3_act_sections.py <hub> <nav|filter|print|phone|fit>   (fit: D3_SIZE=1920x917, all pages or the ones named after it, separated by ;)"""
+import sys, pathlib, os, json, re; sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from d3_common import *
 from playwright.sync_api import sync_playwright
 hub, part = sys.argv[1:3]; SC = SCOPE
-pins = mock(DS, PORT); url = test_copy(hub, str(RUN / ('sx_%s.html' % part)), PORT); OUT = RUN / 'sections'; OUT.mkdir(exist_ok=True); bad = []
+pins = mock(DS, PORT); url = test_copy(hub, str(RUN / ('sx_%s_%d.html' % (part, os.getpid()))), PORT); OUT = RUN / 'sections'; OUT.mkdir(exist_ok=True); bad = []
 def ok(n, v, x=''):
     print(('ok   ' if v else 'FAIL ') + n, x if x != '' else ''); v or bad.append(n)
 with sync_playwright() as pw:
-    br = pw.chromium.launch(args=BARE); ctx = br.new_context(**VPS['mobile' if part == 'phone' else 'desktop'], reduced_motion='reduce'); page = ctx.new_page(); fonts(page); LOG = []
+    br = pw.chromium.launch(args=BARE, ignore_default_args=['--hide-scrollbars'] if part == 'fit' else None); ctx = br.new_context(**VPS['mobile' if part == 'phone' else 'desktop'], reduced_motion='reduce'); page = ctx.new_page(); fonts(page); LOG = []
     page.on('console', lambda m: m.type in ('error', 'warning') and 'GL Driver' not in m.text and LOG.append(m.text[:240])); page.on('pageerror', lambda e: LOG.append('pageerror ' + str(e)[:300])); login(page, url, pins); scope(page)
     cur = lambda: page.evaluate('HUB.sections.current'); hsh = lambda: page.evaluate('location.hash'); tall = lambda: page.evaluate('document.scrollingElement.scrollHeight - innerHeight'); keys = lambda: page.evaluate('HUB.sections.list.map(s => s.key)'); sel = lambda: page.evaluate('[...document.querySelectorAll(".sx-tab[aria-selected=true]")].map(t => t.textContent).join()')
     vis = lambda: page.evaluate('[...document.querySelectorAll("#main>.ui-grid>.ui-card,#main>.ui-kpis>.ui-kpi,#main>.v2-hero")].filter(e => e.offsetParent).length')
@@ -29,9 +29,18 @@ with sync_playwright() as pw:
         go(page, 'impact', 900); n = page.evaluate('[...document.querySelectorAll("#main .ui-seg:not(.x-seg) button[aria-pressed=false]")].filter(b => b.offsetParent).length'); print('switches on the impact page', n); go(page, 'evm?s=variance-reports', 900); ok('evm link', cur() == 'variance-reports', cur()); go(page, 'yard?s=look-ahead', 900); s = page.query_selector('#main .x-bar select'); o = s.evaluate('e => [...e.options].map(o => o.value)') if s else []; print('options', o)
         if len(o) > 1: s.evaluate('(e, v) => { e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })) }', o[1]); page.wait_for_timeout(1800); ok('page filter keeps the section', cur() == 'look-ahead', '%s %s' % (cur(), hsh()))
     elif part == 'print':
-        for r in ('executive', 'evm', 'progress'):
-            go(page, r, 900); a = vis(); page.evaluate('dispatchEvent(new Event("beforeprint"))'); page.wait_for_timeout(300); b = vis(); h = page.evaluate('[...document.querySelectorAll("#main .sx-off")].filter(e => e.offsetParent).length'); page.evaluate('dispatchEvent(new Event("afterprint"))'); page.wait_for_timeout(500); c = vis(); ok(r + ': print shows every section, then back to one', b > a and c == a, (a, b, c, h)); page.pdf(path=str(OUT / (r + '.pdf')), print_background=True, format='A4', landscape=True); page.wait_for_timeout(500); ok(r + ': after the PDF one section again', vis() == a, vis())
+        WIDE = "[...document.querySelectorAll('#main .ui-tbl__wrap')].filter(w => w.offsetParent && !w.closest('details:not([open])') && w.scrollWidth > w.clientWidth + 1).map(w => w.closest('.ui-card').querySelector('h2,h3').textContent)"; LEFT = "document.querySelectorAll('.sx-more,.sx-full,.sx-cut,#main table[style*=zoom]').length"
+        for r in ('executive', 'evm', 'progress', 'schedule'):
+            go(page, r, 900); a = vis(); page.evaluate('dispatchEvent(new Event("beforeprint"))'); page.wait_for_timeout(300); b = vis(); h = page.evaluate('[...document.querySelectorAll("#main .sx-off")].filter(e => e.offsetParent).length'); w = page.evaluate(WIDE); ok(r + ': no table wider than the paper', not w, w); page.evaluate('dispatchEvent(new Event("afterprint"))'); page.wait_for_timeout(500); c = vis(); ok(r + ': print shows every section, then back to one', b > a and c == a, (a, b, c, h)); page.pdf(path=str(OUT / (r + '.pdf')), print_background=True, prefer_css_page_size=True); page.wait_for_timeout(500); ok(r + ': after the PDF one section again', vis() == a and page.evaluate(LEFT) == 0, (vis(), page.evaluate(LEFT))); n = len(re.findall(rb'/Type\s*/Page\b(?!s)', (OUT / (r + '.pdf')).read_bytes())); ok(r + ': pages of the PDF', 2 < n < 16, n)
+    elif part == 'fit':                                                             # a desktop browser with real scroll bars: a section that fits shows none
+        w, h = map(int, os.environ.get('D3_SIZE', '1920x917').split('x')); page.set_viewport_size({'width': w, 'height': h}); n, b = 0, []
+        for r in (sys.argv[3] if len(sys.argv) > 3 else 'executive;progress;schedule;engineering;procurement;yard;weight;marine;onshore;completion;interface;manpower;productivity;recovery;cost;evm;cashflow;change;risk;impact;model').split(';'):
+            go(page, r, 500)
+            for k in keys() or ['']:
+                if k: page.evaluate('(k) => HUB.sections.show(k, { quiet: 1 })', k); page.wait_for_timeout(300)
+                v = page.evaluate('[document.scrollingElement.scrollHeight - innerHeight, innerWidth - document.documentElement.clientWidth]'); n += 1; max(v) > 0 and b.append('%s %s +%d bar %d' % (r, k, *v))
+        ok('%dx%d: %d sections fit the window, no scroll bar' % (w, h, n), n and not b, b or '')
     elif part == 'phone':
         go(page, 'executive'); k = keys(); print(k); ok('phone: the page opens on its first section', cur() == k[0], cur()); page.tap('.sx-tab:has-text("Progress & cost")'); page.wait_for_timeout(500); y = page.evaluate('[scrollY, document.querySelector(".sx-bar").getBoundingClientRect().top]'); ok('phone: the bar sits at the top edge', y[1] < 90, y); go(page, 'executive?s=highlights'); ok('phone: a link made on a wide screen opens the first card of that section', cur() == 'top-issues', cur()); go(page, 'progress'); page.tap('.sx-flt'); page.wait_for_timeout(300); ok('phone: filter button unfolds the filters', page.evaluate('!!document.querySelector("#main>.ui-filterbar").offsetParent')); page.screenshot(path=str(OUT / 'phone_filters.png')); page.tap('.sx-flt'); page.wait_for_timeout(300); ok('phone: and folds them', page.evaluate('!document.querySelector("#main>.ui-filterbar").offsetParent')); page.tap('.sx-3d'); wait('model'); ok('phone: 3D button', hsh() == '#/model?mode=prog', hsh())
     err = page.evaluate('(HUB.errors || []).map(e => String(e && (e.stack || e.message) || e).slice(0, 300))'); ok('no console errors', not LOG and not err, LOG[:4] + err); br.close()
-print('FAILED: ' + ', '.join(bad) if bad else 'all ok'); (RUN / ('sx_%s.html' % part)).unlink()
+print('FAILED: ' + ', '.join(bad) if bad else 'all ok'); (RUN / ('sx_%s_%d.html' % (part, os.getpid()))).unlink()

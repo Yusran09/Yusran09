@@ -37,6 +37,8 @@ export function engine(cv, opt) {
     if (s.hl != null && tgt[k + 6] !== s.hl) { tgt[k + 6] = cur[k + 6] = s.hl; ver++; }
     if (s.off) for (let j = 0; j < 3; j++) tgt[k + 8 + j] = s.off[j];
     if (s.ghost != null) tgt[k + 11] = s.ghost;
+    if (s.plan != null) tgt[k + 12] = s.plan;
+    if (s.fade != null) tgt[k + 13] = s.fade;
   };
   E.get = (i) => tgt.subarray(i * 16, i * 16 + 12);
   E.commit = (now) => { if (now) { cur.set(tgt); ver++; dirty = true; } else E.trans = true; E.draw(); };
@@ -56,18 +58,20 @@ export function engine(cv, opt) {
 
   /* ---------------- camera ---------------- */
   const basis = (c) => { const cp = Math.cos(c.pitch), f = [Math.cos(c.yaw) * cp, Math.sin(c.yaw) * cp, Math.sin(c.pitch)], r = [-Math.sin(c.yaw), Math.cos(c.yaw), 0]; return { f, r, u: cross(f, r) }; };
-  const FOV = 0.52;
+  const FOV = 0.4;
   const view = () => {
     const c = E.cam, b = basis(c), e = add(c.t, mul(b.f, c.dist)), W = cv.clientWidth || 1, H = cv.clientHeight || 1, p = persp(FOV, W / H, Math.max(0.4, c.dist * 0.02), c.dist + 3200);
-    p[8] = -(E.pad[0] - E.pad[2]) / W; p[9] = -(E.pad[3] - E.pad[1]) / H; return { eye: e, vp: mat(p, look(e, c.t, [0, 0, 1])), px: H / 2 / Math.tan(FOV / 2) };
+    p[8] = -(E.pad[0] - E.pad[2]) / W; p[9] = -(E.pad[3] - E.pad[1]) / H; return { eye: e, vp: mat(p, look(e, c.t, [0, 0, 1])), px: H / 2 / Math.tan(FOV / 2), dist: c.dist };
   };
-  /** camera that shows a box: direction kept or given; margins of the overlay panels respected */
+  /** camera that shows a box, or a list of boxes as large as their outline allows: direction kept or given; margins of the overlay panels respected */
   E.fitTo = (box, o) => {
-    o = o || {}; const c = { t: [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2], yaw: o.yaw == null ? E.cam.yaw : o.yaw, pitch: o.pitch == null ? E.cam.pitch : o.pitch, dist: 10 };
+    o = o || {}; const many = Array.isArray(box[0]), L = many ? box : [box], c = { t: [0, 1, 2].map((i) => (Math.min(...L.map((b) => b[i])) + Math.max(...L.map((b) => b[i + 3]))) / 2), yaw: o.yaw == null ? E.cam.yaw : o.yaw, pitch: o.pitch == null ? E.cam.pitch : o.pitch, dist: 10 };
     const b = basis(c), W = cv.clientWidth || 1, H = cv.clientHeight || 1, m = o.margin || 1.12, ty = Math.tan(FOV / 2) * clamp((H - E.pad[1] - E.pad[3]) / H, 0.2, 1) / m, tx = Math.tan(FOV / 2) * (W / H) * clamp((W - E.pad[0] - E.pad[2]) / W, 0.2, 1) / m;
-    for (let i = 0; i < 8; i++) {
-      const p = sub([box[i & 1 ? 3 : 0], box[i & 2 ? 4 : 1], box[i & 4 ? 5 : 2]], c.t);
-      c.dist = Math.max(c.dist, Math.abs(dot(p, b.r)) / tx + dot(p, b.f), Math.abs(dot(p, b.u)) / ty + dot(p, b.f));
+    const Q = []; for (const q of L) for (let i = 0; i < 8; i++) { const p = sub([q[i & 1 ? 3 : 0], q[i & 2 ? 4 : 1], q[i & 4 ? 5 : 2]], c.t); Q.push([dot(p, b.r), dot(p, b.u), dot(p, b.f)]); }
+    for (let n = many ? 5 : 1; n; n--) {
+      c.dist = 10; for (const p of Q) c.dist = Math.max(c.dist, Math.abs(p[0]) / tx + p[2], Math.abs(p[1]) / ty + p[2]); if (n === 1) break;
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of Q) { const w = c.dist - p[2], x = p[0] / w, y = p[1] / w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const sx = ((x0 + x1) / 2) * c.dist, sy = ((y0 + y1) / 2) * c.dist; c.t = add(c.t, add(mul(b.r, sx), mul(b.u, sy))); for (const p of Q) { p[0] -= sx; p[1] -= sy; }                 // same free space on both sides
     }
     if (o.min) c.dist = Math.max(c.dist, o.min);
     return c;
@@ -162,12 +166,12 @@ export function engine(cv, opt) {
 
   /* ---------------- pointer and keyboard ---------------- */
   const pts = new Map(); let down = null, pinch = null, hov = 0, over = null;
-  const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, moved = () => { live = performance.now() + 160; E.draw(); };
+  const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, moved = () => { E.mine = true; live = performance.now() + 160; E.draw(); };                // mine: the user has turned the scene by hand
   const hoverSoon = () => { if (!hov) hov = requestAnimationFrame(() => { hov = 0; if (over && !pts.size && !dead) E.cb.hover(E.pick(over[0], over[1]), over); }); };
-  const lim = () => { const c = E.cam, b = E.area; c.dist = clamp(c.dist, 9, 2600); c.pitch = clamp(c.pitch, -0.35, 1.5); c.t = [clamp(c.t[0], b[0], b[2]), clamp(c.t[1], b[1], b[3]), clamp(c.t[2], -b[4], 120)]; };
+  const lim = () => { const c = E.cam, b = E.area; c.dist = clamp(c.dist, 9, 3400); c.pitch = clamp(c.pitch, -0.35, 1.5); c.t = [clamp(c.t[0], b[0], b[2]), clamp(c.t[1], b[1], b[3]), clamp(c.t[2], -b[4], 120)]; };
   const pan = (dx, dy) => { const c = E.cam, b = basis(c), k = (2 * Math.tan(FOV / 2) * c.dist) / (cv.clientHeight || 1); c.t = add(c.t, add(mul(b.r, -dx * k), mul(b.u, dy * k))); lim(); };
   const zoom = (f, x, y) => {
-    const c = E.cam, d0 = c.dist; c.dist = clamp(c.dist * f, 9, 2600); const k = c.dist / d0;
+    const c = E.cam, d0 = c.dist; c.dist = clamp(c.dist * f, 9, 3400); const k = c.dist / d0;
     if (x != null && E.vp) { const b = basis(c), h = Math.tan(FOV / 2) * d0 * (1 - k), H = cv.clientHeight, u = ((x - (cv.clientWidth + E.pad[0] - E.pad[2]) / 2) / H) * 2, v = (((H + E.pad[1] - E.pad[3]) / 2 - y) / H) * 2; c.t = add(c.t, add(mul(b.r, u * h), mul(b.u, v * h))); }
     lim();
   };

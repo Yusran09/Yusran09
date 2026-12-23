@@ -4,7 +4,7 @@
 import { Mesh } from './geom.js';
 import { clamp, rng, sub, cross, norm } from './math.js';
 
-export const MT = { hull: 0, boot: 1, anti: 2, deck: 3, steel: 4, grate: 5, ves: 6, mach: 7, gas: 8, liq: 9, wat: 10, tray: 11, white: 12, glass: 13, org: 14, green: 15, yel: 16, red: 17, dark: 18, chain: 19, rope: 20, soil: 21, conc: 22, alu: 23, encl: 24, inner: 25, pack: 26, buoy: 27, sub: 28, land: 29, bore: 30, tank: 31 };
+export const MT = { hull: 0, boot: 1, anti: 2, deck: 3, steel: 4, grate: 5, ves: 6, mach: 7, gas: 8, liq: 9, wat: 10, tray: 11, white: 12, glass: 13, org: 14, green: 15, yel: 16, red: 17, dark: 18, chain: 19, rope: 20, soil: 21, conc: 22, alu: 23, encl: 24, inner: 25, pack: 26, buoy: 27, sub: 28, land: 29, bore: 30, tank: 31, cut: 32 };
 const KZ = -19, DZ = 13, HB = 31, A0 = -170, A1 = -126, F0 = 100, F1 = 170, TX = 117, ZB = 20;     // ZB: lower module deck
 export const DIM = { KZ, DZ, HB, A0, F1, TX, ZB };
 

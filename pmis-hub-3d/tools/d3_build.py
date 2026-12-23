@@ -8,7 +8,7 @@ P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 ARG = [a for a in sys.argv[1:] if not a.startswith('--')]; PACK = '--no-pack' not in sys.argv
 ESB = os.environ.get('ESBUILD', 'esbuild'); ENV = dict(os.environ)
 if os.environ.get('NODE'): ENV['PATH'] = str(pathlib.Path(os.environ['NODE']).parent) + ':' + ENV['PATH']
-VER = '1.7.1'
+VER = '1.8'
 
 
 def esbuild(args, text=None):
@@ -52,8 +52,55 @@ if 'X[a].forEach' not in bar:
 L0, L1 = 'T=c(E,D,4),S=C[0],L=C[i-1]>C[0]?C[i-1]:C[0]+864e5,', 'T=c(E,D,4),X9=T.ticks.forEach(function(q){y=Math.max(y,Math.round(6.4*String(h(q)).length+10))}),S=C[0],L=C[i-1]>C[0]?C[i-1]:C[0]+864e5,'
 t = t if L1 in t else sub1(t, L0, L1, 'line chart axis')
 
+# line charts: the first colour (0) counts as a choice too; a dashed line has a dashed key
+for a, b, k in (('((t.cat||e)%8+1)', '((t.cat??e)%8+1)', 2), ('((t.cat||n)%8+1)', '((t.cat??n)%8+1)', 1), ('((u.cat||p)%8+1)', '((u.cat??p)%8+1)', 1), ('((t.cat??e)%8+1),label:t.label}', '((t.cat??e)%8+1),label:t.label,dash:t.dash}', 1)):
+    if b not in t: assert t.count(a) == k, 'line colours %s %d' % (a, t.count(a)); t = t.replace(a, b)
+
+# line chart without a single value: say so instead of an empty axis
+t = t if 'empty:!i||!m.length||e.empty' in t else sub1(t, 'empty:!i||!r.length||e.empty', 'empty:!i||!m.length||e.empty', 'line chart without values')
+
+# weekly input: a fresh row is not marked as wrong before somebody types in it or checks it
+if 'w.$=1' not in t:
+    t = sub1(t, 'f.map((e,i)=>{const n=e=>{const t=r[i].filter(', 'f.map((e,i)=>{const R=w.$||v.fields.some(t=>"ro"!==t[2]&&e[t[0]])?r[i]:[],n=e=>{const t=R.filter(', 'input: cells')
+    t = sub1(t, '<td class="x-msg">\'+r[i].map(', '<td class="x-msg">\'+R.map(', 'input: messages'); t = sub1(t, 'q=()=>{const e=k(!1);', 'q=()=>{w.$=1;const e=k(!1);', 'input: check')
+
+# curve of a progress chart: the name of the data date moves to the foot of its line when the curve ends near the top
+D0, D1 = 'g+10,"Data date "+n.date(l)', 'w(f)<g+34?o-y-8:g+10,"Data date "+n.date(l)'
+t = t if D1 in t else sub1(t, D0, D1, 'data date label')
+
+# cost risk chart: the P80 label stands in the free field between the curve and the columns, not on the curve
+if not re.search(r'"P80",\w+\.p80,\w+\(\.72\)-', t): t = sub1(t, "['P80', o.p80, 24]", "['P80', o.p80, sc(0.72) - t]", 'P80 label')
+
+# pictures that fill an empty place, and the large one of the first page: the crane stands on its tracks, and no half crane hangs from the upper edge
+for a, b in (('dig:[780,730,210],spmt:[520,716,210],yard:[260,726,200]', 'dig:[780,738,190],spmt:[520,738,190],yard:[260,738,190]'), ('lift:[610,450,340]', 'lift:[590,463,374]'), ('"360 196 880 440"', '"346 197 910 450"')):
+    t = t if b in t else sub1(t, a, b, 'picture ' + a[:12])
+
+# plain words: names of tables and numbers of rules leave the headings of the pages (they stay in the explanations of the figures)
+if '"</h2><p>"+a(v.hint)' in t and '" → "+a(v.table)+"</h2>' in t:
+    for i, l in enumerate((SRC / 'words.txt').read_text(encoding='utf-8').splitlines()):
+        if not l.strip() or l.startswith('#'): continue
+        a, _, b = l.partition(' ⇒ '); assert _, 'words.txt line %d' % (i + 1); t = sub1(t, a, b, 'words.txt line %d' % (i + 1))
+
+# colours and corner sizes: the values of src/palette.css replace those of the hub in every token block (screen light and dark, paper, print)
+pal = re.sub(r'/\*.*?\*/', '', (SRC / 'palette.css').read_text(encoding='utf-8'), flags=re.S)
+PAL = {k: dict(re.findall(r'(--[\w-]+):([^;}]+)', re.search(r'\.%s\{(.*?)\}' % k, pal, re.S).group(1))) for k in ('light', 'dark')}
+a = t.index('<style'); b = t.index('</style>', a); base = t[a:b]
+
+
+def tokens(m):
+    body, seen = m.group(2), set()
+    if body.count('--') < 40: return m.group(0)                      # not a token block
+    new = PAL['dark' if 'color-scheme:dark' in body else 'light']; size = '--r-ctl' in body
+    body = re.sub(r'(--[\w-]+):([^;]+)', lambda x: seen.add(x.group(1)) or '%s:%s' % (x.group(1), new.get(x.group(1), x.group(2))), body)
+    if m.group(1).startswith(':root') and ',' not in m.group(1): body += ''.join(';%s:%s' % x for x in new.items() if x[0] not in seen and (size or not re.match(r'--(r-|content|focus)', x[0])))   # new tokens: screen only
+    return m.group(1) + '{' + body + '}'
+
+
+base, n = re.subn(r'((?:^|(?<=[}{>\s]))(?::root[^{}]*|\.ui-paper))\{([^{}]*)\}', tokens, base); assert n >= 5, 'token blocks'
+t = t[:a] + base + t[b:]
+
 # styles
-css = ''.join((SRC / f).read_text(encoding='utf-8') for f in ('sections.css', 'model.css') if (SRC / f).exists())
+css = ''.join((SRC / f).read_text(encoding='utf-8') for f in ('sections.css', 'model.css', 'look.css') if (SRC / f).exists())
 css = esbuild(['--loader=css', '--minify-whitespace'], css).strip(); at = t.rindex('</style>', 0, t.index('</head>')) + 8
 t = t[:at] + '\n<style id="x3-css">/* ADH PMIS Hub · View layer %s – section buttons and 3D model, Tideline tokens only */%s</style>' % (VER, css) + t[at:]
 

@@ -35,6 +35,21 @@ lit = re.findall(r'(--m3-s[1-5]:)?(#[0-9A-Fa-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)
 gate('no colour literals in the new styles (but the five steps of the progress scale)', not bad and len(lit) == 10, bad[:5])
 px = re.findall(r'(?:border-radius|font-size|font):[^;}]*\b(?:[1-9]\d*)px', css); px = [x for x in px if '999px' not in x]; gate('no fixed radius or font sizes in the new styles', not px, px[:4])
 
+# colours of the hub (src/palette.css): text on its grounds, figures on status chips, marks on cards, in both themes
+pal = re.sub(r'/\*.*?\*/', '', (SRC / 'palette.css').read_text(encoding='utf-8'), flags=re.S)
+
+
+def lum(h):
+    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]; c = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c]; return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+
+
+con = lambda x, y: (max(lum(x), lum(y)) + .05) / (min(lum(x), lum(y)) + .05)
+for th in ('light', 'dark'):
+    T = dict(re.findall(r'(--[\w-]+):\s*(#[0-9A-Fa-f]{6})\b', re.search(r'\.%s\{(.*?)\}' % th, pal, re.S).group(1)))
+    duo = [(f, g, 4.5) for f in ('text', 'text-2') for g in ('bg', 'surface', 'surface-2', 'surface-3')] + [('text', s + '-soft', 4.5) for s in ('ok', 'warn', 'crit', 'accent')] + [(s, 'surface', 4.5) for s in ('ok', 'warn', 'crit', 'accent-ink')] + [('on-primary', 'primary', 4.5), ('side-text', 'side-bg', 4.5), ('side-text-2', 'side-bg', 4.5), ('side-text', 'side-2', 4.5), ('chart-actual', 'surface', 3), ('chart-eac', 'surface', 3)]
+    duo = [(f, g, m, con(T['--' + f], T['--' + g])) for f, g, m in duo if '--' + f in T and '--' + g in T]; low = ['%s on %s %.1f' % (f, g, c) for f, g, m, c in duo if c < m]; gate('contrast of the %s theme' % th, len(duo) > 18 and not low, ', '.join(low) or '%d pairs, lowest %.1f' % (len(duo), min(c for *_, c in duo)))
+left = [l.split(' ⇒ ')[0] for l in (SRC / 'words.txt').read_text(encoding='utf-8').splitlines() if ' ⇒ ' in l]; left = [w for w in left if w in b]; gate('headings in plain words, no table names or rule numbers', not left, left[:3] or 'words.txt')
+
 # 3. wording: string literals of the new source, comments removed
 files = sorted(SRC.rglob('*.js')); src = ''.join(p.read_text(encoding='utf-8') for p in files)
 plain = re.sub(r'(?m)(^|[\s;{}(,])//[^\n]*', r'\1', re.sub(r'/\*.*?\*/', ' ', src, flags=re.S))

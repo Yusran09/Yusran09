@@ -1,9 +1,9 @@
 /* Everything around the vessel: mooring, risers, subsea field, wells, export pipeline, onshore facility and LNG train.
    Depth and distances are compressed so that the whole project fits into one scene. */
-import { mix } from './math.js';
+import { mix, clamp } from './math.js';
 import { DIM } from './fpso.js';
 
-export const BED = -150, SHORE = [-250, 430];
+export const BED = -150, SHORE = [-250, 430], BLOCK = [-430, 560, -440, 606];
 const { TX, KZ } = DIM, RAD = Math.PI / 180;
 const at = (az, r, z) => [TX + r * Math.cos(az * RAD), r * Math.sin(az * RAD), z == null ? BED : z];
 /** smooth curve through the points */
@@ -20,10 +20,16 @@ const cut = (P, a, b) => P.slice(Math.round(a * (P.length - 1)), Math.round(b * 
 export function field(V, f) {
   const { M, ob, E, S, U, m, plate } = V, q = V.sp.q == null ? 1 : V.sp.q, tag = (L, i) => (L && L[i]) || {};
 
-  /* seabed */
-  ob('', 'bed', 'Seabed', {}); M.edge = false; { const n = q ? 46 : 28, W = 620, h = (x, y) => BED - 0.6 - 2.2 * (Math.sin(x * 0.013 + 1) * Math.cos(y * 0.011) + 0.6 * Math.sin(x * 0.031 + y * 0.027)) - 1.5, I = []; M.mat(m.soil, 255, 10);
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = 40 + ((i / n) * 2 - 1) * W, y = ((j / n) * 2 - 1) * W, e = 3, a = h(x + e, y) - h(x - e, y), b = h(x, y + e) - h(x, y - e), l = Math.hypot(a, b, 2 * e); I.push(M.v([x, y, h(x, y)], [-a / l, -b / l, (2 * e) / l])); }
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; M.tri(I[a], I[a + 1], I[a + n + 2]); M.tri(I[a], I[a + n + 2], I[a + n + 1]); } }
+  /* ground: one block cut out of the field, from the seabed up the slope to the coast, and the water above it as thin edges */
+  const [x0, x1, y0, y1] = BLOCK, foot = BED - 24, ground = (x, y) => { const c = 392 + 7 * Math.sin(x * 0.017) + 4 * Math.sin(x * 0.041 + 1), t = clamp((y - c + 64) / 64, 0, 1), s = t * t * (3 - 2 * t), b = BED - 2 - 2 * (Math.sin(x * 0.013 + 1) * Math.cos(y * 0.011) + 0.6 * Math.sin(x * 0.031 + y * 0.027)); return b + (1.9 - b) * s; };
+  ob('', 'bed', 'Seabed', {}); M.edge = false; {
+    const nx = q ? 34 : 20, k = q ? 1 : 0.6, I = [], ys = []; for (const [a, b, n] of [[y0, 322, 24 * k], [322, 404, 14 * k], [404, y1, 4]]) for (let i = 0; i < Math.round(n); i++) ys.push(mix(a, b, i / Math.round(n))); ys.push(y1);
+    for (const y of ys) for (let i = 0; i <= nx; i++) { const x = mix(x0, x1, i / nx), z = ground(x, y), a = ground(x + 3, y) - ground(x - 3, y), b = ground(x, y + 3) - ground(x, y - 3), l = Math.hypot(a, b, 6); M.mat(z > -2 ? m.land : m.soil, 255, 10); I.push(M.v([x, y, z], [-a / l, -b / l, 6 / l])); }
+    for (let j = 0; j + 1 < ys.length; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; M.tri(I[a], I[a + 1], I[a + nx + 2]); M.tri(I[a], I[a + nx + 2], I[a + nx + 1]); }
+    M.mat(m.cut, 255, 10); const wall = (P) => { for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]]; M.quad([a[0], a[1], foot], [b[0], b[1], foot], [b[0], b[1], ground(...b)], [a[0], a[1], ground(...a)]); } }, xs = Array.from({ length: nx + 1 }, (_, i) => mix(x0, x1, i / nx)), back = (L) => L.slice().reverse();
+    wall(xs.map((x) => [x, y0])); wall(ys.map((y) => [x1, y])); wall(back(xs).map((x) => [x, y1])); wall(back(ys).map((y) => [x0, y]));
+    const sea = (x) => ys.reduce((p, y) => (ground(x, y) < 0 ? y : p), y0) + 4; M.poly([[x0, sea(x0), 0], [x0, y0, 0], [x1, y0, 0], [x1, sea(x1), 0]], 0, 200); for (const x of [x0, x1]) M.line([x, y0, ground(x, y0)], [x, y0, 0], 200);
+  }
 
   /* mooring legs: suction pile, ground chain, polyester, top chain; build order from the pile to the turret */
   const nl = f.legs || 12, cl = nl % 4 === 0 && nl < 12 ? 4 : 3, per = Math.ceil(nl / cl), mu = U('moor', U('trt'));
@@ -61,12 +67,11 @@ export function field(V, f) {
 
   /* export pipeline: end termination, route to the coast */
   const pu = U('pipe'), [sx, sy] = SHORE; ob(pu, 'pipe', 'Pipeline end termination', { d: 'SUB' }); M.ord(0.5); M.edge = true; M.mat(m.dark, 245).cube(EX[0], EX[1], BED, 17, 11, 1.4); M.edge = false; M.mat(m.sub, 255, 80); for (const x of [-7, 7]) for (const y of [-4, 4]) M.beam([EX[0] + x, EX[1] + y, BED + 1.4], [EX[0] + x * 0.5, EX[1] + y * 0.5, BED + 7], 0.7, 0.7); M.cyl([EX[0] - 6, EX[1], BED + 3.6], [EX[0] + 6, EX[1], BED + 3.6], 1.2, 1.2, S(12), 3);
-  const R = curve([[EX[0] - 6, EX[1] + 1, BED + 2], [-70, 262, BED + 1.4], [-140, 322, BED + 1.4], [-176, 352, BED + 4], [-196, 374, BED + 56], [-210, 388, -52], [-220, 398, -4], [-226, 404, 3.4]], 6), kp = Math.max(1, Math.min(12, f.kp && f.kp.length ? f.kp.length : 4));
+  const R = curve([[EX[0] - 6, EX[1] + 1, 0], [-70, 262, 0], [-140, 314, 0], [-176, 342, 0], [-196, 362, 0], [-210, 378, 0], [-220, 390, 0], [-226, 404, 0]], 6).map((p, i) => [p[0], p[1], i ? ground(p[0], p[1]) + 1.5 : BED + 2]), kp = Math.max(1, Math.min(12, f.kp && f.kp.length ? f.kp.length : 4));
   for (let k = 0; k < kp; k++) { const t = tag(f.kp, k); ob(t.u || pu, 'pipe', t.n || 'Pipeline section ' + (k + 1), { d: 'SUB', tag: t.id, kp: k }); M.ord((p) => (p[0] - TX) / -350); M.mat(k % 2 ? m.yel : m.gas, 255, 80).pipe(cut(R, k / kp, (k + 1) / kp), 1.2, 8, 0); }
 
   /* coast block with the receiving facility and the LNG train */
-  M.edge = true; const top = [[-86, -62], [120, -62], [150, -10], [150, 128], [-128, 128], [-128, 0]], X = (p, k, z) => [sx + p[0] * k + (k - 1) * 12, sy + 60 + (p[1] - 33) * k, z];
-  ob('', 'land', 'Coast', {}); M.ord(0); M.mat(m.land, 255, 10); const n = top.length, A = top.map((p) => X(p, 1, 2)), B = top.map((p) => X(p, 1.34, BED - 4)); for (let i = 0; i < n; i++) { const j = (i + 1) % n; M.mat(m.soil, 235, 10).quad(B[i], B[j], A[j], A[i]); } M.mat(m.land, 255, 10); for (let i = 1; i + 1 < n; i++) { const a = M.v(A[0], [0, 0, 1]), b = M.v(A[i], [0, 0, 1]), c = M.v(A[i + 1], [0, 0, 1]); M.tri(a, b, c); }
+  M.edge = true;
   const G = (x, y) => [sx + x, sy + 60 + y - 33, 2], pad = (u, x, y, l, w, nme) => { ob(u, 'civ', nme, { d: 'CIV' }); M.ord(0.2); M.mat(m.conc, 255, 20); const p = G(x, y); plate(p[0], p[1], p[0] + l, p[1] + w, 2.5, 0.6, 9); };
   const part = (u, k, nme, d, x, y, fn, cl) => { ob(u, k, nme, { d, cl }); M.ord((p) => (p[2] - 2) / 34); M.frame([sx + x, sy + 27 + y, 2.5]); V.resetN(); fn(); M.frame(null); };
   const orf = U('orf'), lng = U('lng'), pipes = (u, nme, L) => part(u, 'pip', nme, 'PIP', 0, 0, () => { for (const [p, r, c] of L) M.mat(c, 255, 100).pipe(p, r, S(8)); });

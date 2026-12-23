@@ -33,7 +33,7 @@ export async function bind(scope) {
     });
     for (const m of [u, f, B.all]) { fold(m, s); fold(m.g[g], s); fold(m.ph[w.phase_code] || (m.ph[w.phase_code] = sum()), s); fold(m.dc[r.disc] || (m.dc[r.disc] = sum()), s); }
   });
-  B.k = (m) => (m && m.b ? { act: m.e / m.b, plan: m.p / m.b, spi: m.p ? m.e / m.p : null, vr: ((m.e - m.p) / m.b) * 100, delay: m.ff && m.bf ? m.ff - m.bf : null, tf: m.open ? m.tf : null, fc: m.ff ? iso(m.ff) : '', bl: m.bf ? iso(m.bf) : '', crit: m.crit, open: m.open } : null);
+  B.k = (m) => (m && m.b ? { act: m.e / m.b, plan: Math.min(1, m.p / m.b), spi: m.p ? m.e / m.p : null, vr: (m.e / m.b - Math.min(1, m.p / m.b)) * 100, delay: m.ff && m.bf ? m.ff - m.bf : null, tf: m.open ? m.tf : null, fc: m.ff ? iso(m.ff) : '', bl: m.bf ? iso(m.bf) : '', crit: m.crit, open: m.open } : null);
 
   /** progress of a list of activities on day T, from the baseline or from actuals and the current forecast */
   const pt = (o, T, plan) => {
@@ -46,6 +46,9 @@ export async function bind(scope) {
   B.built = (k, g, T, plan) => { const u = B.unit(k); if (!u) return null; const own = g != null && u.c && u.c[g] && u.c[g].length ? u.c[g] : null; return B.part(own || [].concat(...(u.c || [])), T, plan) ?? (u.a && u.a.length ? B.part(u.a, T, plan) : null); };
   const S = B.acts.reduce((m, o) => [Math.min(m[0], o.s0 || 1e9), Math.max(m[1], o.ef || 0, o.f0 || 0)], [1e9, 0]); B.span = S[1] ? S : [D0 - 700, D0 + 700];
   B.curve = PE.compute({ contract: scope === 'ALL' ? null : [scope] });
+
+  /** progress of the whole scope on day T */
+  B.at = (T, plan) => B.part(B.acts, T, plan);
 
   /* ---- which area is built where ---- */
   const of = (f) => areas.filter((a) => a.facility_code === f && !/-A00$/.test(a.area_code)), find = (L, re) => (L.find((a) => re.test(a.area_name || '')) || {}).area_code, blocks = (z) => { const L = (d.blkL || []).filter((b) => b.area_code === z).sort((a, b) => n(a.erection_seq) - n(b.erection_seq)); return L.length ? L.map((b) => ({ id: b.block_no, n: b.block_type })) : null; };

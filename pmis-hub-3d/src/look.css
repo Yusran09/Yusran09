@@ -1,0 +1,70 @@
+/* Look of the hub: a drawing sheet instead of soft cards. Small corners, hairlines, sentence case, solid surfaces; yellow means "you are here" or "selected" and nothing else. */
+.ui-sidebar{--bg:var(--side-bg);--surface:var(--side-bg);--surface-2:var(--side-2);--text:var(--side-text);--text-2:var(--side-text-2);--border:var(--side-line);--hairline:var(--side-line);--primary:var(--side-text);--accent-ink:var(--accent);background:var(--side-bg);color:var(--side-text);border-right-color:transparent}
+.ui-nav__hd{padding-bottom:4px;font-size:var(--fs-12);font-weight:500;letter-spacing:0;text-transform:none}
+.ui-nav__a,.v2-navind{border-radius:var(--r-ctl);box-shadow:none}
+.ui-nav__a:not([aria-current]){color:var(--side-text);opacity:.86}
+.ui-nav__a[aria-current=page]{box-shadow:none}
+.v2-navind:before,.ui-nav__a[aria-current=page]:before{left:-12px;top:0;bottom:0;width:4px;border-radius:0}
+@media (hover:hover){.ui-nav__a:not([aria-current]):hover{opacity:1}}
+.ui-topbar{-webkit-backdrop-filter:none;backdrop-filter:none}
+.ui-topbar__tools{gap:4px}
+.ui-topbar__tools>.ui-iconbtn,.ui-dd>.ui-iconbtn{background:transparent;border-color:transparent;box-shadow:none}
+.ui-topbar .hub-age{border-color:transparent;background:transparent;box-shadow:none}
+.ui-avatar{border-radius:var(--r-ctl);background:var(--primary);color:var(--on-primary)}
+.hub-loadbar span{background:var(--accent)}
+.ui-btn,.ui-btn--primary{box-shadow:none}
+.ui-btn,.ui-iconbtn,.ui-input,.ui-select select,.ui-textarea,select.ui-select,.x-grid td select.ui-select,.ui-seg,.hub-msg,.hub-menu a,.hub-menu button,.v2-sbtoggle,.ui-tip,.ui-skel,.v2-tabbar a,.v2-tabbar button,.v2-strip{border-radius:var(--r-ctl)}
+.ui-input,.ui-select select,.ui-textarea,select.ui-select{background-color:var(--surface)}
+.ui-seg{background:var(--surface-2)}
+.ui-seg button{border-radius:var(--r-pill)}
+.ui-seg button[aria-pressed=true]{box-shadow:0 0 0 1px var(--border)}
+.x-form>.ui-field{max-width:280px}
+.ui-seg button:has(>svg){display:inline-flex;align-items:center;gap:6px}
+.k-c1{--k:var(--cat-1)}.k-c2{--k:var(--cat-2)}.k-c3{--k:var(--cat-3)}.k-c4{--k:var(--cat-4)}.k-c5{--k:var(--cat-5)}.k-c6{--k:var(--cat-6)}.k-c7{--k:var(--cat-7)}.k-c8{--k:var(--cat-8)}
+.ui-pop,.ui-toast,.v2-glass,.ui-state__ico,.hub-att li,.v2-land .hub-login__card{border-radius:var(--r-card)}
+.v2-glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+.v2-hero__stage{border-radius:var(--r-ctl)}
+.ui-kpi:before,.v2-vm__ro-b:before{content:none}
+.v2-eyebrow,.v2-dg__hd,.ui-kpi__lbl,.v2-hero__stats dt,.v2-vm__ro-t,.v2-track__plan i,.ui-tip .v2-tip-sec,.p7-fstep h4{font-size:var(--fs-12);letter-spacing:0;text-transform:none}
+/* login page: a flat ground, the headline in one colour, nothing between the form and the state of the server */
+.hub-login.v2-land{background:var(--land-2)}
+.v2-land__title em{color:inherit}
+.v2-land__facts{display:none}
+/* indicator tiles: label, figure, status, remark; the figures of a row stand on one line */
+.ui-kpi__lbl{color:var(--text)}
+#main .ui-kpi__top{display:contents}
+#main .ui-kpi>*{order:4}
+#main .ui-kpi__lbl{order:0;min-height:var(--sx-l,0)}
+#main .ui-kpi__val{order:1}
+#main .ui-kpi .ui-rag{order:2;align-self:flex-start}
+#main .ui-kpi__ft{order:3}
+#main .ui-kpi__ft:not(:has(>:not(:empty))){display:none}
+#main .ui-kpi>.ui-delta:last-child{padding-top:0;border:0}
+#main .ui-kpi:not(:has(.v2-mc)){flex-flow:row wrap;align-content:flex-start;align-items:center;gap:4px 10px}
+#main .ui-kpi:not(:has(.v2-mc))>:is(.ui-kpi__val,.ui-kpi__ft,.ui-delta){flex:1 1 100%;margin:0}
+#main .ui-kpi:not(:has(.v2-mc)) .ui-kpi__lbl{flex:1 1 0}
+#main .ui-kpi .p7-asof{margin:0;padding:0;background:none;font-family:var(--font-ui)}
+@media screen and (min-width:901px){#main[data-sx]>.ui-kpis:is([data-sx-n="2"],[data-sx-n="3"],[data-sx-n="4"],[data-sx-n="8"])>.ui-kpi{padding:12px 16px}
+#main[data-sx]>.ui-kpis:is([data-sx-n="2"],[data-sx-n="3"],[data-sx-n="4"],[data-sx-n="8"])>.ui-kpi>.ui-delta{flex:1 1 auto}
+#main[data-sx]>.ui-kpis:is([data-sx-n="2"],[data-sx-n="3"],[data-sx-n="4"],[data-sx-n="8"])>.ui-kpi .ui-kpi__val{font-size:var(--fs-32)}}
+.p7-prov{display:inline-block;line-height:18px;text-transform:lowercase}
+.p7-prov::first-letter{text-transform:uppercase}
+.ui-tab[aria-selected=true],.p7-tabs button[aria-selected=true]{border-bottom-color:var(--accent)}
+.ui-table tbody tr[aria-selected=true] td{background:var(--accent-soft)}
+@media screen and (min-width:901px) and (max-height:800px){#main[data-sx] .ui-kpi:not(:has(.v2-mc)){padding:9px 12px;row-gap:1px}
+#main[data-sx] .ui-kpi:not(:has(.v2-mc)) .ui-kpi__val{font-size:var(--fs-24)!important}
+#main[data-sx]>.ui-kpis:is([data-sx-n="2"],[data-sx-n="3"],[data-sx-n="4"],[data-sx-n="8"])>.ui-kpi>.ui-delta{display:block;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* figures in the typeface of the page; the typewriter face is left to codes */
+:is(.p7-mini dd,.p7-fstep .v,.p7-mscard .slip,.p7-mscard dd,.p7-var__m b,.p7-smc h5 span,.p7-kv dd,.p7-rkpi b,.p7-mx b,.p7-mx small,.ch .t-val,.ch .t-chip){font-family:var(--font-ui);font-variant-numeric:tabular-nums}
+/* scale of one colour: deep green, so that it is not read as a status */
+.x-blk[data-s],.p7-mx,.ch [class*=f-seq],[class*=k-seq]{--primary:var(--secondary)}
+/* section buttons: a line of text tabs under the title */
+.sx-bar{--p:clamp(16px,1.8vw,28px);top:var(--topbar-h);margin-inline:calc(-1*var(--p));padding-inline:var(--p);background:var(--bg);box-shadow:inset 0 -1px 0 var(--border)}
+.sx-tabs{gap:24px;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.sx-tab{min-height:44px;padding:0;border-radius:0}
+.sx-tab[aria-selected=true]{background:none;color:var(--text);box-shadow:inset 0 -3px 0 var(--accent)}
+.sx-3d{border-radius:var(--r-ctl)}
+@media (max-width:900px){.sx-bar{top:0;gap:0}.sx-tabs{gap:20px}.sx-3d,.sx-flt{width:44px;height:44px;min-height:44px;border-color:transparent;border-radius:var(--r-ctl);background:transparent;box-shadow:none}}
+@media (hover:hover){.sx-tab:not([aria-selected=true]):hover{background:none;color:var(--text)}}
+/* title and tools stand above the edges of the content */
+@media screen and (min-width:901px){.ui-topbar{padding-inline:max(clamp(16px,1.8vw,28px),calc((100% - var(--content-max))/2 + clamp(16px,1.8vw,28px)))}}

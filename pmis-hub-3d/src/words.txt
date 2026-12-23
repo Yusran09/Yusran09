@@ -1,0 +1,62 @@
+# Words on the pages: "text in the hub ⇒ text shown". Every line must be found exactly once. Table names and rule numbers stay in the explanations of the figures (tooltips), not in headings and buttons.
+Forecast vs Time for Completion (K-SCH-10) · delay-damages exposure (K-CTR-03) ⇒ Forecast against Time for Completion · delay-damages exposure
+<p>Rules R-SCH-04…17 · ' ⇒ <p>'
+doc_no → engineering activity → successor fabrication / construction activity · select a row to open the blocked activity ⇒ Late document → engineering activity → work it holds up · select a row to open that work
+Open steps with expediting remarks (fact_procurement.remarks) · largest slip first ⇒ Open steps with expediting remarks · largest slip first
+Baseline vs plan vs actual · R-REC-04 slip > 10 days ⇒ Baseline, plan and actual · a slip of more than 10 days is marked
+Installed = Σ step weight × latest qty_cum (fact_quantity) · BOQ = dim_activity.budget_qty · yard facilities ⇒ Installed = step weight × latest cumulative quantity, against the BOQ · yard facilities
+ · NTE and CoG envelope from dim_module ⇒  · NTE limit and CoG envelope per module
+R-WGT-01 NTE · R-WGT-02 CoG envelope · R-WGT-03 growth > 2 % ⇒ Above NTE · outside the CoG envelope · growth above 2 %
+offshore installation (fact_installation) and vessel day logs (fact_marine_ops) ⇒ offshore installation and vessel day logs
+Σ weather_h ÷ Σ total_h (all vessels in scope) vs allowance ⇒ Weather hours ÷ total hours of all vessels in scope, against the allowance
+Offshore calendar CAL-OFF workability (dim_calendar_day.weather_factor) ⇒ Workable share of each month in the offshore calendar
+ · K-MAR-01 / 02 / 04 per vessel ⇒  · downtime, utilisation and standby per vessel
+fact_marine_ops · enter new days in Weekly input → Marine day log ⇒ Enter new days in Weekly input → Marine day log
+26 weeks · Σ exposure_usd of the interfaces in scope ⇒ 26 weeks · total exposure of the interfaces in scope
+rag:s.overdue?"crit":"ok",ragLabel:"R-IFC-02" ⇒ rag:s.overdue?"crit":"ok",ragLabel:s.overdue?"Past need date":"None"
+rag:s.risk?"warn":"ok",ragLabel:"R-IFC-01" ⇒ rag:s.risk?"warn":"ok",ragLabel:s.risk?"Forecast late":"None"
+rag:y?"crit":"ok",ragLabel:"R-REC-04" ⇒ rag:y?"crit":"ok",ragLabel:y?"Slip > 10 d":"On plan"
+rag: M.detected.length ? 'crit' : 'ok', ragLabel: 'R-REC-03' ⇒ rag: M.detected.length ? 'crit' : 'ok', ragLabel: M.detected.length ? 'Act now' : 'None'
+ key milestones > 14 d (R-REC-02)' ⇒  key milestones > 14 d'
+Company norms replace the indicative ones in dim_norm. ⇒ Company norms replace the indicative ones.
+ · headcount from fact_manpower, man-hours from fact_manhour ⇒  · headcount and man-hours
+ · trade groups from dim_trade ⇒  · by trade group
+Latest daily log per vessel · R-MPW-02 ⇒ Latest daily log per vessel · marked when above capacity
+R-MPW-01 below plan 2 weeks · R-MPW-02 POB above capacity · R-MPW-03 direct / indirect < 1.8 · (R-MPW-04 needs headcount per area – not in the dataset) ⇒ Below plan for 2 weeks · POB above capacity · direct / indirect below 1.8
+columns actual by location (fact_manpower.location_code), stepped ⇒ columns actual by location, stepped
+Σ POB across vessels per day, weekly maximum (fact_marine_ops) · separate chart ⇒ POB of all vessels per day, weekly maximum
+ · PI = earned MH ÷ actual direct MH (fact_progress_weekly ÷ fact_manhour) ⇒  · PI = earned MH ÷ actual direct MH
+"PI by contract","K-PRD-02 at " ⇒ "PI by contract","Status at "
+"K-MAR-02 = operating h ÷ (total − maintenance h) per vessel-week · last 12 weeks" ⇒ "Operating hours ÷ (total − maintenance hours) per vessel-week · last 12 weeks"
+÷ remaining earned MH (K-PRD-04 / 05)","s-12" ⇒ ÷ remaining earned MH","s-12"
+Active WPs this week · R-REC-03 when 4 consecutive weeks · select a row to drill down ⇒ Active WPs this week · critical after 4 weeks in a row · select a row to drill down
+{key:"streak",label:"R-REC-03" ⇒ {key:"streak",label:"4 weeks"
+if a compensable claim is agreed (K-PRD-07). ⇒ if a compensable claim is agreed.
+EAC of record (fact_eac_monthly) against AFE and base budget · USD M ⇒ EAC of record against AFE and base budget · USD M
+(stacked) and cumulative · fact_cashflow FORECAST' ⇒ (stacked) and cumulative · forecast'
+fact_recovery_action · Company-borne only ⇒ Company-borne only
+Swing_i = [Σ EMV − EMV_i + p_i·min_i, Σ EMV − EMV_i + p_i·max_i] over the Monte Carlo set · project level ⇒ Total exposure when one risk runs from its minimum to its maximum · project level
+Shutdown windows from dim_calendar_day.sdw_id (CAL-LNG); tie-ins ⇒ Shutdown windows of the LNG calendar; tie-ins
+Data not available – fact_ipc_payment / fact_cashflow. ⇒ Data not available.
+Data not available – fact_impact. ⇒ Data not available.
+Your role cannot read fact_evm_monthly / fact_eac_monthly (permission matrix), so cost KPIs are hidden. ⇒ Your role cannot read the cost data, so the cost figures are hidden.
+No fact_weight_report rows readable for this role. ⇒ No weight report is available for your role.
+(p.loc[e]||{}).location_name||e,h=o.page(l,{title:"Manpower" ⇒ (p.loc[e]||{}).location_name||e.charAt(0)+e.slice(1).toLowerCase().replace(/-/g," "),h=o.page(l,{title:"Manpower"
+# weekly input
+'+a(v.label)+" → "+a(v.table)+"</h2> ⇒ '+a(v.label)+"</h2>
+<span class="ui-field__lbl">'+e+'</span><input ⇒ <span class="ui-field__lbl">'+e.charAt(0).toUpperCase()+e.slice(1).replace(/_/g," ")+'</span><input
+v=(e,t)=>t.filter(t=>""===e[t]||null==e[t]).map(e=>({f:e,lvl:"err",msg:e+" is required"})) ⇒ NM=e=>(e=e.replace(/_id$/,"").replace(/_/g," "),"roc step"===e?"ROC step":"wp"===e?"WP":e.charAt(0).toUpperCase()+e.slice(1)),v=(e,t)=>t.filter(t=>""===e[t]||null==e[t]).map(e=>({f:e,lvl:"err",msg:NM(e)+" is required"}))
+msg:"week_ending must be a Friday ⇒ msg:"Week ending must be a Friday
+msg:"activity not in dim_activity" ⇒ msg:"Activity not in the activity list"
+msg:"WP not in dim_wp" ⇒ msg:"WP not in the WP list"
+msg:"system not in dim_system" ⇒ msg:"System not in the system list"
+Checked against BOQ (dim_activity.budget_qty) and the norm (dim_norm.unit_rate_mh_per_uom). ⇒ Checked against the BOQ and the norm.
+Dashboards re-read "+a(v.table)+" on the next visit. ⇒ Dashboards show them on the next visit.
+" row(s) written to "+v.table ⇒ " row(s) saved"
+# report library
+Headcount plan vs actual (K-MPW-01), direct / indirect (K-MPW-03), by location, trade and employer; PI by contract, discipline and subcon (K-PRD-02). ⇒ Headcount plan vs actual, direct / indirect, by location, trade and employer; PI by contract, discipline and subcon.
+per module vs NTE (K-WGT-01), growth (R-WGT-03), CoG envelope (R-WGT-02), report trend. ⇒ per module vs NTE, growth, CoG envelope, report trend.
+ITR-A / ITR-B vs plan (K-CMP-01 / 02), punch ⇒ ITR-A / ITR-B vs plan, punch
+Vessel KPIs (K-MAR-01 / 02 / 04), day log ⇒ Vessel KPIs, day log
++(g?" · virtual scroll":""),r( ⇒ ,r(
+v === 'EOT' ? 'EOT route' : v) ⇒ v === 'EOT' ? 'EOT route' : v === 'ASSESS' ? 'Assess cause' : v)

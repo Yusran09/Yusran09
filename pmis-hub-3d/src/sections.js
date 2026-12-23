@@ -12,34 +12,39 @@
      A piece may be listed in more than one section (context lines); "id/7" gives a card another width (columns of 12) in its section. */
   var MAP = {
     executive: 'Overview:hero,k1|Key indicators:k2|EPC progress:e-pc,e-pct|Milestones:e-ms|Traffic lights:e-fac,e-sec|Highlights:e-iss,e-dec',
-    progress: 'Overview:k|S-curve:pgS,pgW|Variance table:pgT',
-    schedule: 'Overview:k|DCMA & float:shD,shF|Critical path:shC|Milestones & interfaces:shM,shI',
+    progress: 'Overview:k,pgS,pgW|Variance table:pgT',
+    schedule: 'Overview:k,shF,shM|DCMA check:shD/12|Critical path:shC|Interfaces:shI/12',
     engineering: 'Overview:k,enS,enA|Disciplines:enD|Late IFC:enB|Vendor data & reviews:enV,enR|Document register:enM',
     procurement: 'Overview:k,pcP,pcC|Long-lead tracker:pcL|Material gating:pcG|Expediting:pcE',
     yard: 'Hull blocks:k,ydZ|Block tracker:ydB|Modules:ydM|Lift-in:ydL|Quantities:ydQ|Look-ahead:ydW',
     weight: 'Overview:k,wgT,wgG|Modules:wgM|NTE & CoG:wgN,wgC|Maturity:wgK|Alerts:wgA',
-    marine: 'Overview:k,mrS|Vessels:mrG,mrV|Weather:mrW,mrA|Installation tags:mrT|Day log:mrL',
+    marine: 'Overview:k,mrS,mrG|Weather:mrW,mrA|Installation tags:mrT|Vessels & day log:mrV,mrL',
     onshore: 'Overview:k,onA|Work orders:onD,onW|Shutdown & tie-ins:onS,onT',
     completion: 'Overview:k,cpB,cpC|Systems:cpS|Punch items:cpP',
     interface: 'Overview:k,ifT,ifM|Register:ifR',
-    manpower: 'Overview:k,mpA|Histogram:mpH|Location & trade:mpL,mpT|Contractors:mpE,mpR|Offshore & mobilisation:mpP,mpM|52-week history:p7mH/7,p7mP/5',
+    manpower: 'Overview:k,mpH|Location & trade:mpL,mpT|Contractors:mpE,mpR|Offshore & mobilisation:mpP,mpM|52-week history:p7mH/7,p7mP/5|Alerts:mpA',
     productivity: 'Overview:k,prL,prK|Disciplines & subcons:prG,prS,prV|Unit rates & alerts:prU,prA|Measured mile:prM|Lost productivity:p7pM,p7pB|Earned manhours:p7pC',
-    recovery: 'Overview:k|Delayed fronts:p8F|Gap analysis:p8case,p8G,p8N|Simulation:p8case,p8S|Plan:p8case,p8P,p8M|Curves:p8case,p8C1,p8C2|Weekly targets:p8case,p8C3|Options:p8O,p8CO|Tracking:p8T',
-    cost: 'Overview:k|By contract:p7cT|Waterfall:p7cW/12|Contingency:p7cC/12|EAC trend:p7cE,p7cS|After cut-off:p7cA,p7cB',
-    evm: 'Overview:k|Three lenses:lens|USD S-curve:p7eU,p7eI|Manhour S-curve:p7eM|Control accounts:p7eT|Variance reports:p7eV',
+    recovery: 'Overview:k,p8F|Gap analysis:p8case,p8G,p8N|Simulation:p8case,p8S|Plan:p8case,p8P,p8M|Curves:p8case,p8C1,p8C2|Weekly targets:p8case,p8C3|Options:p8O,p8CO|Tracking:p8T',
+    cost: 'Overview:k,p7cW/12|By contract:p7cT|Contingency:p7cC/12|EAC trend:p7cE,p7cS|After cut-off:p7cA,p7cB',
+    evm: 'Overview:k,p7eU,p7eI|Three lenses:lens|Manhour S-curve:p7eM|Control accounts:p7eT|Variance reports:p7eV',
     ca: 'Overview:k,p7aH,p7aS|EAC & earned schedule:p7aD,p7aE|Variance report:p7aV|Baseline & related items:p7aB,p7aR|Monthly table:p7aM',
-    cashflow: 'Overview:k|Payments:p7fS,p7fT|Forecast:p7fF|Cost S-curve:p7fC|IPC register:p7fI',
-    change: 'Overview:k,p7gF|Aging & claims:p7gA,p7gC|VO log:p7gV|Trends:p7gT',
-    impact: 'Overview:k,p7iS|Key milestones:p7iM|Trends:p7iC,p7iN|Impact register:p7iT|Delay damages:p7iL,p7iB|Bridge:p7iD|Recovery:p7iR',
-    risk: 'Overview:k|Tornado & Monte Carlo:p7rT,p7rM|Trend & matrix:p7rE,p7rX|Register:p7rR'
+    cashflow: 'Overview:k,p7fS,p7fT|Forecast:p7fF|Cost S-curve:p7fC|IPC register:p7fI',
+    change: 'Overview:k,p7gF,p7gA,p7gC|VO log:p7gV|Trends:p7gT',
+    impact: 'Overview:k,p7iS,p7iC,p7iN|Milestones & bridge:p7iM,p7iD|Impact register:p7iT|Delay damages & recovery:p7iL,p7iB,p7iR',
+    risk: 'Overview:k,p7rT,p7rM|Trend & matrix:p7rE,p7rX|Register:p7rR'
   };
   var PHONE = { executive: 'Overview:hero|Progress & cost:k1|Schedule & site:k2|EPC progress:e-pc,e-pct|Milestones:e-ms|Traffic lights:e-fac,e-sec|Highlights:e-iss,e-dec' };
   /* low windows (laptops): a page that needs more buttons there */
-  var LOW = { productivity: MAP.productivity.replace('Disciplines & subcons:prG,prS,prV', 'Disciplines:prG|Subcons & vessels:prS,prV') };
+  var LOW = {
+    productivity: MAP.productivity.replace('Disciplines & subcons:prG,prS,prV', 'Disciplines:prG|Subcons & vessels:prS,prV'),
+    cashflow: MAP.cashflow.replace('p7fS,p7fT', 'p7fS/12').replace('|IPC', '|Payment terms:p7fT/12|IPC'),
+    impact: MAP.impact.replace(',p7iC,p7iN', '|Trends:p7iC,p7iN'),
+    risk: MAP.risk.replace('p7rT,p7rM|Trend & matrix:p7rE,p7rX', 'p7rM,p7rE|Tornado & matrix:p7rT,p7rX')
+  };
   function low() { return !small.matches && window.innerHeight < 800; }
   /* short names of cards with a long title, used on phones */
   var SHORT = { 'e-pc': 'Physical progress', 'e-pct': 'Variance trend', 'e-fac': 'Facilities', 'e-sec': 'Contract Sections', 'e-iss': 'Top issues', 'e-dec': 'Decisions', shD: 'DCMA check', shM: 'Milestones', shI: 'Interfaces', mpE: 'Contractors', mpM: 'Mob & demob', p7mH: '52 weeks', p7mP: 'POB peak', p7cA: 'After cut-off', p7cB: 'EAC bridge',
-    p8P: 'Levers', p8M: 'Milestones', p8C1: 'Required rate', p8CO: 'Carry-over', ydZ: 'Block map', ydB: 'Block tracker', wgT: 'Weight trend', wgG: 'Growth', wgN: 'NTE by module', wgC: 'CoG', enA: 'Document aging', enV: 'Vendor data', enR: 'Review aging', mrS: 'Installation', mrG: 'Vessel schedule', mrW: 'Weather downtime', mrA: 'Weather window', onA: 'Areas', onD: 'Work orders', onW: 'Work order list', p7eU: 'USD S-curve', p7rM: 'Monte Carlo', p7iC: 'Impact by source', p7iN: 'Net slip', p7gA: 'VO aging', p7gC: 'Claims & EOT', p7iL: 'Delay damages', p7iB: 'Standby' };
+    p8P: 'Levers', p8M: 'Milestones', p8C1: 'Required rate', p8CO: 'Carry-over', ydZ: 'Block map', ydB: 'Block tracker', wgT: 'Weight trend', wgG: 'Growth', wgN: 'NTE by module', wgC: 'CoG', enA: 'Document aging', enV: 'Vendor data', enR: 'Review aging', mrS: 'Installation', mrG: 'Vessel schedule', mrW: 'Weather downtime', mrA: 'Weather window', onA: 'Areas', onD: 'Work orders', onW: 'Work order list', p7eU: 'USD S-curve', p7gF: 'Change funnel', p7iD: 'Bridge', p7rM: 'Monte Carlo', p7iC: 'Impact by source', p7iN: 'Net slip', p7gA: 'VO aging', p7gC: 'Claims & EOT', p7iL: 'Delay damages', p7iB: 'Standby' };
   /* page → view of the 3D model that belongs to it */
   var D3 = { executive: '', progress: 'mode=prog', schedule: 'mode=delay', yard: 'mode=built', weight: 'mode=weight', marine: 'view=field', onshore: 'view=shore', recovery: 'mode=delay', completion: 'mode=prog' };
   /* always on the page: header, filters, cut-off chips, contract tabs */
@@ -125,7 +130,7 @@
   function charts(el) { return all('.ch', el).filter(function (c) { return c.__sx && c.offsetParent !== null; }); }
   function plotH(c) { var s = one('.ch-plot svg', c); return s ? +s.getAttribute('height') || s.clientHeight : 0; }
   function setH(c, h) {
-    var x = c.__sx; if (isS(c)) { A.scH = h ? Math.max(200, h - x.off) : 0; x.r.redraw(); return; }
+    var x = c.__sx; if (isS(c)) { A.scH = h ? Math.max(180, h - x.off) : 0; x.r.redraw(); return; }
     if (!x.o) return; if (h) x.o.height = h - (x.off || 0); else if (x.h) x.o.height = x.h; else delete x.o.height;
     x.r.redraw();
   }
@@ -138,14 +143,29 @@
   function topOf(el) { var y = 0, e = el; while (e && e !== main && main.contains(e)) { y += e.offsetTop; e = e.offsetParent; } return e === main ? y : y - main.offsetTop; }
 
   /* ---------- fit the open section to the window: tables and charts give or take height ---------- */
+  /** labels of the tiles that stand side by side take the same height, so that their figures stand on one line */
+  function level() {
+    all('.ui-kpis', main).forEach(function (k) {
+      var L = all('.ui-kpi__lbl', k), rows = {}; L.forEach(function (e) { e.style.removeProperty('--sx-l'); });
+      L.forEach(function (e) { var y = Math.round((e.closest('.ui-kpi') || e).getBoundingClientRect().top); if (e.offsetHeight) (rows[y] = rows[y] || []).push([e, e.offsetHeight]); });
+      Object.keys(rows).forEach(function (y) {
+        var h = rows[y].map(function (x) { return x[1]; }), a = Math.max.apply(null, h);
+        if (a > Math.min.apply(null, h)) rows[y].forEach(function (x) { x[0].style.setProperty('--sx-l', a + 'px'); });
+      });
+    });
+    all('.ui-card__hd p,.ui-kpis .ui-delta', main).forEach(function (p) { if (!p.title && p.scrollWidth > p.clientWidth + 1) p.title = p.textContent.trim(); });          /* cut texts can be read in full */
+  }
   function fit() {
-    if (!cur() || S.print) return;
-    main.classList.add('v2-bal'); main.removeAttribute('data-sx-tight');            /* v2-bal = design layer class: no transitions while sizes are read */
+    if (S.print) return; if (!cur()) { level(); return; }
+    var de = D.documentElement, bar0 = de.style.overflowY; if (!small.matches) de.style.overflowY = 'hidden';            /* sizes are read without the scroll bar of the page, or it would stay although the section fits */
+    level(); main.classList.add('v2-bal'); main.removeAttribute('data-sx-tight'); main.style.paddingBottom = '';            /* v2-bal = design layer class: no transitions while sizes are read */
     try {
       measure(cur());
       if (!small.matches && D.scrollingElement.scrollHeight > window.innerHeight + 1) { main.setAttribute('data-sx-tight', ''); measure(cur()); }        /* still too tall: less air */
+      var over = D.scrollingElement.scrollHeight - window.innerHeight;             /* the last pixels come out of the bottom margin: no scroll bar for a rounding difference */
+      if (!small.matches && over > 0 && over < 7) main.style.paddingBottom = Math.max(0, parseFloat(getComputedStyle(main).paddingBottom) - over - 1) + 'px';
     } catch (e) { if (H.errors) H.errors.push(e); }
-    void main.offsetHeight; main.classList.remove('v2-bal');
+    de.style.overflowY = bar0; void main.offsetHeight; main.classList.remove('v2-bal');
   }
   function measure(sec) {
     var vis = sec.it.filter(function (p) { return p.el.offsetParent !== null; }); if (!vis.length) return;
@@ -172,9 +192,9 @@
       if (!e.classList.contains('p7-lenswrap')) {
         all('.ui-tbl__wrap', e).forEach(function (t) {
           if (t.closest('.ch-table') || t.offsetParent === null) return;
-          var full = t.scrollHeight + 2, now = t.offsetHeight; card.f.push({ t: t, now: now, min: Math.min(now, ph ? 280 : lo ? 150 : 200), max: Math.max(now, full) });
+          var full = t.scrollHeight + 2, now = t.offsetHeight; card.f.push({ t: t, now: now, min: Math.min(now, ph ? 280 : lo ? 130 : 200), max: Math.max(now, full) });
         });
-        charts(e).forEach(function (c) { if (!canH(c)) return; var n = plotH(c); card.f.push({ c: c, now: n, min: ph ? Math.min(n, 200) : Math.min(n, isS(c) ? (lo ? 220 : 300) : lo ? 140 : 190), max: Math.max(n, Math.min(ph ? 380 : 560, Math.max(320, n * 1.7, c.clientWidth * 1.15))) }); });
+        charts(e).forEach(function (c) { if (!canH(c)) return; var n = plotH(c); card.f.push({ c: c, now: n, min: ph ? Math.min(n, 200) : Math.min(n, isS(c) ? (lo ? 195 : 300) : lo ? 140 : 190), max: Math.max(n, Math.min(ph ? 380 : 560, Math.max(320, n * 1.7, c.clientWidth * 1.15))) }); });
       }
       r.c.push(card); flex = flex.concat(card.f);
     });
@@ -209,7 +229,7 @@
   function cur() { return S.list.filter(function (s) { return s.key === S.key; })[0] || null; }
   function bar() {
     var b = one(':scope>.sx-bar', main);
-    if (S.list.length < 2) { if (b) b.remove(); main.removeAttribute('data-sx'); main.removeAttribute('data-sx-tight'); return; }
+    if (S.list.length < 2) { if (b) b.remove(); main.removeAttribute('data-sx'); main.removeAttribute('data-sx-tight'); main.style.paddingBottom = ''; return; }
     var sig = S.mod + '|' + S.list.map(function (s) { return s.key; }).join(',');
     if (!b) {
       b = D.createElement('div'); b.className = 'sx-bar no-print';
@@ -219,13 +239,13 @@
       b.setAttribute('data-sig', sig);
       b.innerHTML = '<div class="sx-tabs" role="tablist" aria-label="Sections of this page">' + S.list.map(function (s) { return '<button type="button" role="tab" class="sx-tab" data-sx-key="' + esc(s.key) + '">' + esc(s.label) + '</button>'; }).join('') + '</div>' +
         (D3[S.mod] != null && one('script[data-mod="model"]') ? '<a class="ui-btn sx-3d" href="#/model' + (D3[S.mod] ? '?' + D3[S.mod] : '') + '" aria-label="3D model">' + A.icon('quantity', { cls: 'sm' }) + '<span>3D model</span></a>' : '') +
-        (many() ? '<button type="button" class="ui-iconbtn sx-flt" aria-label="Filters" aria-expanded="false">' + A.icon('filter') + '</button>' : '');
+        (many() ? '<button type="button" class="ui-btn sx-flt" aria-label="Filters" aria-expanded="false">' + A.icon('filter', { cls: 'sm' }) + '<span>Filters</span></button>' : '');
       var fb = many(); if (fb) fb.classList.add('sx-many');
     }
     main.setAttribute('data-sx', S.mod); S.bar = b;
     all('.sx-tab', b).forEach(function (t) { var on = t.getAttribute('data-sx-key') === S.key; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on) reveal(t); });
   }
-  function many() { var f = one(':scope>.ui-filterbar', main); return f && f.children.length > 2 ? f : null; }     /* several filters: folded away on a phone */
+  function many() { var f = one(':scope>.ui-filterbar', main); return f && f.children.length > 2 ? f : null; }     /* several filters: folded away on phones and in low windows */
   function reveal(t) {
     var w = t.parentNode, l = t.offsetLeft - w.offsetLeft, r = l + t.offsetWidth;
     if (w.scrollWidth <= w.clientWidth + 1) return;
@@ -321,10 +341,21 @@
     return siv.apply(this, arguments);
   };
 
-  /* ---------- print: the whole page, charts at their own height ---------- */
+  /* ---------- print: the whole page at the width of the paper, charts at their own height, long lists cut with a note ---------- */
+  var ROWS = 60;
+  /* long tables draw the rows in sight on the next frame: do it now, the print does not wait */
+  function drawn(w) { var r = window.requestAnimationFrame; window.requestAnimationFrame = function (f) { f(); return 0; }; w.dispatchEvent(new Event('scroll')); window.requestAnimationFrame = r; }
   function open() {
-    if (S.print || !S.list.length) return; S.print = 1; main.classList.add('sx-all'); ['data-sx', 'data-sx-hd', 'data-sx-tight'].forEach(function (a) { main.removeAttribute(a); }); A.scH = 0;
-    all('.ui-tbl__wrap', main).forEach(function (t) { t.style.removeProperty('--sx-h'); });
+    if (S.print || !S.list.length) return; S.print = 1; var wr = all('.ui-tbl__wrap', main).filter(function (w) { var t = one('table', w); return t && t.tBodies[0] && !w.closest('details:not([open])'); }); wr.forEach(function (w) { w.__sy = w.scrollTop; });
+    main.classList.add('sx-all'); ['data-sx', 'data-sx-hd', 'data-sx-tight'].forEach(function (a) { main.removeAttribute(a); }); main.style.paddingBottom = ''; A.scH = 0;
+    all('.ui-kpis', main).forEach(function (k) { var n = all('.ui-kpi', k).length; k.style.setProperty('--sx-k', n > 8 ? Math.ceil(n / 2) : Math.max(n, 4)); }); level();
+    wr.forEach(function (w) {
+      var t = one('table', w), v = one('.spacer', t), c = w.closest('.ui-card'), n; w.style.removeProperty('--sx-h');
+      if (v) { w.style.height = '3000px'; drawn(w); w.style.height = ''; }
+      n = v ? t.getAttribute('aria-rowcount') - 1 : t.tBodies[0].rows.length; if (c && t.scrollWidth > w.clientWidth) c.classList.add('sx-full');
+      if (n > ROWS) { t.classList.add('sx-cut'); w.insertAdjacentHTML('afterend', '<p class="sx-more">First ' + ROWS + ' of ' + A.fmt.num(n, 0) + ' rows' + (one('.ui-tbl__bar .ui-btn', w.parentNode) ? '. The Excel export holds all of them.' : '.') + '</p>'); }
+    });
+    wr.forEach(function (w) { var t = one('table', w); if (t.scrollWidth > w.clientWidth) t.style.zoom = (0.95 * w.clientWidth / t.scrollWidth).toFixed(3); });
     all('.ch', main).forEach(function (c) { if (c.__sx && c.offsetParent !== null) { c.__sx.set = 0; setH(c, 0); if (!c.__sx.o) c.__sx.r.redraw(); } });
     /* charts of the design layer that were never drawn because their tile or card was closed */
     all('.v2-mc', main).forEach(function (m) {
@@ -333,7 +364,10 @@
     });
     all('.v2-vm', main).forEach(function (m) { if (m._v2draw) m._v2draw(false); });
   }
-  function close() { if (!S.print) return; S.print = 0; main.classList.remove('sx-all'); apply(); fit(); fitLater(260); }
+  function close() {
+    if (!S.print) return; S.print = 0; main.classList.remove('sx-all'); all('.sx-more', main).forEach(function (p) { p.remove(); }); all('.sx-full,.sx-cut', main).forEach(function (e) { e.classList.remove('sx-full', 'sx-cut'); }); all('.ui-tbl__wrap>table', main).forEach(function (t) { t.style.zoom = ''; });
+    apply(); fit(); fitLater(260); all('.ui-tbl__wrap', main).forEach(function (w) { if (w.__sy != null) { w.scrollTop = w.__sy; w.__sy = null; if (one('.spacer', w)) drawn(w); } });
+  }
   window.addEventListener('beforeprint', open); window.addEventListener('afterprint', close);
   var pr = window.print;
   window.print = function () { if (!S.list.length) return pr.call(window); open(); setTimeout(function () { pr.call(window); setTimeout(close, 400); }, 380); };

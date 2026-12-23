@@ -48,11 +48,14 @@
 #main[data-sx] [data-sx-w="12"] #p7cC{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:var(--sp-4) var(--sp-6);align-items:start}
 #main[data-sx] [data-sx-w="12"] #p7cC>#p7cD{grid-row:1/3}#main[data-sx] [data-sx-w="12"] #p7cC>.p7-mini{grid-template-columns:repeat(4,minmax(0,1fr))}#main[data-sx] [data-sx-w="12"] #p7cC>.p7-note{grid-column:1/-1;margin:0}
 }
-@media screen and (min-width:1340px){#main[data-sx]>.ui-kpis[data-sx-n="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media screen and (min-width:1340px){#main[data-sx]>.ui-kpis[data-sx-n="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}#main[data-sx]>.ui-kpis[data-sx-n="7"]{grid-template-columns:repeat(7,minmax(0,1fr))}}
 /* small multiples next to the trend: one per row, wide enough to read */
 @media screen and (min-width:901px) and (min-height:840px){#main[data-sx] #p7cS .p7-sm{grid-template-columns:minmax(0,1fr)}}
 /* the block map on its own screen: squares that are easy to hit */
 @media screen and (min-width:901px) and (min-height:840px){#main[data-sx] #ydZ .x-zone .x-blk{width:22px;height:22px}}
+@media screen and (min-width:1600px) and (min-height:840px){#main[data-sx] #ydZ .x-zones{grid-template-columns:repeat(4,minmax(0,1fr))}#main[data-sx] #ydZ .x-zone .x-blk{width:27px;height:27px}}
+/* tall windows: the landing card takes the free height */
+@media screen and (min-width:1200px) and (min-height:860px){#main[data-sx=executive] .v2-hero{min-height:clamp(300px,calc(100vh - 490px),460px)}#main[data-sx=executive] .v2-hero__body{gap:16px;padding:28px 30px 24px}#main[data-sx=executive] .v2-hero__num{font-size:calc(var(--fs-56)*1.4)}}
 /* low windows (laptops): the same content, less air */
 @media screen and (min-width:901px) and (max-height:800px){
 #main[data-sx]{gap:12px;padding-top:10px;padding-bottom:14px}
@@ -64,21 +67,22 @@
 }
 /* a section that is still too tall: tighter cards, tiles and rows */
 @media screen and (min-width:901px){
-#main[data-sx-tight]{gap:10px;padding-top:8px;padding-bottom:10px}#main[data-sx-tight]>.ui-grid,#main[data-sx-tight]>.ui-kpis{row-gap:10px}
-#main[data-sx-tight] .ui-card__hd{padding-top:12px}#main[data-sx-tight] .ui-card__bd{padding-top:8px;padding-bottom:12px}
+#main[data-sx-tight]{gap:8px;padding-top:8px;padding-bottom:8px}#main[data-sx-tight]>.ui-grid,#main[data-sx-tight]>.ui-kpis{row-gap:10px}
+#main[data-sx-tight]>.ui-page-hd+.p7-top{margin:-30px 0 -4px}
+#main[data-sx-tight] .ui-card__hd{padding-top:10px}#main[data-sx-tight] .ui-card__hd>:first-child{min-width:0}#main[data-sx-tight] .ui-card__hd p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#main[data-sx-tight] .p7-fstep{padding-block:4px}#main[data-sx-tight] .ui-card__bd{padding-top:8px;padding-bottom:9px}
 #main[data-sx-tight] .ui-kpi{padding-block:12px 10px;gap:4px}
 #main[data-sx-tight] .v2-cb__row{padding-block:5px;row-gap:5px}#main[data-sx-tight] .v2-cbw{gap:6px}
 #main[data-sx-tight] .ch-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#main[data-sx-tight] .ch-table{margin-top:2px}
 #main[data-sx-tight] .x-legend{margin-bottom:8px}#main[data-sx-tight] .x-zones{gap:8px}#main[data-sx-tight] .x-zone{padding-block:6px}#main[data-sx-tight] .x-zone__hd{margin-bottom:5px}
 }
-@media screen and (min-width:901px){.sx-flt{display:none}}
+.sx-flt{flex:none}.sx-3d+.sx-flt{margin-left:0}.sx-flt[aria-expanded=true]{background:var(--accent-soft);color:var(--accent-ink)}
+@media screen and (min-width:901px) and (min-height:801px){.sx-flt{display:none}}
+@media screen and (max-width:900px),screen and (max-height:800px){#main:not(.sx-flt-on)>.sx-many{display:none}}
 /* phones: the head of a page takes two short rows, filters fold away, tiles are compact */
 @media screen and (max-width:900px){
 .sx-bar{top:6px;gap:var(--sp-2)}
 .sx-3d,.sx-flt{width:46px;height:46px;min-height:46px;flex:none;padding:0;border-radius:var(--r-pill);background:var(--surface);border-color:var(--hairline);box-shadow:var(--shadow-card);justify-content:center}
-.sx-3d>span{display:none}.sx-flt[aria-expanded=true]{background:var(--accent-soft);color:var(--accent-ink)}
-.sx-3d+.sx-flt{margin-left:0}.sx-flt{margin-left:auto}
-#main:not(.sx-flt-on)>.sx-many{display:none}
+:is(.sx-3d,.sx-flt)>span{display:none}.sx-flt:not(.sx-3d+*){margin-left:auto}
 #main[data-sx]{gap:12px;padding-top:12px}
 #main[data-sx-hd]>.ui-page-hd{flex-wrap:nowrap;gap:var(--sp-3);min-height:40px}
 #main[data-sx-hd]>.ui-page-hd>:first-child{flex:1;min-width:0}
@@ -97,13 +101,32 @@
 }
 @keyframes sxIn{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){.sx-in{animation:none}.sx-tab{transition:none}}
-@media print{.sx-bar{display:none!important}}
+/* print: every section on A4 landscape at 85 %. open() in sections.js lays the page out at that width first: charts are drawn for it, wide tables are scaled to it */
+@page sx{size:A4 landscape;margin:10mm}
+#main.sx-all{width:1232px;max-width:none;padding:0}
+.sx-all>.ui-kpis{grid-template-columns:repeat(var(--sx-k,6),minmax(0,1fr))}
+.sx-all .sx-full{grid-column:1/-1}.sx-all .p7-lens{grid-template-columns:repeat(3,minmax(0,1fr))}.sx-all .p7-lens>:last-child{grid-column:auto}
+.sx-all .ui-tbl__wrap{max-height:none;overflow:visible}
+.sx-all .ui-table{font-size:var(--fs-12)}
+.sx-all .ui-table :is(th,td){height:auto;min-width:0!important;padding:4px 7px;white-space:normal}.sx-all .ui-table .num{white-space:nowrap}
+.sx-all .ui-table .th-sort{display:contents}.sx-all .ui-table .grp-tg{min-height:0;text-align:left}
+.sx-all :is(.ui-table th svg,.ui-tbl__bar,.ui-btn,.spacer),.sx-all .sx-cut tbody tr:nth-child(n+61){display:none}
+.sx-more{margin:var(--sp-2) 0 0;font-size:var(--fs-12);color:var(--text-2)}
+@media print{
+.sx-bar,.ui-topbar:has(~#main.sx-all){display:none!important}
+body:has(#main.sx-all){page:sx}
+body,.ui-app,.ui-main,.ui-content,#main{background:none!important}
+#main.sx-all{width:auto;zoom:.85}
+.sx-all .ui-table thead{display:table-header-group}.sx-all .ui-table tfoot{display:table-row-group}
+}
 /* tables and figure lists that follow a table directly */
 #main .ui-card__bd .ui-tbl__wrap+.ui-tbl__wrap,#main .ui-card__bd .ui-tbl__wrap+dl{margin-top:var(--sp-3)}
 /* report library: the buttons of a report in one row at the foot of its tile, so that all reports fit in one window */
 .x-rep .ui-card{display:flex;flex-direction:column}.x-rep .ui-card__bd{margin-top:auto;padding-top:var(--sp-2)}
 .x-rep .ui-row{flex-wrap:nowrap;gap:6px}.x-rep .ui-btn{flex:1 1 auto;justify-content:center;min-height:36px;padding:0 10px;gap:5px;font-size:var(--fs-13)}
 .x-rep .ui-card__hd h2>.ui-ico{vertical-align:-3px;margin-right:2px}
+@media screen and (min-width:901px){.x-rep{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}}
+@media screen and (min-width:1500px){.x-rep{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media screen and (max-width:600px){
 .x-rep{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.x-rep .ui-card__hd{padding:12px 12px 0}.x-rep .ui-card__hd p{display:none}.x-rep .ui-card__hd h2{font-size:var(--fs-14);line-height:1.3}
 .x-rep .ui-card__bd{padding:10px 12px 12px}.x-rep .ui-btn{padding:0;font-size:0;gap:0;min-height:var(--tap,44px)}
