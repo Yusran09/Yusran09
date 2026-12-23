@@ -1,6 +1,9 @@
-"""Behaviour of the 3D page with a real pointer, touch and keyboard; schedule slider, colour modes, print, saved picture, a device without WebGL2.
-usage: python3 -I d3_act_model.py <hub> <mouse|touch|state|keys|print|nogl>"""
-import sys, pathlib, os, json; sys.path.insert(0, str(pathlib.Path(__file__).parent))
+"""Behaviour of the 3D page with a real pointer, touch and keyboard; schedule slider, colour modes, print, saved picture. All of it without a graphics card.
+The model also has to stay on the screen when the graphics process of the browser stops several times (crash) and when the helpers (web workers) are
+refused, never answer, have an error or stop later. frame and csp: the hub inside two frames with the limits of an Apps Script web app, without and
+with a security policy that forbids helpers.
+usage: python3 -I d3_act_model.py <hub> <mouse|touch|state|keys|print|crash|refused|silent|broken|stopped|frame|csp>"""
+import base64, functools, http.server, sys, pathlib, os, json, threading; sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from d3_common import *
 from playwright.sync_api import sync_playwright
 hub, part = sys.argv[1:3]; SC = SCOPE
@@ -11,14 +14,37 @@ def ok(n, v, x=''):
 PT = """(f) => { const K = HUB.out.model, E = K.E, W = K.cv.clientWidth, H = K.cv.clientHeight, r = K.cv.getBoundingClientRect(), fn = new Function('o', 'return ' + f); const c = {};
   const st = innerWidth < 760 ? 14 : 26; let hits = 0; for (let y = H * .3; y < H - 130 && hits < 14; y += st) for (let x = W * .12; x < W - (innerWidth < 760 ? 20 : 370) && hits < 14; x += st) { const el = document.elementFromPoint(r.left + x, r.top + y); if (el !== K.cv) continue; const h = E.pick(x, y); if (!h) continue; const o = K.V.O[h.id]; if (!o || !fn(o)) continue; (c[h.id] = c[h.id] || []).push([x, y]); hits++; }
   const b = Object.keys(c).sort((p, q) => c[q].length - c[p].length)[0]; if (b == null) return null; const L = c[b], m = L[L.length >> 1]; return { x: r.left + m[0], y: r.top + m[1], id: +b, u: K.V.O[b].u, k: K.V.O[b].k, tag: K.V.O[b].tag || '', n: K.V.O[b].n }; }"""
+# helpers of the scene (web workers) under bad conditions
+WK = {'refused': "window.Worker = function () { throw new DOMException('refused', 'SecurityError') }", 'silent': "window.Worker = class { postMessage() {} terminate() {} }",
+      'broken': "{ const W = Worker; window.Worker = class extends W { constructor() { super(URL.createObjectURL(new Blob(['throw new Error(1)']))) } } }", 'stopped': "{ const W = Worker; window.Worker = class extends W { postMessage(m) { if (!window.__mute) super.postMessage(m) } } }"}
+def seen(page):
+    """number of colours in the middle of the scene, taken from a screenshot: what the user sees, not what the page believes to have drawn"""
+    b = page.evaluate('(() => { const r = HUB.out.model.cv.getBoundingClientRect(); return { x: r.left + r.width * .1, y: r.top + r.height * .25, width: r.width * .55, height: r.height * .5 } })()'); s = base64.b64encode(page.screenshot(clip=b)).decode()
+    return page.evaluate('async (s) => { const i = new Image(); i.src = "data:image/png;base64," + s; await i.decode(); const c = document.createElement("canvas"); c.width = 200; c.height = 96; const g = c.getContext("2d"); g.drawImage(i, 0, 0, 200, 96); const d = g.getImageData(0, 0, 200, 96).data, m = new Set(); for (let k = 0; k < d.length; k += 4) m.add((d[k] >> 4) << 8 | (d[k + 1] >> 4) << 4 | d[k + 2] >> 4); return m.size }', s)
+class Nested:
+    """the hub in the inner of two frames, written into it by script as Apps Script does; pointer and screenshots go to the window"""
+    def __init__(self, page, csp):
+        class H(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a): pass
+            def end_headers(self):
+                if csp: self.send_header('Content-Security-Policy', "script-src 'unsafe-inline' 'unsafe-eval' https: http:; object-src 'none'")
+                super().end_headers()
+        s = http.server.ThreadingHTTPServer(('localhost', 0), functools.partial(H, directory=str(RUN))); threading.Thread(target=s.serve_forever, daemon=True).start(); o, i = ('%s_%s.html' % (k, part) for k in ('outer', 'inner')); css = '<style>body{margin:0;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>'
+        (RUN / o).write_text('<!doctype html>' + css + '<iframe sandbox="allow-downloads allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts allow-top-navigation-by-user-activation" src="' + i + '"></iframe>')
+        (RUN / i).write_text('<!doctype html>' + css + '<iframe id="u"></iframe><script>fetch("act_%s.html").then(r => r.text()).then(t => { const d = document.getElementById("u").contentWindow.document; d.open(); d.write(t); d.close() })</script>' % part)
+        self.p = page; page.goto('http://localhost:%d/%s' % (s.server_address[1], o)); page.frame_locator('iframe').frame_locator('iframe').locator('#lgUser').wait_for(state='visible', timeout=30000)
+        self.f = next(f for f in page.frames if f.parent_frame and f.parent_frame.parent_frame); f = self.f; f.fill('#lgUser', USER); f.fill('#lgPin', pins[USER]); f.click('#lgBtn'); f.wait_for_selector('#main[data-ready]', timeout=90000)
+    def __getattr__(self, k): return getattr(self.p if k in ('mouse', 'keyboard', 'screenshot') else self.f, k)
 with sync_playwright() as pw:
-    br = pw.chromium.launch(args=[] if part == 'nogl' else GL); mob = part == 'touch'; ctx = br.new_context(**VPS['mobile' if mob else 'desktop'], reduced_motion='reduce'); page = ctx.new_page(); fonts(page); LOG = []
+    br = pw.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] if part == 'crash' else BARE); mob = part == 'touch'; ctx = br.new_context(**VPS['mobile' if mob else 'desktop'], reduced_motion='reduce'); page = ctx.new_page(); fonts(page); LOG = []
     page.on('console', lambda m: m.type in ('error', 'warning') and LOG.append(m.text[:240])); page.on('pageerror', lambda e: LOG.append('pageerror ' + str(e)[:300])); 
-    if part == 'nogl': page.add_init_script("const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/.test(k) ? null : g.apply(this, arguments); };")
-    login(page, url, pins); scope(page)
+    if part in WK: page.add_init_script(WK[part])
+    if part in ('frame', 'csp'): page = Nested(page, part == 'csp')
+    else: login(page, url, pins)
+    scope(page)
     print(go(page, 'model', 1500) or 'ready'); cam = lambda: page.evaluate('(() => { const c = HUB.out.model.E.cam; return [c.t, c.yaw, c.pitch, c.dist].flat().map(v => +v.toFixed(3)) })()'); h2 = lambda: page.evaluate('(() => { const e = document.querySelector(".m3-panel h2"); return e ? e.textContent : "" })()'); hsh = lambda: page.evaluate('location.hash')
     idle = lambda: page.wait_for_function('!HUB.out.model.E.busy()', timeout=30000)
-    part == 'nogl' or idle()
+    done = lambda: page.wait_for_function('HUB.out.model.E.done()', timeout=45000); info = lambda: page.evaluate('HUB.out.model.E.info()'); idle()
     if part == 'mouse':
         p = page.evaluate(PT, "o.k==='blk'||o.k==='str'"); print(p); page.mouse.move(p['x'], p['y'], steps=4); page.wait_for_timeout(500); tip = page.evaluate('(() => { const t = document.querySelector(".m3-tip"); return t.hidden ? "" : t.innerText.replace(/\\n/g, " | ") })()'); ok('hover shows a tip', bool(tip), tip)
         c0 = cam(); page.mouse.click(p['x'], p['y']); page.wait_for_timeout(500); ok('click opens the area', p['u'] in hsh() and bool(h2()), hsh() + ' · ' + h2()); ok('click keeps the camera', cam() == c0)
@@ -49,7 +75,6 @@ with sync_playwright() as pw:
         if n: page.click('.m3-list .m3-row--t'); page.wait_for_timeout(700); idle(); ok('search result flies to the tag', 'tag=' in hsh(), hsh())
         page.focus('.m3 canvas'); page.keyboard.press('Escape'); page.wait_for_timeout(300); ok('escape clears the selection', hsh() == '#/model', hsh()); page.fill('.m3-find input', ''); page.click('.m3-flt [data-f=late]'); page.wait_for_timeout(200); L = page.evaluate('document.querySelectorAll(".m3-list [data-u^=F]").length'); page.click('.m3-flt [data-f=all]'); page.wait_for_timeout(200); A = page.evaluate('document.querySelectorAll(".m3-list [data-u^=F]").length'); ok('filter behind plan', 0 < L < A, '%d of %d' % (L, A))
         page.click('#hubTheme') if page.query_selector('#hubTheme') else page.evaluate('ADH.theme.set("dark")'); page.wait_for_timeout(700); page.screenshot(path=str(OUT / 'dark.png')); page.evaluate('ADH.theme.set("light")')
-        page.evaluate('(() => { const x = HUB.out.model.cv.getContext("webgl2").getExtension("WEBGL_lose_context"); window.__x = x; x.loseContext(); setTimeout(() => x.restoreContext(), 300) })()'); page.wait_for_timeout(3500); ok('context loss: the model comes back', page.evaluate('!!(HUB.out.model && HUB.out.model.root.isConnected && !HUB.out.model.cv.getContext("webgl2").isContextLost())')); page.screenshot(path=str(OUT / 'restored.png'))
         go(page, 'progress', 600); go(page, 'model/F20-M07', 1200); idle(); ok('coming back opens the asked module', h2() != '', h2()); page.evaluate('HUB.setScope("K2"); HUB.render(true)'); page.wait_for_function('HUB.out.model.scope === "K2"', timeout=30000); page.wait_for_timeout(900); idle(); ok('another contract scope rebuilds the model', page.evaluate('HUB.out.model.scope') == 'K2', page.inner_text('.m3-panel .m3-hd').replace('\n', ' ')[:120]); page.screenshot(path=str(OUT / 'k2.png'))
     elif part == 'print':
         def save(what, name):
@@ -57,7 +82,15 @@ with sync_playwright() as pw:
             with page.expect_download() as d: page.click('[data-x=save]')
             d.value.save_as(str(OUT / name)); ok('saved picture of ' + what, d.value.suggested_filename.startswith('ADH_3D_' + what + '_') and (OUT / name).stat().st_size > 50000, d.value.suggested_filename); page.wait_for_timeout(400); ok('the menu closes', not page.is_visible('[data-x=save]'))
         page.pdf(path=str(OUT / 'fpso.pdf'), print_background=True, prefer_css_page_size=True); save('FPSO', 'fpso.png'); go(page, 'model/F20-M03?mode=delay', 2500); save('F20-M03', 'module.png'); page.pdf(path=str(OUT / 'module.pdf'), print_background=True, prefer_css_page_size=True); page.wait_for_timeout(500); ok('the live scene is back after printing', page.evaluate("document.querySelectorAll('.m3 canvas').length") == 1)
-    elif part == 'nogl':
-        t = page.inner_text('#main'); ok('a device without WebGL2 gets a message and a way on', '3D view is not available' in t and 'Open progress' in t, t.replace('\n', ' ')[:120]); go(page, 'executive', 900); ok('the other pages work', page.evaluate("document.querySelectorAll('#main .sx-tab').length") > 3)
+    else:
+        if part == 'crash':
+            cdp = br.new_browser_cdp_session()
+            for i in range(4): cdp.send('Browser.crashGpuProcess'); page.wait_for_timeout(600)
+        done(); page.wait_for_timeout(300); n = seen(page); i = info(); ok('the model is on the screen', n > 80, '%d colours · %s' % (n, i)); ok('helpers', i['on'] if part in ('crash', 'stopped', 'frame') else not i['helpers'], i['helpers'])
+        if part == 'crash': cdp.send('Browser.crashGpuProcess'); page.wait_for_timeout(900); n = seen(page); ok('it stays there without any input', n > 80, '%d colours' % n)
+        if part == 'stopped': page.evaluate('window.__mute = 1')
+        f, c0 = info()['pictures'], cam(); page.mouse.move(500, 420); page.mouse.down(); [page.mouse.move(500 + k * 14, 420 + k * 2) for k in range(10)]; page.mouse.up(); page.wait_for_timeout(300 if part != 'stopped' else 7000); ok('turning works', cam()[3] != c0[3] and info()['pictures'] > f, '%s pictures' % (info()['pictures'] - f))
+        page.click('.m3-panel [data-u=F20-M03]'); done(); page.wait_for_timeout(300); n = seen(page); ok('module on the screen', n > 80 and 'F20-M03' in hsh(), '%d colours · %s' % (n, info())); page.screenshot(path=str(OUT / (part + '.png')))
+    if part in ('frame', 'csp'): LOG = [m for m in LOG if not any(k in m for k in ('can escape its sandboxing', 'focus-without-user-activation', 'Creating a worker from'))]          # notes about the frames and the policy of this test
     err = page.evaluate('(HUB.errors || []).map(e => String(e && (e.stack || e.message) || e).slice(0, 300))'); ok('no console errors', not quiet(LOG) and not err, quiet(LOG)[:4] + err); br.close()
-print('FAILED: ' + ', '.join(bad) if bad else 'all ok'); (RUN / ('act_%s.html' % part)).unlink()
+print('FAILED: ' + ', '.join(bad) if bad else 'all ok'); [(RUN / (n % part)).unlink(missing_ok=True) for n in ('act_%s.html', 'outer_%s.html', 'inner_%s.html')]

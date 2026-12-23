@@ -197,7 +197,7 @@ function hover(h, p) {
 /* ---------------- picture for print and reports ---------------- */
 /** the free part of the scene with its name tags; key = with a title and the colour key below it */
 function snap(key) {
-  const { E, B, root, cv } = K; E.now();                                                               // the pixels of the scene are only valid in this task
+  const { E, B, root, cv } = K; E.now();                                                               // the scene in its final quality
   const z = cv.width / cv.clientWidth, w = cv.clientWidth - (E.pad[2] > 20 ? E.pad[2] : 0), h = cv.clientHeight - (small() && E.pad[3] > 100 ? E.pad[3] : 0), st = (e) => getComputedStyle(e), fam = st(root).fontFamily, c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = Math.round(w * z); c.height = Math.round((h + (key ? 66 : 0)) * z); g.scale(z, z); g.drawImage(cv, 0, 0, w * z, h * z, 0, 0, w, h); g.textBaseline = 'middle';
   const text = (s, x, y, col, f) => { g.font = f + ' ' + fam; g.fillStyle = col; g.fillText(s, x, y); return x + g.measureText(s).width; }, box = (x, y, a, b, q, fill, line) => { g.beginPath(); (g.roundRect || g.rect).call(g, x, y, a, b, q); g.fillStyle = fill; g.fill(); if (line) { g.strokeStyle = line; g.stroke(); } };
@@ -212,7 +212,7 @@ function snap(key) {
 function save() {
   snap(true).toBlob((b) => { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = 'ADH_3D_' + (S.u || 'FPSO') + '_' + K.B.iso(S.T == null ? K.B.D0 : S.T) + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); A.toast('Picture saved', { tone: 'ok' }); }, 'image/png');
 }
-/** the browser cannot print the live scene: a still picture takes its place on paper */
+/** on paper a still picture with its name tags takes the place of the live scene */
 addEventListener('beforeprint', () => { if (!K || !K.root.isConnected || $('.m3-img', K.root)) return; const c = snap(); c.className = 'm3-img'; K.root.prepend(c); });
 addEventListener('afterprint', () => { if (K) $$('.m3-img', K.root).forEach((c) => c.remove()); });
 
@@ -231,22 +231,21 @@ function wire() {
   const X = { home: () => { select(''); S.iso = false; view('iso'); }, cut: () => { S.cut = !S.cut; paint(); }, lift: () => { S.lift = !S.lift; if (S.lift && S.place !== 'vessel') view('iso'); paint(); labels(); }, lab: () => { S.lab = !S.lab; E.draw(); }, panel: () => { r.setAttribute('data-panel', r.getAttribute('data-panel') === 'off' ? 'on' : 'off'); E.go(Object.assign({}, E.cam, { pad: pads() }), calm() ? 0 : 380); }, save: () => { K.pop.views.close(); save(); }, play: () => play(!K.pl), now: () => { play(false); S.plan = false; time(null); } };
   $$('[data-x]', r).forEach((b) => { const f = X[b.dataset.x]; if (f) b.onclick = () => { f(); state(); }; }); for (const k of ['views', 'layers']) { const b = $('[data-x=' + k + ']', r); K.pop[k] = A.popover(b, b.nextElementSibling); }
   $$('[data-pl]', r).forEach((b) => { b.onclick = () => { S.plan = b.dataset.pl === '1'; time(S.T == null ? B.D0 : S.T); state(); }; }); const t = $('.m3-tl input', r); t.min = B.span[0]; t.max = B.span[1]; t.oninput = () => { play(false); const v = +t.value; time(Math.abs(v - B.D0) < (B.span[1] - B.span[0]) / 160 ? B.D0 : v); };
-  E.cb.click = (h, p, e) => { const l = tagAt(p, e && e.pointerType === 'touch' ? 6 : 1); if (l) { select(l.u, null, 'data'); return; } const o = h && K.V.O[h.id]; if (!o || !o.u) { if (S.u) select(''); return; } select(o.u, o, '3d'); }; E.cb.dbl = (h, p) => { if (tagAt(p, 1)) return; const o = h && K.V.O[h.id]; if (o && o.u) { select(o.u, o, '3d'); flyTo(o.u, o.k === 'eq' ? o : null); } }; E.cb.hover = hover; E.cb.down = () => { $('.m3-tip', r).hidden = true; }; E.cb.frame = moveLabels; E.cb.restore = () => { K = null; HUB.render(true); };
+  E.cb.click = (h, p, e) => { const l = tagAt(p, e && e.pointerType === 'touch' ? 6 : 1); if (l) { select(l.u, null, 'data'); return; } const o = h && K.V.O[h.id]; if (!o || !o.u) { if (S.u) select(''); return; } select(o.u, o, '3d'); }; E.cb.dbl = (h, p) => { if (tagAt(p, 1)) return; const o = h && K.V.O[h.id]; if (o && o.u) { select(o.u, o, '3d'); flyTo(o.u, o.k === 'eq' ? o : null); } }; E.cb.hover = hover; E.cb.down = () => { $('.m3-tip', r).hidden = true; }; E.cb.frame = moveLabels;
   r.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.u) { e.stopPropagation(); select(''); } });
 }
 /** the scene fills the window below the top bar; measured on the page container, which is not animated */
 function size(r) { const m = $('#main', document), c = getComputedStyle(m), t = m.getBoundingClientRect().top + scrollY + (parseFloat(c.paddingTop) || 0); r.style.setProperty('--m3-h', Math.max(420, Math.round(innerHeight - t - (parseFloat(c.paddingBottom) || 0))) + 'px'); }
 function fit() { if (K && K.root.isConnected) { size(K.root); K.sb = null; K.E.draw(); } }
-const themed = () => { if (!K) return; K.E.th = theme(dark()); colours(); K.E.setTheme && K.E.setTheme(); paint(true); };
+const themed = () => { if (!K) return; K.E.th = theme(dark()); colours(); paint(true); };
 
 async function build(main, ctx) {
-  const root = shell(), wait = document.createElement('div'); wait.className = 'm3-wait'; wait.innerHTML = '<div class="ui-spin" aria-hidden="true"></div><p>Building the model…</p>'; root.appendChild(wait); main.replaceChildren(root); size(root);
-  const B = await bind(ctx.scope); if (!ctx.isCurrent()) return null; await new Promise((f) => setTimeout(f, 30));
+  const root = shell(), wait = document.createElement('div'); wait.className = 'm3-wait'; wait.innerHTML = '<div class="ui-spin" aria-hidden="true"></div><p>Building the model…</p>'; root.appendChild(wait); main.replaceChildren(root); size(root); setTimeout(() => size(root), 60);           // again when the margins of the last page are gone
+  const B = await bind(ctx.scope); if (ctx.isCurrent()) await new Promise((f) => setTimeout(f, 30)); if (!ctx.isCurrent()) return null;           // let the page show the note first
   const lo = small() || (navigator.hardwareConcurrency || 8) < 4, V = vessel(Object.assign({ q: lo ? 0 : 1 }, B.spec)); field(V, B.fieldSpec);
   // sequence for objects of one kind inside an area: first item first
   const cnt = {}; V.O.forEach((o) => { if (o.sn || o.block || !o.u || /^(str|pip|ei|lq|out|crn)$/.test(o.k)) return; (cnt[o.u + o.k] = cnt[o.u + o.k] || []).push(o); }); Object.values(cnt).forEach((L) => L.forEach((o, i) => { o.sq = i / L.length; o.sn = 1 / L.length; }));
-  const D = V.M.done(), cv = $('canvas', root), E = engine(cv, { dpr: lo ? 1.75 : 2, shadow: lo ? 1024 : 2048, bake: lo ? 40 : 64, px: lo ? 1.6e6 : 3.2e6, keep: false });
-  if (!E) { wait.remove(); root.classList.add('m3--no'); root.innerHTML = '<div class="ui-state"><div class="ui-state__ico">' + ic('info') + '</div><h3>3D view is not available on this device</h3><p>The browser does not support WebGL 2 or hardware acceleration is off. All figures are on the Progress page.</p><a class="ui-btn ui-btn--primary" href="#/progress">Open progress</a></div>'; return null; }
+  const D = V.M.done(), cv = $('canvas', root), E = engine(cv, lo ? { px: 1.1e6, smooth: 6, shade: 28, sun: 1024, help: 3 } : {}); D.shut = Uint8Array.from(V.O, (o) => (/^(blk|bed|out)$/.test(o.k) ? 0 : 1));   // sheets are seen from both sides
   K = { root, cv, E, V, D, B, scope: ctx.scope, tok: (HUB.session || {}).token, un: B.spec.unit, pop: {}, mod: {}, has: {}, lb: null }; B.mods.forEach((x) => { K.mod[x.u] = x; }); V.O.forEach((o) => { if (o.u) K.has[o.u] = 1; }); K.fl = B.mods.find((x) => x.k === 'flare'); K.lastKp = Math.max(...V.O.filter((o) => o.k === 'pipe' && o.kp != null).map((o) => o.kp), 0);
   (HUB.out || (HUB.out = {})).model = K;
   E.still = calm(); E.th = theme(dark()); colours(); E.load(D, V.O.length); wire(); curve(); E.pad = pads();
@@ -259,7 +258,7 @@ HUB.register('model', {
   async render(main, ctx) {
     const q = ctx.q || {}, vw = VIEW[q.view] ? q.view : ''; if (MODE[q.mode]) S.mode = q.mode;            // ?mode= colour, ?view= camera
     const k = decodeURIComponent(HUB.route().path.split('/')[1] || ''), old = K && K.scope === ctx.scope && K.tok === (HUB.session || {}).token && K.root.querySelector('canvas'); let wait = null;
-    if (old) { main.replaceChildren(K.root); fit(); themed(); } else { if (K) { K.E.end(); K = null; } S.u = ''; S.o = null; S.T = null; S.plan = false; S.iso = false; wait = await build(main, ctx); if (!K) return; fit(); }
+    if (old) { main.replaceChildren(K.root); fit(); themed(); } else { if (K) { K.E.end(); K = null; } S.u = ''; S.o = null; S.T = null; S.plan = false; S.iso = false; wait = await build(main, ctx); if (!wait) return; fit(); }
     if (!old) S.view = vw || home(); legend(); state(); time(S.T, true); const r = k && resolve(K.B, k), first = !old;
     if (first) { for (const o of K.V.O) K.E.set(o.i, { fill: o.u ? 0 : 1 }); K.E.commit(true); paint(calm()); view(r ? 'iso' : S.view, 0); if (!calm()) { const c = Object.assign({}, K.E.cam); K.E.cam = Object.assign({}, c, { yaw: c.yaw - 0.5, pitch: c.pitch + 0.16, dist: c.dist * 1.5 }); K.E.go(c, 1700); } }
     labels(); if (r) { select(r.u, objOf(r.u, Object.assign({}, r, q)), 'data', r.block || q.block); } else { if (S.u && !k) select(''); if (old && vw) view(vw); info(); }

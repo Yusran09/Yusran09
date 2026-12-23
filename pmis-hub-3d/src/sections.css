@@ -1,6 +1,8 @@
 /* shell: the brand keeps its height in the sidebar; a closed sidebar throws no shadow on a phone */
 .ui-sidebar>.ui-brand{flex:none}
 @media screen and (max-width:900px){.ui-app:not(.nav-open) .ui-sidebar{box-shadow:none}}
+/* the loading line lies on the page instead of pushing it down, so a page as tall as the window gets no scroll bar while it loads */
+.hub-loadbar{margin-bottom:-2px}
 /* section buttons */
 .sx-bar{position:sticky;top:calc(var(--topbar-h) + 8px);z-index:12;display:flex;align-items:center;gap:var(--sp-3);min-width:0}
 .sx-tabs{display:flex;gap:2px;min-width:0;padding:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border:1px solid var(--hairline);border-radius:var(--r-pill);background:var(--surface);box-shadow:var(--shadow-card)}

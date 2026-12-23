@@ -51,6 +51,7 @@ node = os.environ.get('NODE') or shutil.which('node') or 'node'
 with tempfile.TemporaryDirectory() as d:
     f = pathlib.Path(d) / 'model.js'; f.write_text(js, encoding='utf-8'); r = subprocess.run([node, '--check', str(f)], capture_output=True, text=True)
 gate('3D module unpacks and is valid', r.returncode == 0 and 'model' in js, '%d B packed, %d B unpacked%s' % (len(stub), len(js), '' if r.returncode == 0 else r.stderr[:200]))
+gate('3D page needs no graphics card', not re.search('webgl|webgpu', js, re.I))
 gate('3D page in the menu', b.count('["model","quantity","3D model","3D model"]') == 1)
 
 # 5. section buttons: every page has a map and every card named there exists

@@ -8,7 +8,7 @@ pins = mock(DS, PORT); url = test_copy(hub, str(RUN / ('sx_%s.html' % part)), PO
 def ok(n, v, x=''):
     print(('ok   ' if v else 'FAIL ') + n, x if x != '' else ''); v or bad.append(n)
 with sync_playwright() as pw:
-    br = pw.chromium.launch(args=GL); ctx = br.new_context(**VPS['mobile' if part == 'phone' else 'desktop'], reduced_motion='reduce'); page = ctx.new_page(); fonts(page); LOG = []
+    br = pw.chromium.launch(args=BARE); ctx = br.new_context(**VPS['mobile' if part == 'phone' else 'desktop'], reduced_motion='reduce'); page = ctx.new_page(); fonts(page); LOG = []
     page.on('console', lambda m: m.type in ('error', 'warning') and 'GL Driver' not in m.text and LOG.append(m.text[:240])); page.on('pageerror', lambda e: LOG.append('pageerror ' + str(e)[:300])); login(page, url, pins); scope(page)
     cur = lambda: page.evaluate('HUB.sections.current'); hsh = lambda: page.evaluate('location.hash'); tall = lambda: page.evaluate('document.scrollingElement.scrollHeight - innerHeight'); keys = lambda: page.evaluate('HUB.sections.list.map(s => s.key)'); sel = lambda: page.evaluate('[...document.querySelectorAll(".sx-tab[aria-selected=true]")].map(t => t.textContent).join()')
     vis = lambda: page.evaluate('[...document.querySelectorAll("#main>.ui-grid>.ui-card,#main>.ui-kpis>.ui-kpi,#main>.v2-hero")].filter(e => e.offsetParent).length')

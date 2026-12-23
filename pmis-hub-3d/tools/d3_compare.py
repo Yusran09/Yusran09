@@ -7,7 +7,7 @@ A, B, routes = sys.argv[1:4]; pins = mock(); tag = str(os.getpid()); dev = os.en
 JS = """() => { const o = [], w = document.createTreeWalker(document.querySelector('#main'), NodeFilter.SHOW_TEXT); while (w.nextNode()) { const e = w.currentNode.parentElement; if (e.closest('svg,.sx-bar,.v2-fill,.m3-go,.m3-view,.v2-scene,script,style')) continue; const t = w.currentNode.nodeValue.trim(); if (t) o.push(...t.split(/\\s+/)); } return o; }"""
 bad = 0; tot = 0
 with sync_playwright() as pw:
-    br = pw.chromium.launch(args=GL); PG = []
+    br = pw.chromium.launch(args=BARE); PG = []
     for i, h in enumerate((A, B)):
         ctx = br.new_context(**VPS[dev], reduced_motion='reduce'); page = ctx.new_page(); fonts(page); login(page, test_copy(h, str(RUN / ('tc_%s_%d.html' % (tag, i)))), pins); scope(page); PG.append(page)
     for r in routes.split(';'):

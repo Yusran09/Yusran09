@@ -1,6 +1,6 @@
 # ADH PMIS Hub – 3D model and section buttons
 
-Source of the 1.7 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds two things to the screened P8 hub:
+Source of the 1.7.1 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds two things to the screened P8 hub:
 
 1. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object.
 2. **Section buttons** on every page: one button per section instead of one long scroll. 21 pages, 104 sections.
@@ -26,7 +26,9 @@ Source of the 1.7 layer of the ADH PMIS Hub, the single-file front end of the pr
 | `src/sections.js`, `sections.css` | Section buttons. `MAP` says which cards belong to which button; a card that is not in the map gets a button with its own title. The layer sets classes only and never moves a card. |
 | `src/links.js` | The cube in table rows and "View in 3D" in the detail drawer |
 | `src/model.css` | Styles of the 3D page |
-| `src/m3/engine.js`, `math.js`, `geom.js` | WebGL 2 engine and mesh builder, no external library |
+| `src/m3/render.js` | Draws the picture on the processor: surfaces, sun shadow, soft corner shading, transparent parts, lines, outline, picking. No WebGL, no external library |
+| `src/m3/engine.js` | Camera, object states, pointer and keyboard, picture size and quality, helpers (web workers) |
+| `src/m3/geom.js`, `math.js` | Mesh builder and vector functions |
 | `src/m3/fpso.js` | Hull, living quarters, turret, topsides modules, equipment and piping |
 | `src/m3/field.js` | Mooring, risers, subsea field, wells, export pipeline, onshore facility, LNG train |
 | `src/m3/bind.js` | Project data → model: progress, dates, float, blocks, purchase orders, weights, lifts |
@@ -54,6 +56,15 @@ There is no 3D file to maintain. The model is generated when the page opens, fro
 Because every figure comes from the engine of the existing pages, a number in the 3D page equals the number in the tables.
 The shape follows typical general arrangement drawings. It is a schematic model for progress analysis, not a survey or design model.
 
+## How the picture is drawn
+
+Release 1.7 drew the model with WebGL. When the graphics process of a browser stops, Chrome restores a WebGL scene once and then blocks 3D for the whole site, so the scene stayed white. Since 1.7.1 the model does not use the graphics card at all:
+
+- `render.js` computes every pixel on the processor and puts the finished picture into a normal 2D canvas.
+- While something moves, the picture is only as large as the device can draw smoothly. When it stands still, it is drawn at full size, gets its soft corner shading, and eight slightly shifted pictures are averaged for smooth edges. After that nothing runs until something changes.
+- Helpers (web workers) each draw one strip of the picture. They only make it faster. The first pictures, saved and printed pictures, and every picture of a browser that refuses helpers are drawn by the page itself. A helper that has an error or does not answer within some seconds is dropped, and the page goes on without helpers.
+- `HUB.out.model.E.info()` in the browser console tells how the pictures are made: number of helpers, time per strip, picture size.
+
 ## Build
 
 ```bash
@@ -61,20 +72,21 @@ cp /path/to/ADH_PMIS_Hub_P8.html.txt in/         # the released P8 hub, or build
 PY=python3 NODE=node ESBUILD=esbuild bash tools/build.sh
 ```
 
-The build stops at the first failure. Gates: size under 1000 KB; `API_URL` line and settings block identical to the input; all page modules kept; both calculation libraries byte for byte; new styles use defined tokens only (the five steps of the progress colour scale are the one documented exception); no phase references, rule IDs or demo wording in new strings; no outside address; the 3D module unpacks and is valid; every page has buttons and every card in the map exists. Then the P7 and P8 gates and the 66 unit tests of `recovery_calc`.
+The build stops at the first failure. Gates: size under 1000 KB; `API_URL` line and settings block identical to the input; all page modules kept; both calculation libraries byte for byte; new styles use defined tokens only (the five steps of the progress colour scale are the one documented exception); no phase references, rule IDs or demo wording in new strings; no outside address; the 3D module unpacks, is valid and uses no WebGL; every page has buttons and every card in the map exists. Then the P7 and P8 gates and the 66 unit tests of `recovery_calc`.
 
 To stay under the size limit the 3D module is gzip-packed inside the file and unpacked on the first visit, and the readable layers of P7 and P8 are minified. Their calculation libraries are left as they are.
 
 ## Tests
 
-The browser tools sign in to a local mock Web App on port 8788; the hub test copy points at localhost only. `P6_WORK` is the work area described in `../pmis-hub-p6/README.md`.
+The browser tests run without a graphics card and with WebGL switched off; only `crash` starts a graphics process, to stop it. The tools sign in to a local mock Web App on port 8788; the hub test copy points at localhost only. `P6_WORK` is the work area described in `../pmis-hub-p6/README.md`.
 
 ```bash
 python3 -I tools/d3_testdata.py <P8 test data set> <new folder>/ADH_FPSO_Master_Dataset
 export P6_WORK=<work area> D3_DS=<new folder>/ADH_FPSO_Master_Dataset
 H=build/ADH_PMIS_Hub_3D.html
 D3_SIZE=1536x730 python3 -I tools/d3_sections.py $H build/test/shots d-light "executive;progress;schedule"   # ▲ = taller than the window
-python3 -I tools/d3_act_model.py $H mouse          # also: touch, state, keys, print, nogl
+python3 -I tools/d3_act_model.py $H mouse          # also: touch, state, keys, print
+python3 -I tools/d3_act_model.py $H crash          # the graphics process stops five times; also: refused, silent, broken, stopped (helpers), frame, csp (nested frames as in Apps Script)
 python3 -I tools/d3_act_sections.py $H nav         # also: filter, print, phone
 python3 -I tools/d3_compare.py ../pmis-hub-p8/build/real/ADH_PMIS_Hub_P8.html $H "executive;cost;recovery"
 python3 -I tools/d3_common.py                      # stops the mock

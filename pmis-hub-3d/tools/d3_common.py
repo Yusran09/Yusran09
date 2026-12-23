@@ -9,7 +9,7 @@ from p7_common import VPS, fonts  # noqa: E402,F401
 
 RUN = P / 'build' / 'test'; RUN.mkdir(parents=True, exist_ok=True)
 MOCK = str(R / 'pmis-hub-p8' / 'tools' / 'p8_mockapi.py')
-GL = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']          # WebGL2 without a graphics card
+BARE = ['--disable-gpu', '--disable-3d-apis']                                                   # no graphics card and no WebGL: every page has to work like this
 DS = os.environ.get('D3_DS') or sys.exit('set D3_DS to the test data set (see README.md)')
 PORT = int(os.environ.get('D3_PORT', 8788)); SCOPE = os.environ.get('D3_SCOPE', 'ALL'); USER = os.environ.get('D3_USER', 'ald-pcm')
 
@@ -66,8 +66,8 @@ def scope(page, sc=None):
 
 
 def quiet(msgs):
-    """console messages without the notes of the software graphics driver"""
-    return [m for m in msgs if 'GL Driver Message' not in m]
+    """console messages without the notes of the browser about its own graphics process"""
+    return [m for m in msgs if 'GL Driver Message' not in m and 'GPU process' not in m]
 
 
 def stop(port=PORT):

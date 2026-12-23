@@ -209,7 +209,7 @@
   function cur() { return S.list.filter(function (s) { return s.key === S.key; })[0] || null; }
   function bar() {
     var b = one(':scope>.sx-bar', main);
-    if (S.list.length < 2) { if (b) b.remove(); main.removeAttribute('data-sx'); return; }
+    if (S.list.length < 2) { if (b) b.remove(); main.removeAttribute('data-sx'); main.removeAttribute('data-sx-tight'); return; }
     var sig = S.mod + '|' + S.list.map(function (s) { return s.key; }).join(',');
     if (!b) {
       b = D.createElement('div'); b.className = 'sx-bar no-print';

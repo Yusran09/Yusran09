@@ -10,7 +10,7 @@ def job(a):
     from playwright.sync_api import sync_playwright
     out = []
     with sync_playwright() as pw:
-        br = pw.chromium.launch(args=GL); dev, theme = mode.split('-'); vp = dict(VPS['desktop' if dev == 'd' else 'mobile'])
+        br = pw.chromium.launch(args=BARE); dev, theme = mode.split('-'); vp = dict(VPS['desktop' if dev == 'd' else 'mobile'])
         if os.environ.get('D3_SIZE'): w, h = map(int, os.environ['D3_SIZE'].split('x')); vp['viewport'] = {'width': w, 'height': h}
         ctx = br.new_context(**vp, color_scheme='dark' if theme == 'dark' else 'light', **({} if os.environ.get('D3_MOVE') else {'reduced_motion': 'reduce'}))
         page = ctx.new_page(); fonts(page); LOG = []
