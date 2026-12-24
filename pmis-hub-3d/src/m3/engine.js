@@ -104,6 +104,7 @@ export function engine(cv, opt) {
   const stand = (p, yaw, pitch) => { const c = { t: [0, 0, 0], yaw, pitch, dist: 1, fov: WIDE }; c.t = sub(p, basis(c).f); return c; }, held = new Set(); let speed = [0, 0, 0], lift = null;                             // lift: height the eye is moving to (stairs)
   E.enter = (p, yaw, pitch, ms) => { E.inside = true; held.clear(); speed = [0, 0, 0]; lift = null; E.go(stand(p, yaw, pitch), ms); };
   E.leave = () => { E.inside = false; held.clear(); E.push = null; lift = null; };
+  E.goal = () => (anim ? anim.b : null);          // where a camera move ends
   E.at = () => add(E.cam.t, mul(basis(E.cam).f, E.cam.dist));
   const turnHead = (a, b) => { const c = E.cam, e = E.at(); Object.assign(c, stand(e, c.yaw + a, clamp(c.pitch + b, -1.35, 1.35))); };
   /** step in metres: ahead, to the right, up. E.ground (see walk.js) keeps the eye above the floor and out of the equipment */
@@ -251,7 +252,8 @@ export function engine(cv, opt) {
       const n = performance.now(); if (n - d.l > 60 || E.still) vel = [0, 0];
       if (d.mv < (d.type === 'touch' ? 12 : 5) && n - d.t < 600 && d.btn === 0 && p) {
         const h = E.pick(p[0], p[1], d.type === 'touch' ? 11 : 2); vel = [0, 0];
-        if (E.tap && n - E.tap.t < 330 && Math.hypot(E.tap.p[0] - p[0], E.tap.p[1] - p[1]) < 24) { E.tap = null; if (E.cb.dbl) E.cb.dbl(h, p); } else { E.tap = { t: n, p }; if (E.cb.click) E.cb.click(h, p, e); }
+        const when = e.timeStamp || n;          // when the finger or button came up, not when a busy page got to it
+        if (E.tap && when - E.tap.t < 330 && Math.hypot(E.tap.p[0] - p[0], E.tap.p[1] - p[1]) < 24) { E.tap = null; if (E.cb.dbl) E.cb.dbl(h, p); } else { E.tap = { t: when, p }; if (E.cb.click) E.cb.click(h, p, e); }
       }
       E.draw();
     },

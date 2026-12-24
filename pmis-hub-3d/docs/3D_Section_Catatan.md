@@ -1,6 +1,72 @@
-# Catatan rilis 1.9: model 3D detail, bisa dimasuki, dan statistik di model
+# Catatan rilis 1.10: tanya proyek lewat mic, dan briefing suara di model 3D
 
-Dasar: hub 1.8. Angka, rumus, dan koneksi ke Web App tidak berubah.
+Dasar: hub 1.9. Angka, rumus, dan koneksi ke Web App tidak berubah.
+
+## Baru di 1.10
+
+### 1. Tombol mic di semua halaman
+
+Klik mic di bar atas, lalu tanya. Contoh yang dikenali: "Bisa kamu rangkumkan progres kita saat ini, delaynya seperti apa, statusnya seperti apa, dan apa yang perlu saya highlight."
+
+| Langkah | Yang terjadi |
+|---|---|
+| Klik mic | Panel terbuka di samping halaman dan mendengarkan. Pada pemakaian pertama, panel meminta izin dulu |
+| Bicara, ketik, atau pilih | 35 pertanyaan terkunci dalam enam topik, bahasa Indonesia atau Inggris |
+| Jawaban | Angka utama, kalimat, daftar dengan bar, dan grafik kalau membantu. Kalimatnya dibacakan; tombol speaker mematikan suara |
+| Buka halaman | Menuju halaman pemilik angka itu |
+
+- Pertanyaan, parameter, tabel sumber, dan aturan highlight ada di `docs/Daftar_Pertanyaan.md`.
+- Kontrak mengikuti filter. Kalau kontrak disebut ("status kontrak dua"), yang disebut itu yang dipakai.
+- Modul, area, section, atau nomor tag bisa ditanya langsung: "status modul lima", "gas dehydration", "K-2101A", "ka dua satu nol satu a".
+- Kalau ucapan tidak cocok, panel menampilkan tiga pertanyaan terdekat. Tidak ada jawaban yang ditebak.
+- Peran tanpa akses biaya tidak mendapat angka biaya.
+
+### 2. Briefing suara di model 3D
+
+Tombol **Briefing** di toolbar, atau ikon speaker di panel area dan item. Status dibacakan kalimat demi kalimat di bawah model, dan warna model mengikuti kalimatnya: progres, delay, float, lalu disiplin yang tertinggal.
+
+| Pilihan | Yang dibacakan |
+|---|---|
+| Status yang sedang dibuka | Proyek, section, area, grup, atau satu nomor tag |
+| Area yang perlu perhatian | Kamera berkeliling ke lima area dengan selisih terbesar |
+| Semua section, atau semua area satu section | Kamera berkeliling satu per satu |
+| Bacakan saat saya memilih | Setiap yang diklik langsung dibacakan |
+| Salin teks | Status sebagai teks, siap ditempel di laporan atau pesan |
+
+Spasi untuk jeda, Escape untuk berhenti. Setelah selesai, warna dan tanggal kembali seperti semula.
+
+### 3. Lainnya
+
+- Klik ganda di model selalu terbaca, juga saat komputer sibuk.
+- Hub sekarang 980 KB, masih di bawah batas 1000 KB.
+
+## Suara dan mic: yang perlu diketahui
+
+- Suara memakai voice yang terpasang di perangkat. Voice online dari browser ditandai dan hanya dipakai kalau dipilih. Kalau perangkat tidak punya suara Indonesia, teksnya tetap berjalan sebagai caption.
+- Mic memakai pengenal suara dari browser. Chrome dan Edge punya fitur ini, dan mengirim rekaman suara ke layanan mereka untuk diubah menjadi teks. Panel memberitahukannya sebelum dipakai pertama kali.
+- Browser meminta izin mic sekali untuk hub yang dibuka dari alamat web. File HTML yang dibuka langsung dari folder bisa ditanya setiap kali.
+- Kalau mic diblokir kantor atau browser tidak mendukung, mengetik dan memilih dari daftar tetap berfungsi penuh.
+
+## Hasil uji 1.10
+
+Diuji di file final, dengan data sintetis dan suara simulasi:
+
+| Yang diuji | Hasil |
+|---|---|
+| Gerbang mutu saat build | Semua lolos, ditambah 66 uji hitungan recovery |
+| 128 contoh kalimat, Indonesia dan Inggris | Semua sampai ke pertanyaan, area, atau nomor tag yang benar |
+| 35 jawaban dalam dua bahasa, untuk semua kontrak dan K1 sampai K5 | Lengkap, tanpa error; angka utama sama dengan Executive Summary dan halaman Progress & S-curve |
+| Status (hijau, kuning, merah) di setiap kotak angka jawaban | Memakai batas yang sama dengan halamannya |
+| 99 angka dalam jawaban dibandingkan dengan halaman atau tabelnya | Semua cocok |
+| Setiap pertanyaan sebagai pertanyaan pertama setelah hub dibuka | Jawaban sama |
+| Mic diblokir, tidak ada suara, tidak ada mic, tidak ada voice, voice macet | Panel memberi tahu dan tetap bisa dipakai |
+| Peran tanpa data biaya | Tidak ada angka biaya di jawaban mana pun |
+| Briefing: strip, keliling, HP | Semua lolos |
+| Uji 1.9 (model, detail, section, cetak, halaman lain) | Diulang, semua lolos |
+
+Yang tidak bisa diuji di sini: mic dan suara asli di laptop dan HP Anda, serta data asli di Google Sheets.
+
+# Catatan rilis 1.9: model 3D detail, bisa dimasuki, dan statistik di model
 
 ## Baru di 1.9
 

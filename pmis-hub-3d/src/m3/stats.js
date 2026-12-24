@@ -71,24 +71,24 @@ const LOAD = {
       const E = tot(L, 'e'), E4 = tot(L, 'e4'), Q = tot(L, 'b'), z4 = p.last ? p.last.e4 : 0; L.forEach((r) => { const s = E ? r.e / E : r.b / Q, s4 = E4 ? r.e4 / E4 : r.b / Q; r.e = e.ec * s; r.a = e.ac * s; r.e4 = z4 * s4; r.a4 = a4 * s4; out.push(r); });
     }); return out;
   },
-  async itr(B) {
-    const c = await comp(B), W = {}; (B.d.tagL || []).forEach((t) => { const s = W[t.system_code] || (W[t.system_code] = {}), u = record(t.tag_no).u, w = s[u] || (s[u] = { a: 0, b: 0 }); w.a += C.n(t.itr_a_req) || 0; w.b += C.n(t.itr_b_req) || 0; });
+  async itr(B, X, inK, k) {
+    const c = await comp(B), W = {}; (B.d.tagL || []).forEach((t) => { const s = W[t.system_code] || (W[t.system_code] = {}), u = record(t.tag_no, k).u, w = s[u] || (s[u] = { a: 0, b: 0 }); w.a += C.n(t.itr_a_req) || 0; w.b += C.n(t.itr_b_req) || 0; });
     return [].concat(...c.rows.filter((r) => r.aS || r.bS).map((r) => { const s = W[r.sys] || {}, U = Object.keys(s), A = U.reduce((x, u) => x + s[u].a, 0), Q = U.reduce((x, u) => x + s[u].b, 0), base = { id: r.sys, n: r.name }; if (!A && !Q) return [Object.assign({ u: r.f, aS: r.aS, aD: r.aD, aP: r.aP, bS: r.bS, bD: r.bD }, base)]; return U.map((u) => { const a = A ? s[u].a / A : s[u].b / Q, b = Q ? s[u].b / Q : a; return Object.assign({ u, aS: r.aS * a, aD: r.aD * a, aP: r.aP * a, bS: r.bS * b, bD: r.bD * b }, base); }); }));
   },
-  async pun(B) { const c = await comp(B); B.pun = !!(c.punch.length || c.rows.some((r) => r.aS)); return c.punch.map((p) => ({ u: p.tag ? record(p.tag).u : (B.d.sys[p.sys] || {}).facility_code || '', tag: p.tag, cat: p.cat, disc: p.disc, late: p.target && p.target < B.dd ? 1 : 0 })); },
+  async pun(B, X, inK, k) { const c = await comp(B); B.pun = !!(c.punch.length || c.rows.some((r) => r.aS)); return c.punch.map((p) => ({ u: p.tag ? record(p.tag, k).u : (B.d.sys[p.sys] || {}).facility_code || '', tag: p.tag, cat: p.cat, disc: p.disc, late: p.target && p.target < B.dd ? 1 : 0 })); },
   async ndt(B, X) { const d4 = C.addDays(B.dd, -28), L = await X.opt('fact_ndt', { where: "week_ending <= '" + B.dd + "'" }); return L.filter((r) => B.scope === 'ALL' || B.k(B.U[r.area_code])).map((r) => { const t = C.n(r.welds_tested) || 0, q = C.n(r.welds_rejected) || 0, on = C.d10(r.week_ending) > d4; return { u: r.area_code, id: r.weld_category || 'Welds', t, r: q, t4: on ? t : 0, r4: on ? q : 0 }; }); },
   async doc(B) { const e = await (await HUB.loadModule('engineering')).compute(B.scope); return e.reg.filter((r) => r.ifcBl).map((r) => ({ u: (B.d.act[r.act] || {}).area_code || r.f, disc: r.disc, done: r.ifcDone ? 1 : 0, late: r.ifcLate ? 1 : 0, due: r.ifcBl <= B.dd ? 1 : 0 })); },
-  async po(B, X) {
-    const p = await (await HUB.loadModule('procurement')).compute(B.scope), at = {}, put = (po, u) => { if (po && u) (at[po] = at[po] || new Set()).add(u); }; B.po$ = p.pipe.map((q) => [q.stage, PS[q.stage] || q.stage]); (B.d.tagL || []).forEach((t) => put(t.po_no, record(t.tag_no).u)); B.d.actL.forEach((a) => put(a.po_no, a.area_code));
+  async po(B, X, inK, k) {
+    const p = await (await HUB.loadModule('procurement')).compute(B.scope), at = {}, put = (po, u) => { if (po && u) (at[po] = at[po] || new Set()).add(u); }; B.po$ = p.pipe.map((q) => [q.stage, PS[q.stage] || q.stage]); (B.d.tagL || []).forEach((t) => put(t.po_no, record(t.tag_no, k).u)); B.d.actL.forEach((a) => put(a.po_no, a.area_code));
     return [].concat(...p.list.map((r) => (at[r.po] ? [...at[r.po]] : [(B.d.wp[r.wp] || {}).facility_code]).map((u) => ({ u, id: r.po, n: r.title, v: r.v, done: r.delivered ? 1 : 0, st: r.stage, fl: r.float == null ? 0 : r.float, fc: r.delFc || r.delBl, ros: r.ros }))));
   },
-  async tag(B, X, inK) { const p = await (await HUB.loadModule('procurement')).compute(B.scope), ok = {}; p.list.forEach((r) => { if (r.delivered) ok[r.po] = 1; }); const KN = { vlv: 'Valves', ins: 'Instruments', eq: 'Equipment' }; return (B.d.tagL || []).filter((t) => inK(t.contract_id)).map((t) => { const r = record(t.tag_no); return { u: r.u, kind: /^(EQUIPMENT|VALVE|INSTRUMENT)?$/i.test(t.tag_type || '') ? KN[r.c] : 'Subsea and marine items', w: C.n(t.dry_weight_t) || 0, done: ok[t.po_no] || 0 }; }); },
+  async tag(B, X, inK, k) { const p = await (await HUB.loadModule('procurement')).compute(B.scope), ok = {}; p.list.forEach((r) => { if (r.delivered) ok[r.po] = 1; }); const KN = { vlv: 'Valves', ins: 'Instruments', eq: 'Equipment' }; return (B.d.tagL || []).filter((t) => inK(t.contract_id)).map((t) => { const r = record(t.tag_no, k); return { u: r.u, kind: /^(EQUIPMENT|VALVE|INSTRUMENT)?$/i.test(t.tag_type || '') ? KN[r.c] : 'Subsea and marine items', w: C.n(t.dry_weight_t) || 0, done: ok[t.po_no] || 0 }; }); },
 };
 const comp = (B) => B.comp || (B.comp = HUB.loadModule('completion').then((m) => m.compute(B.scope)));
 /** rows of a figure; null while they are loading */
 function rows(m) {
   const B = K.B, D = B.st || (B.st = {}); if (D[m] !== undefined) return D[m]; D[m] = null; B.vals = {};
-  LOAD[m](B, B.X, B.X.inK(B.scope)).then((L) => { L.forEach((r) => { if (STAT[m].g) r.g = gi(r.disc); }); D[m] = L; }, () => { D[m] = []; }).then(() => { if (!K || K.B !== B) return; B.vals = {}; clearTimeout(B.tm); B.tm = setTimeout(() => { if (K && K.B === B) fresh(S.mode === m); }, 50); }); return null;
+  LOAD[m](B, B.X, B.X.inK(B.scope), K).then((L) => { L.forEach((r) => { if (STAT[m].g) r.g = gi(r.disc); }); D[m] = L; }, () => { D[m] = []; }).then(() => { if (!K || K.B !== B) return; B.vals = {}; if (K.news) K.news(); clearTimeout(B.tm); B.tm = setTimeout(() => { if (K && K.B === B) fresh(S.mode === m); }, 50); }); return null;
 }
 const fresh = (all) => { if (all) { paint(); values(); callouts(); } if (all || STAT[S.mode]) legend(); if (S.u ? S.tab === 'stat' || S.tab === 'items' : S.side === 'stat' || STAT[S.mode]) info(); };
 /** a figure of the project (k = ''), a facility or an area; g = one discipline group. null = nothing in the tables */
@@ -97,6 +97,8 @@ function val(m, k, g) {
   return (B.vals[id] = Q.length || (q.none && L && B.pun && (!k || B.k(B.unit(k)))) ? q.see(q.sum(Q)) : null);
 }
 const pick = (m, k, g) => rows(m).filter((r) => (!k || inUnit(r.u || '', k)) && (g == null || r.g === g));
+/** totals and rows of a figure for the spoken status; null while they are loading */
+export const rowsOf = (m, k) => (rows(m) ? pick(m, k) : null), total = (m, k) => { const L = rowsOf(m, k); return L && STAT[m].sum(L); };
 export const statTone = (m, o) => { const v = (STAT[m].g && o.k && val(m, o.u, groupOf(o))) || val(m, o.u); return v ? v.c : 'neutral'; };
 export const statHead = (m) => [STAT[m].h, (x, w, k) => { const v = val(m, k === 'ALL' ? '' : k); return v ? [v.v, v.o, v.r || ''] : ['–', 99, '']; }];
 /** open punch items of one tag; null = not known (yet) */

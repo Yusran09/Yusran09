@@ -1,0 +1,98 @@
+/* The question panel: docked at the right of every page, a sheet from below on a phone. Hub tokens only. */
+#hubAsk{color:var(--text)}
+#hubAsk[aria-expanded=true]{background:var(--accent);color:var(--side-bg)}
+.tk{position:fixed;z-index:70;top:var(--tk-top,0);right:0;bottom:0;display:flex;flex-direction:column;width:min(416px,100vw);border-left:1px solid var(--border);background:var(--surface);color:var(--text);transform:translateX(100%);transition:transform var(--dur-drawer) var(--ease-drawer)}
+.tk[hidden]{display:none}
+.tk.is-open{transform:none}
+.tk-hd{display:flex;align-items:center;gap:var(--sp-1);min-height:56px;padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);border-bottom:1px solid var(--border)}
+.tk-hd>div:first-child{flex:1;min-width:0}
+.tk-hd h2{margin:0;font-size:var(--fs-16);font-weight:600;line-height:1.3}
+.tk-hd p{margin:0;overflow:hidden;color:var(--text-2);font-size:var(--fs-12);text-overflow:ellipsis;white-space:nowrap}
+.tk-hd .ui-seg{padding:1px}
+.tk-hd .ui-seg button{min-width:36px;min-height:30px;padding:0 var(--sp-2)}
+.tk-hd [data-a=voice][aria-pressed=false]{color:var(--text-2)}
+.tk-hd [data-a=voice][aria-pressed=true]{background:transparent}
+.tk-b{flex:1;min-height:0;padding:var(--sp-4);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.tk-sec+.tk-sec,.tk-msg+.tk-sec,.tk-hear+.tk-sec{margin-top:var(--sp-5)}
+.tk h3,.tk h4{margin:0 0 var(--sp-2);font-size:var(--fs-13);font-weight:600}
+.tk-sub{margin:0;color:var(--text-2);font-size:var(--fs-12);line-height:1.45}
+/* a question: one line of the list, the arrow says that something follows */
+.tk-q,.tk-t{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-height:var(--tap);padding:var(--sp-2) 0;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);font:inherit;font-size:var(--fs-14);line-height:1.35;text-align:left;cursor:pointer}
+.tk-q>span,.tk-t>span{flex:1;min-width:0}
+.tk-q .ui-ico,.tk-t .ui-ico{color:var(--text-2)}
+.tk-sec>.tk-q:last-child,.tk-f:last-child{border-bottom:1px solid var(--border)}
+.tk-t{min-height:44px;font-weight:600}
+.tk-t[aria-expanded=true] .ui-ico{transform:rotate(180deg)}
+.tk-f__b{padding:0 0 var(--sp-3) var(--sp-3)}
+.tk-f__b>.tk-q:first-child{border-top:0}
+@media (hover:hover){.tk-q:hover>span,.tk-t:hover>span{text-decoration:underline;text-underline-offset:3px}.tk-w:is(a,button):hover .tk-w__n,.tk-h a:hover>span:last-child{text-decoration:underline;text-underline-offset:3px}}
+.tk-pick{display:flex;gap:var(--sp-2)}
+.tk-pick .ui-select{flex:1;min-width:0}.tk-pick select{width:100%}
+.tk-msg,.tk-note{padding:var(--sp-3);border-left:4px solid var(--accent);background:var(--surface-2);font-size:var(--fs-13);line-height:1.5}
+.tk-msg{margin:0}
+.tk-msg b{display:block}
+.tk-msg .tk-act{display:block;margin-top:var(--sp-3)}
+.tk-note{margin-top:var(--sp-3)}
+.tk-note p{margin:0}
+.tk-r{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:48px;font-size:var(--fs-13)}
+.tk-r>:last-child{flex:none;max-width:70%}
+.tk-r .ui-select{width:210px}
+.tk-r .ui-seg button{min-height:34px}
+/* listening: five bars that move while the microphone is on */
+.tk-hear{padding:var(--sp-5) 0;border-block:1px solid var(--border)}
+.tk-hear__s{margin:var(--sp-3) 0 0;color:var(--text-2);font-size:var(--fs-13)}
+.tk-hear__t{min-height:3.9em;margin:var(--sp-2) 0 0;font-size:var(--fs-20);line-height:1.3}
+.tk-wave{display:flex;align-items:center;gap:5px;height:32px}
+.tk-wave i{width:5px;height:100%;background:var(--text);transform:scaleY(.2)}
+[data-on="1"]>.tk-wave i{animation:tk-w 900ms var(--ease-in-out) infinite alternate}
+.tk-wave i:nth-child(2){animation-delay:-300ms!important}.tk-wave i:nth-child(3){animation-delay:-620ms!important}.tk-wave i:nth-child(4){animation-delay:-140ms!important}.tk-wave i:nth-child(5){animation-delay:-480ms!important}
+@keyframes tk-w{to{transform:scaleY(1)}}
+/* the answer */
+/* the way back and the voice stay in view while the text scrolls */
+.tk-top{position:sticky;z-index:1;top:calc(var(--sp-4)*-1);display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:calc(var(--sp-4)*-1) 0 var(--sp-2);background:var(--surface)}
+.tk-back{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:36px;margin-left:-4px;padding:0 var(--sp-2) 0 0;border:0;background:transparent;color:var(--text-2);font:inherit;font-size:var(--fs-13);cursor:pointer}
+.tk .tk-a>h3{margin:0;font-size:var(--fs-20);font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.tk-a>.tk-sub{margin-top:var(--sp-1)}
+.tk-s{margin-top:var(--sp-4)}
+.tk-s p{margin:0 calc(var(--sp-3)*-1);padding:3px var(--sp-3);scroll-margin:56px 0 var(--sp-4);font-size:var(--fs-14);line-height:1.55}
+.tk-s p+p{margin-top:var(--sp-1)}
+.tk-s p[data-on],.tk-h a[data-on]{background:var(--accent-soft)}
+.tk-h a[data-on]{box-shadow:calc(var(--sp-3)*-1) 0 0 var(--accent-soft),var(--sp-3) 0 0 var(--accent-soft)}
+.tk-load{margin:var(--sp-3) 0 0;color:var(--text-2);font-size:var(--fs-13)}
+.tk-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp-4);margin:var(--sp-4) 0 0;border-bottom:1px solid var(--border)}
+.tk-k>div{padding:var(--sp-3) 0;border-top:1px solid var(--border)}
+.tk-k>div:last-child:nth-child(odd){grid-column:1/-1}
+.tk-k dt{color:var(--text-2);font-size:var(--fs-12)}
+.tk-k dd{margin:2px 0 0;font-size:var(--fs-20);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.tk-k .tk-k__t{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--sp-2);margin-top:var(--sp-1);color:var(--text-2);font-size:var(--fs-12);font-weight:400;line-height:1.4}
+.tk-a>.tk-sec,.tk-g{margin-top:var(--sp-5)}
+.tk-l,.tk-h{margin:0;padding:0;list-style:none}
+.tk-w{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px var(--sp-3);align-items:baseline;width:100%;padding:var(--sp-2) 0;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);font:inherit;font-size:var(--fs-13);line-height:1.4;text-align:left;text-decoration:none}
+button.tk-w{cursor:pointer}
+.tk-w b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.tk-w .m3-pb,.tk-w small{grid-column:1/-1}
+.tk-w small{color:var(--text-2);font-size:var(--fs-12)}
+.tk .m3-pb{--m3-rest:color-mix(in srgb,var(--text) 16%,transparent);height:5px;margin:3px 0}
+.tk-d{display:inline-block;width:8px;height:8px;margin-right:var(--sp-2);border-radius:50%;background:var(--ok)}
+.tk-d[data-r=warn]{border-radius:0;background:var(--warn);transform:rotate(45deg) scale(.85)}
+.tk-d[data-r=crit]{border-radius:0;background:var(--crit)}
+.tk-h a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-3);align-items:start;padding:var(--sp-3) 0;border-top:1px solid var(--border);color:var(--text);font-size:var(--fs-13);line-height:1.45;text-decoration:none}
+.tk-h .ui-rag{min-width:70px}
+.tk-src{margin:var(--sp-5) 0 0;color:var(--text-2);font-size:var(--fs-12)}
+.tk-src a{color:inherit}
+.tk-act{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}
+.tk-act .ui-btn{min-height:36px}
+.tk .ui-chart__title{font-size:var(--fs-13)}
+/* where one speaks or types */
+.tk-c{display:flex;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--border);background:var(--surface)}
+.tk-mic{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:var(--r-ctl);background:var(--accent);color:var(--side-bg);cursor:pointer;transition:transform var(--dur-press) var(--ease-out)}
+.tk-mic:active{transform:scale(.96)}
+.tk-mic[aria-pressed=true]{background:var(--text);color:var(--surface)}
+.tk-mic:focus-visible,.tk button:focus-visible,.tk a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.tk-c .ui-input{flex:1;min-width:0;min-height:44px}
+/* wide windows make room for the panel, so nothing of the page is hidden */
+@media (min-width:1180px){html.tk-on .ui-main{margin-right:416px}html.tk-on .ui-topbar{margin-right:-416px}}
+@media screen and (min-width:1180px) and (max-width:1755px){html.tk-on #main[data-sx]>.ui-kpis:is([data-sx-n="6"],[data-sx-n="7"]){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:759px){.tk{top:auto;left:0;height:88dvh;width:auto;border-left:0;border-top:1px solid var(--border);box-shadow:var(--shadow-pop);transform:translateY(100%)}.tk-c{padding-bottom:max(var(--sp-3),env(safe-area-inset-bottom))}.tk-c .ui-input{font-size:var(--fs-16)}.tk-hd .ui-seg button{min-height:36px}html.tk-on .v2-tabbar{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.tk{transition:none}[data-on="1"]>.tk-wave i{animation:none;transform:scaleY(.6)}}
+@media print{.tk,#hubAsk{display:none!important}html.tk-on .ui-main,html.tk-on .ui-topbar{margin-right:0}}

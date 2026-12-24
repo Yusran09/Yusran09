@@ -1,0 +1,129 @@
+# what somebody may say or type -> the locked question it has to lead to. question[:contract, :area, :tag, :items or :many]|sentence ({tag}, {core} … = one tag number of the project in different forms), all in lower or upper case, Indonesian and English mixed
+summary|bisa kamu rangkumkan progres kita saat ini, delaynya seperti apa, statusnya seperti apa, dan apa yang perlu saya highlight
+summary|summarize our current progress what is the delay what is the status and what should I highlight
+summary|gimana status proyek kita
+summary|berikan saya gambaran umum proyek
+summary|project status please
+summary:K2|status kontrak dua
+summary:K1|bagaimana kondisi K1
+summary:K3|status k 3 sekarang
+highlight|apa yang perlu saya highlight hari ini
+highlight|apa saja yang jadi perhatian minggu ini
+highlight|what are the main concerns
+highlight|ada masalah apa di proyek ini
+changes|apa yang berubah sejak minggu lalu
+changes|what changed this week
+decisions|keputusan apa yang pending
+decisions|which approvals are waiting
+progress|berapa progres kita
+progress|progress kita sekarang berapa persen
+progress|what is our actual progress versus plan
+progress|tunjukkan s curve
+progress:K1|progres kontrak satu
+phases|progress dari sisi engineering, procurement, publication
+phases|seputar progress dari sisi engineering procurement dan construction
+phases|status engineering procurement fabrication
+phases|progress per fase
+phases|bagaimana progres konstruksi
+delay|seberapa besar delay kita
+delay|delaynya seperti apa
+delay|kapan first gas
+delay|berapa lama kita terlambat
+delay|when will we finish
+drivers|kenapa proyek ini terlambat
+drivers|apa penyebab delay
+drivers|what is driving the delay
+behind|area mana yang paling tertinggal
+behind|which areas are behind schedule
+behind|bagian mana yang paling telat
+critical|berapa aktivitas kritis
+critical|how many critical activities do we have
+ahead|apa yang jatuh tempo empat minggu ke depan
+ahead|what is coming up next month
+milestones|milestone berikutnya apa
+milestones|next milestone
+dcma|bagaimana kesehatan jadwal
+dcma|berapa skor DCMA
+discipline|status per disiplin
+discipline|bagaimana progres piping
+discipline|progres struktur
+engineering|status engineering bagaimana
+engineering|berapa progres engineering
+engineering|how is engineering doing
+ifc|dokumen IFC mana yang menahan fabrikasi
+ifc|berapa IFC yang belum keluar
+procurement|bagaimana status pengadaan
+procurement|status PO kita
+procurement|procurement status
+longlead|item long lead mana yang telat
+longlead|long-lead items late
+longlead|status kompresor
+fabrication|bagaimana status fabrikasi
+fabrication|status publication di yard
+fabrication|progres publikasi
+modules|modul mana yang paling tertinggal
+modules|which modules are late
+weight|berapa berat topside
+weight|topsides weight versus limit
+marine|status instalasi offshore
+marine|bagaimana instalasi lepas pantai
+onshore|status onshore
+onshore|bagaimana progres LNG
+completion|status completion dan punch list
+completion|berapa punch yang masih terbuka
+completion|how many ITR are done
+interfaces|interface mana yang telat
+manpower|berapa tenaga kerja kita
+manpower|do we have enough people
+manpower|jumlah manpower sekarang
+productivity|bagaimana produktivitas
+productivity|productivity index
+hse|bagaimana kinerja safety
+hse|berapa TRIR kita
+recovery|bagaimana recovery plan
+cost|bagaimana status biaya
+cost|are we over budget
+cost|berapa sisa contingency
+evm|berapa SPI dan CPI
+evm|berapa es pi ai kita
+cashflow|bagaimana cash flow tiga bulan ke depan
+cashflow|berapa yang belum dibayar
+variations|variation order yang pending
+variations|berapa nilai VO yang tertunda
+impact|apa dampaknya ke biaya dan waktu
+impact|berapa denda keterlambatan
+risk|apa risiko terbesar kita
+risk|top risks
+place:F20-M05|status modul lima
+place:F20-M05|bagaimana progres modul 5
+place:F20-M07|MEG regeneration
+place:F20-M05|gas dehydration status
+place:F10-Z08|bagaimana status living quarters
+place:F10-Z07|turret zone
+place:F10-Z03|F10-Z03
+place:F10|bagaimana status hull
+place:F10|progres lambung kapal
+place:F20|status topsides
+place:F20|section F20
+place:F60|status sumur
+place:F20-M11|flare
+place:many|status kompresi gas
+place:many|cargo tanks
+place:F10-Z01|engine room
+place:tag|{tag}
+place:tag|bagaimana status {tag} sekarang
+place:tag|status {core}
+place:tag|status tag {said}
+place:tag|{said} statusnya bagaimana
+place:tag|what is the status of {spelled}
+place:tag|bagaimana progres {strip}
+place:tag|status nomor {number}
+place:items|status {stem}
+place:items|bagaimana kompresor {stem}
+go:cost|buka halaman cost
+go:schedule|open the schedule page
+go:model|buka model 3D
+go:reports|buka reports
+go:completion|open completion
+near|halo apa kabar cuaca hari ini
+near|asdf qwer

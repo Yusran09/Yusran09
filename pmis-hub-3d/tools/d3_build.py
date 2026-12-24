@@ -3,13 +3,14 @@ usage: python3 -I d3_build.py <input hub> <output hub> [--no-pack]
 Text in, text out: the settings block and every existing module stay as they are. Running it on its own output replaces the added blocks.
 Needs esbuild (env ESBUILD, else from PATH) and node (env NODE, else from PATH). --no-pack keeps the script blocks of the earlier layers readable.
 The page modules are stored compressed: HUB.unzip("…") of src/unzip.js unpacks them on the first visit, so the file has room for the 3D model."""
-import base64, os, pathlib, re, subprocess, sys, zlib
+import os, pathlib, re, subprocess, sys; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from d3_pack import CALL, pack, unpack
 
 P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 ARG = [a for a in sys.argv[1:] if not a.startswith('--')]; PACK = '--no-pack' not in sys.argv
 ESB = os.environ.get('ESBUILD', 'esbuild'); ENV = dict(os.environ)
 if os.environ.get('NODE'): ENV['PATH'] = str(pathlib.Path(os.environ['NODE']).parent) + ':' + ENV['PATH']
-VER = '1.9'
+VER = '1.10'
 
 
 def esbuild(args, text=None):
@@ -27,14 +28,13 @@ def sub1(t, a, b, what):
 safe = lambda js: js.replace('</script', '<\\/script').strip()
 
 
-def zipped(js):
-    c = zlib.compressobj(9, zlib.DEFLATED, -15, 9); return 'HUB.unzip("%s");' % base64.b64encode(c.compress(js.encode()) + c.flush()).decode()
+zipped = lambda js: 'HUB.unzip("%s");' % pack(js)
 
 
 t = pathlib.Path(ARG[0]).read_text(encoding='utf-8'); size0 = len(t.encode()); settings = re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0)
 
 # remove the blocks of an earlier run
-t = re.sub(r'\n?<style id="x3-css">.*?</style>', '', t, flags=re.S); t = re.sub(r'\n?<script id="x3-layer">.*?</script>', '', t, flags=re.S); t = re.sub(r'\n?<script type="text/x-adh-module" data-mod="model">.*?</script>', '', t, flags=re.S)
+t = re.sub(r'\n?<style id="x3-css">.*?</style>', '', t, flags=re.S); t = re.sub(r'\n?<script id="x3-layer">.*?</script>', '', t, flags=re.S); t = re.sub(r'\n?<script type="text/x-adh-module" data-mod="(?:model|ask)">.*?</script>', '', t, flags=re.S)
 t = t.replace(',["model","quantity","3D model","3D model"]', '')
 
 # navigation and version
@@ -107,20 +107,22 @@ base, n = re.subn(r'((?:^|(?<=[}{>\s]))(?::root[^{}]*|\.ui-paper))\{([^{}]*)\}',
 t = t[:a] + base + t[b:]
 
 # styles
-css = ''.join((SRC / f).read_text(encoding='utf-8') for f in ('sections.css', 'model.css', 'look.css') if (SRC / f).exists())
+css = ''.join((SRC / f).read_text(encoding='utf-8') for f in ('sections.css', 'model.css', 'look.css', 'ask.css') if (SRC / f).exists())
 css = esbuild(['--loader=css', '--minify-whitespace'], css).strip(); at = t.rindex('</style>', 0, t.index('</head>')) + 8
-t = t[:at] + '\n<style id="x3-css">/* ADH PMIS Hub · View layer %s – section buttons and 3D model, Tideline tokens only */%s</style>' % (VER, css) + t[at:]
+t = t[:at] + '\n<style id="x3-css">/* ADH PMIS Hub · View layer %s – section buttons, 3D model and question panel, Tideline tokens only */%s</style>' % (VER, css) + t[at:]
 
-# always-on layer: section buttons, links to the 3D page
-lay = [f for f in ('unzip.js', 'sections.js', 'links.js') if (SRC / f).exists()]
+# always-on layer: section buttons, links to the 3D page, the microphone in the header
+lay = [f for f in ('unzip.js', 'sections.js', 'links.js', 'mic.js') if (SRC / f).exists()]
 if lay:
     js = safe(esbuild(['--loader=js', '--minify'], ''.join((SRC / f).read_text(encoding='utf-8') for f in lay)))
-    at = t.index('<script type="text/x-adh-module"'); t = t[:at] + '<script id="x3-layer">/* ADH PMIS Hub View layer %s – page modules, section buttons, 3D links */%s</script>\n' % (VER, js) + t[at:]
+    at = t.index('<script type="text/x-adh-module"'); t = t[:at] + '<script id="x3-layer">/* ADH PMIS Hub View layer %s – page modules, section buttons, 3D links, microphone */%s</script>\n' % (VER, js) + t[at:]
 
-# 3D page: engine, model and page in one module, always compressed
+# 3D page (engine, model and page) and question panel: one module each, always compressed
 mod = esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'm3' / 'page.js')])
 stub = '/* ADH PMIS Hub · 3D model (#/model[/<area>][?tag=|block=|part=]) – engine, FPSO model and page */' + zipped(mod)
-at = t.rindex('</script>') + 9; t = t[:at] + '\n<script type="text/x-adh-module" data-mod="model">' + stub + '</script>' + t[at:]
+talk = esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'talk' / 'ask.js')])
+tstub = '/* ADH PMIS Hub · Question panel – microphone, locked questions, answers from the project tables */' + zipped(talk)
+at = t.rindex('</script>') + 9; t = t[:at] + ''.join('\n<script type="text/x-adh-module" data-mod="%s">%s</script>' % x for x in (('model', stub), ('ask', tstub))) + t[at:]
 
 # make room: minify the two calculation layers after their libraries (both libraries stay byte for byte) and compress the page modules
 if PACK:
@@ -132,7 +134,8 @@ if PACK:
 
     def small(m):
         head, name, body = m.group(1), m.group(2), m.group(3); note = re.match(r'\s*(/\*.*?\*/)', body, re.S)
-        if name == 'model' or body.lstrip().startswith('HUB.unzip(') or len(body) < 3000: return m.group(0)
+        if name in ('model', 'ask') or len(body) < 3000: return m.group(0)
+        if CALL.search(body): return head + CALL.sub(lambda x: zipped(unpack(x.group(1)))[:-1], body) + '</script>'   # packed by an earlier run
         js = body[note.end():] if note else body
         if body.count('\n') >= 20: js = esbuild(['--loader=js', '--minify'], '(function(ADH,HUB){' + body + '\n})(ADH,HUB)')
         return head + (re.sub(r'\s+', ' ', note.group(1)) if note else '') + zipped(js.replace('<\\/script', '</script')) + '</script>'
@@ -140,4 +143,4 @@ if PACK:
 
 assert re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0) == settings, 'settings changed'
 pathlib.Path(ARG[1]).parent.mkdir(parents=True, exist_ok=True); pathlib.Path(ARG[1]).write_text(t, encoding='utf-8')
-print('in %d B · 3D module %d B (raw %d) · css %d B · out %d B · room %d B' % (size0, len(stub), len(mod), len(css), len(t.encode()), 1024000 - len(t.encode())))
+print('in %d B · 3D module %d B (raw %d) · question panel %d B (raw %d) · css %d B · out %d B · room %d B' % (size0, len(stub), len(mod), len(tstub), len(talk), len(css), len(t.encode()), 1024000 - len(t.encode())))

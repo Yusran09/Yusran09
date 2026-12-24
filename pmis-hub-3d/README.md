@@ -1,10 +1,11 @@
-# ADH PMIS Hub – 3D model, section buttons and look
+# ADH PMIS Hub – ask the project, 3D model, section buttons and look
 
-Source of the 1.9 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds three things to the screened P8 hub:
+Source of the 1.10 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds four things to the screened P8 hub:
 
-1. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object. Open an area to see it in full detail, list what it holds, cut through it or walk around inside. Eight statistics colour the model and rank the areas.
-2. **Section buttons** on every page: one button per section instead of one long scroll. 21 pages, 93 sections. The first section of a page holds its figures and its main chart and fits one screen.
-3. **The look**: colours, corners, tiles and plain words for the whole hub, see *Colours and look*.
+1. **Ask the project**: a microphone on every page. Say, type or choose one of 35 locked questions, in Indonesian or English. The answer appears at once, with figures from the project tables, and is read aloud. See *Ask the project*.
+2. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object. Open an area to see it in full detail, list what it holds, cut through it or walk around inside. Eight statistics colour the model and rank the areas. A briefing reads the status of the project, a section, an area or one tag aloud while the model shows it.
+3. **Section buttons** on every page: one button per section instead of one long scroll. 21 pages, 93 sections. The first section of a page holds its figures and its main chart and fits one screen.
+4. **The look**: colours, corners, tiles and plain words for the whole hub, see *Colours and look*.
 
 | Route | Page |
 |---|---|
@@ -44,13 +45,40 @@ Source of the 1.9 layer of the ADH PMIS Hub, the single-file front end of the pr
 | `src/m3/contents.js` | Contents of an area: levels, groups, items, record of an item |
 | `src/m3/inside.js` | Going inside: walking, looking, stairs, plan, touch pad |
 | `src/m3/stats.js` | The eight statistics |
+| `src/m3/brief.js`, `say.js` | Status of a place in sentences, and the strip that reads them with the model |
+| `src/mic.js` | The microphone button in the header; loads the question panel on the first click |
+| `src/talk/ask.js`, `src/ask.css` | The question panel: listening, typing, list of questions, answer |
+| `src/talk/match.js` | The locked questions, the words that lead to them, contracts, areas and tags |
+| `src/talk/answers.js` | One answer per question, computed by the modules of the pages |
+| `src/talk/listen.js`, `speech.js`, `voice.js`, `words.js` | Speech to text, reading aloud, voice settings, numbers and abbreviations the way they are said |
 | `src/unzip.js` | Unpacks the page modules on the first visit |
 | `tools/build.sh` | The build with all checks |
 | `tools/d3_build.py` | Adds the layer to a hub file (text in, text out) |
+| `tools/d3_pack.py` | Packs page modules into the file |
 | `tools/d3_gates.py` | Release gates |
 | `tools/d3_testdata.py`, `d3_teststats.py` | Test data with the project coding, and the tables of the statistics |
 | `tools/d3_sections.py`, `d3_act_sections.py`, `d3_act_model.py`, `d3_act_detail.py`, `d3_compare.py`, `d3_common.py` | Browser tests |
+| `tools/d3_act_voice.py`, `d3_speech.js`, `d3_questions.txt` | Tests of the questions and the voice, with a simulated microphone and simulated voices |
+| `docs/Daftar_Pertanyaan.md` | The locked questions with their figures, source tables and rules (Indonesian) |
 | `docs/3D_Section_Catatan.md` | Notes (Indonesian) |
+
+## Ask the project
+
+| Step | What happens |
+|---|---|
+| Click the microphone | The panel opens beside the page and listens. On the first use it asks before it listens |
+| Say, type or choose | Words lead to one of the locked questions. Without a clear winner the three closest ones are offered; nothing is guessed |
+| Answer | Indicators, sentences, a list with bars, and a chart where it helps. The sentences are read aloud unless the speaker is off |
+| Open the page | Goes to the page that owns the figures |
+
+- The contract filter applies. A contract named in the question wins over the filter.
+- A module, a section, an area or a tag number can be asked for by name, also when spelled ("ka dua satu nol satu a"). If several match, the panel shows the choice.
+- An answer uses the same calculation as its page. Where a page weighs its items in its own way, the answer names the basis, so 98.9% by purchase order value and 80.6% on the S-curve do not sound like a contradiction. A list that does not hold all contracts is named as such.
+- A role without cost data gets no amounts, in any answer.
+
+The questions, their parameters, source tables and the rules behind the highlights are in `docs/Daftar_Pertanyaan.md`. The build stops when a question has no answer or is missing in that list.
+
+**Speech.** Reading aloud uses a voice of the device by default; voices that send the text to a service of the browser are marked and used only when somebody chooses one. Listening uses the speech recognition of the browser: Chrome and Edge have it, and send the recorded speech to their own service to turn it into text. The panel says so before the first use. Where a browser has no recognition or the microphone is blocked, typing and the list work the same way.
 
 ## Colours and look
 
@@ -90,6 +118,20 @@ The print button of a page prints all of its sections, on A4 landscape, whatever
 | Item | Zoom, show only, hide. Parts in front of the item are cut away |
 | Go inside | Walk with W A S D or the arrow keys, drag to look, double-click to go to a place, arrows in the bar for the next deck, a small plan with your place. On a phone a touch pad. Walls and equipment stop you, stairs take you up |
 | Section | A cut along one of three directions, moved with a slider, from either side, for the whole model or the opened area |
+
+### Briefing
+
+The button Briefing in the toolbar, or the speaker in the panel, reads the status aloud, sentence by sentence, in a strip below the model. The model takes the colours of the sentence that is read: progress, delay, float, the disciplines behind plan. At the end everything is as it was before.
+
+| Choice | What is read |
+|---|---|
+| Status of this place | What is open now: project, section, area, group or tag |
+| Areas that need attention | A round: the camera goes to each of them, the largest gap first. A click on the model ends it |
+| All sections, one by one · All areas of a section | The same as a round through the project or one section |
+| Speak when I select something | Every selection is read |
+| Copy the text | The status as text, for a report or a message |
+
+Space pauses and goes on, Escape ends. The buttons of the strip go one sentence, or one area in a round, back or forward.
 
 ### Statistics
 
@@ -141,7 +183,9 @@ cp /path/to/ADH_PMIS_Hub_P8.html.txt in/         # the released P8 hub, or build
 PY=python3 NODE=node ESBUILD=esbuild bash tools/build.sh
 ```
 
-The build stops at the first failure. Gates: size under 1000 KB; `API_URL` line and settings block identical to the input; all page modules kept; both calculation libraries byte for byte; new styles use defined tokens only (the five steps of the progress colour scale are the one documented exception); contrast of both themes; headings without table names or rule numbers; no phase references, rule IDs or demo wording in new strings; no outside address; every packed module unpacks to exactly its source and is valid; the 3D page uses no WebGL; every page has buttons and every card in the map exists. Then the P7 and P8 gates and the 66 unit tests of `recovery_calc`.
+With `zopfli` in the Python environment (`pip install zopfli`) the file is about 10 KB smaller. It is optional: the file also stays under the size limit without it.
+
+The build stops at the first failure. Gates: size under 1000 KB; `API_URL` line and settings block identical to the input; all page modules kept; both calculation libraries byte for byte; new styles use defined tokens only (the five steps of the progress colour scale are the one documented exception); contrast of both themes; headings without table names or rule numbers; no phase references, rule IDs or demo wording in new strings; no outside address; every packed module unpacks to exactly its source and is valid; the 3D page uses no WebGL; every page has buttons and every card in the map exists; every locked question has a page, an answer and a line in the list. Then the P7 and P8 gates and the 66 unit tests of `recovery_calc`.
 
 To stay under the size limit all page modules are stored compressed inside the file, `HUB.unzip("…")`, and unpacked on the first visit. The small unpacker needs no feature of the browser. The readable layers of P7 and P8 are minified; their calculation libraries are left as they are. `d3_build.py … --no-pack` writes a readable file.
 
@@ -159,10 +203,12 @@ python3 -I tools/d3_act_model.py $H mouse          # also: touch, read, state, k
 python3 -I tools/d3_act_model.py $H crash          # the graphics process stops five times; also: refused, silent, broken, stopped (helpers), frame, csp (nested frames as in Apps Script)
 python3 -I tools/d3_act_detail.py $H areas:1/3     # every area in full detail, every item drawn once; also: contents, walk, pad, section; D3_DEV=mobile for the phone
 D3_SCOPE=K1 python3 -I tools/d3_act_detail.py $H stats      # every statistic against the page that owns the figure; also without D3_SCOPE, and: empty (data set of folder 1)
+python3 -I tools/d3_act_voice.py $H match          # 128 sentences lead to the right question; also: answers, then first (every question as the first one), panel, states, strip, rounds, phone
+D3_SCOPE=K1 python3 -I tools/d3_act_voice.py $H answers     # every answer in both languages for one contract
 python3 -I tools/d3_act_sections.py $H nav         # also: filter, print, phone
 D3_SIZE=1920x917 python3 -I tools/d3_act_sections.py $H fit   # every section fits the window, with real scroll bars
 python3 -I tools/d3_compare.py ../pmis-hub-p8/build/real/ADH_PMIS_Hub_P8.html $H "executive;cost;recovery"
 python3 -I tools/d3_common.py                      # stops the mock
 ```
 
-The test data are synthetic. They check layout, wording and behaviour, not project figures.
+The test data are synthetic. They check layout, wording and behaviour, not project figures. The microphone and the voices are simulated in the tests; how well a browser understands a real voice has to be tried on the device.

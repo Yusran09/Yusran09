@@ -12,11 +12,11 @@ export const partKey = (o) => (o.it ? (o.k === 'pip' ? 'vlv' : 'ins') : o.k === 
 const KIND = { vlv: { k: 'pip', it: 1 }, ins: { k: 'ei', it: 1 }, eq: { k: 'eq' } };
 
 /** an item of the tag register: t = its row, c = group, u = area, n = name. Many registers give all valves and instruments the same description: then the type says more */
-export function record(tag) {
-  const B = K.B, m = K.rec || (K.rec = new Map()); let q = m.get(tag); if (q) return q;
-  if (!K.same) { K.same = {}; (B.d.tagL || []).forEach((t) => { const d = t.tag_desc || ''; K.same[d] = (K.same[d] || 0) + 1; }); }
+export function record(tag, k = K) {
+  const B = k.B, m = k.rec || (k.rec = new Map()); let q = m.get(tag); if (q) return q;
+  if (!k.same) { k.same = {}; (B.d.tagL || []).forEach((t) => { const d = t.tag_desc || ''; k.same[d] = (k.same[d] || 0) + 1; }); }
   const t = B.d.tag[tag] || { tag_no: tag }, y = String(t.tag_type || ''), c = /valve/i.test(y) ? 'vlv' : /instr/i.test(y) ? 'ins' : 'eq', mod = B.mods.find((x) => x.no === t.module_no), a = t.area_code, d = String(t.tag_desc || '').trim(), ty = c === 'eq' ? '' : TYPE[typeOf(tag)];
-  q = { tag, t, c, u: K.has[a] ? a : mod ? mod.u : a, ty, n: ty && (!d || K.same[t.tag_desc] > 12) ? ty : d || ty || tag }; m.set(tag, q); return q;
+  q = { tag, t, c, u: k.has[a] ? a : mod ? mod.u : a, ty, n: ty && (!d || k.same[t.tag_desc] > 12) ? ty : d || ty || tag }; m.set(tag, q); return q;
 }
 const items = (u) => { const m = K.its || (K.its = new Map()); if (!m.has(u)) m.set(u, (K.B.d.tagL || []).filter((t) => record(t.tag_no).u === u).map((t) => record(t.tag_no))); return m.get(u); };
 

@@ -18,7 +18,7 @@ export async function bind(scope) {
   const areas = Object.values(d.area || {}).filter((a) => a.area_code).sort((a, b) => (a.area_code < b.area_code ? -1 : 1));
   const short = (s) => String(s || '').replace(/\s*\(.*$/, '').trim();
   B.fname = (f) => { const o = d.fac[f] || {}; return short(o.facility_name) || o.facility_short || f; };
-  B.unit = (k) => B.U[k] || B.F[k] || (k === 'ALL' ? B.all : null);
+  B.unit = (k) => B.F[k] || B.U[k] || (k === 'ALL' ? B.all : null);      // milestones can carry the code of the facility as their area
   const unit = (k, f) => B.U[k] || (B.U[k] = mk(k, short((d.area[k] || {}).area_name) || k, f));
   areas.forEach((a) => unit(a.area_code, a.facility_code)); B.all = mk('ALL', 'Whole project');
   const fold = (m, s) => { m.b += s.b; m.p += s.p; m.e += s.e; m.n += s.n; m.crit += s.crit; m.open += s.open; if (s.tf != null && (m.tf == null || s.tf < m.tf)) m.tf = s.tf; if (s.ff > m.ff) m.ff = s.ff; if (s.bf > m.bf) m.bf = s.bf; };

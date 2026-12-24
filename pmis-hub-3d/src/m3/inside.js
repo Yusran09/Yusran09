@@ -34,7 +34,7 @@ export function walked(move) {
   const L = K.rooms || (K.rooms = [...K.can].map((u) => ({ u, b: boxOf(u) })).filter((r) => r.b).sort((a, b) => (a.b[3] - a.b[0]) * (a.b[4] - a.b[1]) - (b.b[3] - b.b[0]) * (b.b[4] - b.b[1]))), q = L.find((r) => has(r.b, 0)); return q ? q.u : n.u;
 }
 /** the drawing of the next area is there: its floors count from now on, the panel follows */
-export function arrive(F) { if (!K.in || !F || F.u === K.in.u) return; K.in = { u: F.u, i: deckAt(F, K.E.at()[2] - EYE) }; K.E.ground = floorOf(F).step; plan(); if (S.u !== F.u) select(F.u, null, ''); }
+export function arrive(F) { if (!K.in || !F || F.u === K.in.u) return; K.in = { u: F.u, i: deckAt(F, K.E.at()[2] - EYE) }; K.E.ground = floorOf(F).step; plan(); if (S.u !== F.u) select(F.u, null, 'walk'); }
 
 /** go to a drawn object (one), or to the point that was double-clicked (h = hit, p = place on the screen); true = there is a place to stand */
 export function tour(one, h, p) {

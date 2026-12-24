@@ -1,11 +1,11 @@
 """Release gates for the hub with the 3D model page and the section buttons. One line per gate; exit 1 when any fails.
 usage: python3 -I d3_gates.py <input hub> <built hub>          (node from $NODE, else from PATH)
 The P7 and P8 gates run on the readable build (--no-pack), see build.sh."""
-import base64, collections, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, zlib
+import collections, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from d3_pack import CALL as PACK, unpack as plainjs
 
 P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 a, b = (pathlib.Path(p).read_text(encoding='utf-8') for p in sys.argv[1:3]); FAILS = []
-PACK = re.compile(r'HUB\.unzip\("([A-Za-z0-9+/=]+)"\)'); plainjs = lambda s: zlib.decompress(base64.b64decode(s), -15).decode()
 u = PACK.sub(lambda m: plainjs(m.group(1)), b)                                                    # the hub with its page modules unpacked
 
 
@@ -18,7 +18,7 @@ def gate(name, ok, info=''):
 size = len(b.encode()); gate('size under 1000 KB', size < 1024000, '%d B, room %d B' % (size, 1024000 - size))
 api = lambda t: re.findall(r'(?m)^API_URL\s*=.*$', t); sett = lambda t: re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0)
 gate('API_URL line and settings block identical to the input', len(api(a)) == 1 and api(a) == api(b) and sett(a) == sett(b))
-mods = lambda t: re.findall(r'<script type="text/x-adh-module" data-mod="(\w+)"', t); gate('all page modules kept, one added', mods(b) == mods(a) + ['model'], '%d modules' % len(mods(b)))
+mods = lambda t: re.findall(r'<script type="text/x-adh-module" data-mod="(\w+)"', t); gate('all page modules kept, two added', mods(b) == mods(a) + ['model', 'ask'], '%d modules' % len(mods(b)))
 
 
 def lib(t, name):
@@ -63,7 +63,7 @@ h = hits(r'(?<![.\w-])(?:demo|Demo|DEMO|mock|Mock|soon|Soon|TODO|lorem|placehold
 net = [u for u in re.findall(r'https?://[^\s"\'`)]+', src + css) if 'www.w3.org' not in u]; gate('no outside address in the new code', not net, net[:3])
 
 # 4. page modules: stored compressed; the unpacker of the hub itself (first part of the view layer) has to return each one exactly, and each has to be valid JavaScript
-RUNNER = """const vm = require('vm'), fs = require('fs'), [layer, packs] = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), got = [], c = vm.createContext({ window: { HUB: {}, ADH: {} }, atob, TextDecoder, put: (s) => got.push(s) });
+RUNNER = """const vm = require('vm'), fs = require('fs'), [layer, packs] = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), got = [], c = vm.createContext({ window: { HUB: {}, ADH: {} }, TextDecoder, put: (s) => got.push(s) });
 vm.runInContext('Function = function (a, b, code) { put(code); return function () {} }', c); try { vm.runInContext(layer, c); } catch (e) {}
 console.log(JSON.stringify(packs.map(([name, p]) => { got.length = 0; let bad = ''; try { c.window.HUB.unzip(p); vm.compileFunction(got[0], ['ADH', 'HUB']); } catch (e) { bad = String(e).slice(0, 160); } return [name, require('crypto').createHash('sha256').update(got[0] || '').digest('hex'), bad]; })));"""
 blocks = re.findall(r'<script type="text/x-adh-module" data-mod="(\w+)">(.*?)</script>', b, re.S); packs = [(n, m.group(1)) for n, s in blocks for m in [PACK.search(s)] if m]; MODS = {n: plainjs(p) for n, p in packs}; js = MODS.get('model', '')
@@ -81,5 +81,10 @@ m = re.search(r'var MAP = \{(.*?)\n  \};', (SRC / 'sections.js').read_text(encod
 none = [k for k in mods(a) if k not in MAP and k not in ('reports', 'input', 'xlib')]; gate('every page has section buttons', not none, ', '.join(none) or '%d pages, %d sections' % (len(MAP), sum(len(v.split('|')) for v in MAP.values())))
 own = {'k', 'k1', 'k2', 'hero', 'lens'}; ids = {c.split('/')[0] for v in MAP.values() for s in v.split('|') for c in s.split(':')[1].split(',')} - own
 gone = sorted(i for i in ids if not re.search(r'["\'`]%s["\'`]|id=\\?["\']?%s\b' % (re.escape(i), re.escape(i)), rest)); gate('every card named in the section map exists', not gone, ', '.join(gone) or '%d cards' % len(ids))
+
+# 6. the locked questions of the microphone: each has a page and an answer and stands, in both languages, in the list for the user
+Q = re.findall(r"^  \['(\w+)', '\w+', '(\w+)', '([^']*)', '([^']*)'", (SRC / 'talk' / 'match.js').read_text(encoding='utf-8'), re.M); ans = (SRC / 'talk' / 'answers.js').read_text(encoding='utf-8'); doc = (SRC.parent / 'docs' / 'Daftar_Pertanyaan.md').read_text(encoding='utf-8')
+miss = [q for q, page, en, lo in Q if not re.search(r'^  async \*?%s\(' % q, ans, re.M) or '"%s"' % page not in b or '*%s*' % en not in doc or '| %s<br>' % lo not in doc]; gate('every locked question has a page, an answer and a line in the list', len(Q) > 30 and not miss, ', '.join(miss) or '%d questions' % len(Q))
+gone = sorted({t for t in re.findall(r'`((?:fact|dim|recovery)_\w+)`', doc) if t not in rest}); gate('every table named in the list is read by the hub', not gone, ', '.join(gone))
 
 print('gates failed:', len(FAILS)); sys.exit(1 if FAILS else 0)
