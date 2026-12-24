@@ -1,12 +1,16 @@
-/* Test only: a browser with voices and a microphone. __said = what was read, __speed = pace, __heard = what the microphone hears next,
-   __mic = error it reports, __voices = other list of voices, __alive = false: voices that never start. */
+/* Test only: a browser with voices and a microphone. __utt = texts the voice was given (at, end = when), __said = sentences it has reached so far, __speed = pace, __flat = 1: a voice without word marks,
+   __heard = what the microphone hears next, __mic = error it reports, __voices = other list of voices, __alive = false: voices that never start. */
 (() => {
   const V = [['Damayanti', 'id-ID', 1], ['Google Bahasa Indonesia', 'id-ID', 0], ['Daniel', 'en-GB', 1], ['Google US English', 'en-US', 0]].map(([name, lang, l]) => ({ name, lang, localService: !!l, voiceURI: name, default: false }));
-  window.__said = []; window.__speed = 1; window.__alive = true; let cur = null, tm = 0;
+  window.__said = []; window.__utt = []; window.__speed = 1; window.__flat = 0; window.__alive = true; let cur = null, tm = 0;
   const syn = {
     speaking: false, pending: false, getVoices: () => window.__voices || V, addEventListener() {}, pause() {}, resume() {},
-    speak(u) { if (!u.text.trim()) return; cur = u; syn.speaking = true; __said.push({ t: u.text, v: u.voice && u.voice.name, l: u.lang, r: u.rate, at: Math.round(performance.now()) }); if (!window.__alive) return; setTimeout(() => u.onstart && u.onstart({}), 5); tm = setTimeout(() => { syn.speaking = false; cur = null; if (u.onend) u.onend({}); }, Math.max(20, u.text.length * 60 / __speed)); },
-    cancel() { clearTimeout(tm); const u = cur; cur = null; syn.speaking = false; if (u) setTimeout(() => u.onerror && u.onerror({ error: 'canceled' }), 0); },
+    speak(u) {
+      if (!u.text.trim()) return; cur = u; syn.speaking = true; const e = { v: u.voice && u.voice.name, l: u.lang, r: u.rate }, now = () => Math.round(performance.now()), S = [...u.text.matchAll(/\S.*?[.!?](?=\s+[^a-z]|$)|\S.*$/g)].map((m) => [m.index, m[0]]);
+      const q = Object.assign({ t: u.text, at: now(), n: S.length }, e); __utt.push(q); const say = () => { const [i, t] = S.shift(); __said.push(Object.assign({ t, at: now() }, e)); if (i && !window.__flat && u.onboundary) u.onboundary({ name: 'word', charIndex: i }); }; say(); if (!window.__alive) return;
+      setTimeout(() => u.onstart && u.onstart({}), 5); let pos = 0, last = performance.now(); clearInterval(tm); tm = setInterval(() => { const n = performance.now(); pos += ((n - last) / 60) * __speed; last = n; while (cur === u && S.length && pos >= S[0][0]) say(); if (cur !== u || pos < u.text.length) return; clearInterval(tm); syn.speaking = false; cur = null; q.end = now(); if (u.onend) u.onend({}); }, 10);
+    },
+    cancel() { clearInterval(tm); const u = cur; cur = null; syn.speaking = false; if (u) setTimeout(() => u.onerror && u.onerror({ error: 'canceled' }), 0); },
   };
   Object.defineProperty(window, 'speechSynthesis', { value: syn, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; };
   window.__heard = ''; window.__mic = ''; window.__ears = 0;

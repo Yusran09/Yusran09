@@ -67,7 +67,7 @@ export function field(V, f) {
 
   /* export pipeline: end termination, route to the coast */
   const pu = U('pipe'), [sx, sy] = SHORE; ob(pu, 'pipe', 'Pipeline end termination', { d: 'SUB' }); M.ord(0.5); M.edge = true; M.mat(m.dark, 245).cube(EX[0], EX[1], BED, 17, 11, 1.4); M.edge = false; M.mat(m.sub, 255, 80); for (const x of [-7, 7]) for (const y of [-4, 4]) M.beam([EX[0] + x, EX[1] + y, BED + 1.4], [EX[0] + x * 0.5, EX[1] + y * 0.5, BED + 7], 0.7, 0.7); M.cyl([EX[0] - 6, EX[1], BED + 3.6], [EX[0] + 6, EX[1], BED + 3.6], 1.2, 1.2, S(12), 3);
-  const R = curve([[EX[0] - 6, EX[1] + 1, 0], [-70, 262, 0], [-140, 314, 0], [-176, 342, 0], [-196, 362, 0], [-210, 378, 0], [-220, 390, 0], [-226, 404, 0]], 6).map((p, i) => [p[0], p[1], i ? ground(p[0], p[1]) + 1.5 : BED + 2]), kp = Math.max(1, Math.min(12, f.kp && f.kp.length ? f.kp.length : 4));
+  const R = curve([[EX[0] - 6, EX[1] + 1, 0], [-70, 262, 0], [-140, 314, 0], [-172, 340, 0], [-190, 357, 0], [-208, 374, 0], [-228, 392, 0], [-282, 395, 0]], 6).map((p, i) => [p[0], p[1], i ? ground(p[0], p[1]) + 1.5 : BED + 2]), kp = Math.max(1, Math.min(12, f.kp && f.kp.length ? f.kp.length : 4));
   for (let k = 0; k < kp; k++) { const t = tag(f.kp, k); ob(t.u || pu, 'pipe', t.n || 'Pipeline section ' + (k + 1), { d: 'SUB', tag: t.id, kp: k }); M.ord((p) => (p[0] - TX) / -350); M.mat(k % 2 ? m.yel : m.gas, 255, 80).pipe(cut(R, k / kp, (k + 1) / kp), 1.2, 8, 0); }
 
   /* coast block with the receiving facility and the LNG train */
@@ -80,7 +80,7 @@ export function field(V, f) {
   part(orf, 'eq', 'Pig receiver', 'MEC', -50, -48, () => { M.mat(m.yel, 255, 90).cyl([-9, 0, 2], [4, 0, 2], 0.9, 0.9, S(14), 3, 80); M.cyl([4, 0, 2], [9, 0, 2], 1.4, 1.4, S(14), 3, 80); M.mat(m.steel).cube(-4, 0, 0, 1, 2, 1.2); M.cube(6, 0, 0, 1, 2, 0.8); }, 'V');
   part(orf, 'eq', 'Filter separators', 'MEC', -22, -46, () => { E.vh(0, -4, 0, 12, 1.5, m.gas); E.vh(0, 2.4, 0, 12, 1.5, m.gas); }, 'V'); part(orf, 'eq', 'Fiscal metering skid', 'INS', -8, -20, () => { M.mat(m.steel).cube(0, 0, 0, 13, 9, 0.4); for (const y of [-3, -1, 1, 3]) M.mat(m.gas, 255, 100).cyl([-6, y, 1.8], [6, y, 1.8], 0.42, 0.42, S(10), 3); M.mat(m.pack, 255, 90); for (const y of [-3, -1, 1, 3]) M.cube(0, y, 1.3, 1.6, 0.9, 1.5); }, 'X');
   part(U('orf2'), 'lq', 'Control building', 'CIV', -10, 2 - 6, () => { E.bx(0, 0, 0, 16, 8, 5, m.white); }, 'X'); part(orf, 'eq', 'Vent stack', 'MEC', -76, 4, () => { M.mat(m.steel, 255).lattice([0, 0, 0], [0, 0, 34], 3.4, 1.4, 9, 0.3); M.mat(m.gas, 255, 90).cyl([0, 0, 0], [0, 0, 36], 0.5, 0.5, S(10), 2); }, 'F');
-  pipes(orf, 'Receiving facility piping', [[[[-32, -56, 1.5], [-32, -48, 2.2], [-58, -48, 4.6], [-78, -48, 4.6], [-78, -23, 4.6], [-77, -10, 4.6]], 0.8, m.gas], [[[-20, -12, 4.4], [-14, -12, 6], [-28, -34, 6], [-28, -40, 6.4]], 0.6, m.gas], [[[-16, -44, 5], [-4, -44, 5], [-4, -30, 5], [-14.4, -20, 4.3]], 0.6, m.gas], [[[-1.5, -20, 4.3], [8, -20, 4.3], [8, 10, 4.3], [34, 10, 7.5]], 0.6, m.gas]]);
+  pipes(orf, 'Receiving facility piping', [[[[-32, -62, ground(sx - 32, sy - 35) - 1], [-32, -48, 2.2], [-58, -48, 4.6], [-78, -48, 4.6], [-78, -23, 4.6], [-77, -10, 4.6]], 0.8, m.gas], [[[-20, -12, 4.4], [-14, -12, 6], [-28, -34, 6], [-28, -40, 6.4]], 0.6, m.gas], [[[-16, -44, 5], [-4, -44, 5], [-4, -30, 5], [-14.4, -20, 4.3]], 0.6, m.gas], [[[-1.5, -20, 4.3], [8, -20, 4.3], [8, 10, 4.3], [34, 10, 7.5]], 0.6, m.gas]]);
   pad(lng, 14, -14, 126, 136, 'LNG train foundations');
   part(lng, 'eq', 'Main cryogenic exchanger', 'MEC', 46, 26, () => { M.mat(m.steel, 245).cube(0, 0, 0, 11, 11, 3); E.vv(0, 0, 2, 44, 3); for (const z of [14, 26, 38]) { M.mat(m.grate).cube(0, 0, z, 9.4, 9.4, 0.2); M.rail([[-4.7, -4.7, z + 0.2], [4.7, -4.7, z + 0.2], [4.7, 4.7, z + 0.2], [-4.7, 4.7, z + 0.2]], 1); } }, 'E');
   part(lng, 'eq', 'Gas treatment columns', 'MEC', 28, 6, () => { E.vv(0, 0, 0, 27, 1.9); E.vv(8, 0, 0, 24, 1.6); E.vv(16, 0, 0, 20, 1.5); }, 'C'); part(U('lngR'), 'eq', 'Refrigerant compressors', 'MEC', 64, 4, () => { E.tr(0, 0, 0, { up: 8, st: 12, lp: [[11.6, 1.7], [15.6, 1.5]] }); E.tr(0, 9, 0, { up: 8, st: 12, lp: [[11.6, 1.7], [15.6, 1.5]] }); }, 'K');
@@ -88,6 +88,15 @@ export function field(V, f) {
   for (const [i, x] of [[1, 56], [2, 106]]) part(U('lngS'), 'eq', 'LNG storage tank ' + i, 'CIV', x, 88, () => { M.mat(m.white, 255, 60).cyl([0, 0, 0], [0, 0, 25], 20, 20, S(48), 0, 70); M.dish([0, 0, 25], [0, 0, 1], 20, 7, S(48)); M.mat(m.grate, 245).cyl([0, 0, 24.6], [0, 0, 25], 20.7, 20.7, S(48), 2, 80); M.mat(m.steel).lattice([22.4, 0, 0], [22.4, 0, 30], 3, 3, 8, 0.3); M.mat(m.wat, 255, 90).pipe([[0, -14, 31], [0, -23, 31], [0, -23, 2]], 0.6, S(8)); }, 'T');
   part(lng, 'eq', 'Train C substation', 'ELE', 118, 6, () => E.bx(0, 0, 0, 20, 10, 6, m.white), 'X'); pipes(U('lngT'), 'Train C piping', [[[[34, 10, 7.5], [40, 14, 9], [120, 14, 9]], 0.6, m.gas], [[[24, 15.6, 9], [120, 15.6, 9]], 0.5, m.wat], [[[24, 17, 9], [120, 17, 9]], 0.5, m.liq], [[[46, 22, 30], [56, 22, 30], [56, 40, 9], [56, 64, 9]], 0.7, m.wat], [[[84, 40, 9], [84, 58, 9], [106, 58, 9], [106, 64, 9]], 0.6, m.wat]]);
   part(U('lngT'), 'str', 'Train C pipe rack', 'STR', 0, 0, () => { M.mat(m.steel, 255); for (let x = 22; x <= 122; x += 10) { for (const y of [12, 19]) M.beam([x, y, 0], [x, y, 8.4], 0.5, 0.5); M.beam([x, 12, 8.4], [x, 19, 8.4], 0.4, 0.5); } });
+  /* tie-in stations: the areas without another drawing, at the end of the lines that lead to them */
+  const tie = (u, x, y, L) => {
+    pad(u, x - 11, y - 8, 22, 16, 'Tie-in foundation'); part(u, 'pip', 'Tie-in lines and valves', 'PIP', x, y, () => {
+      L.forEach(([c, P], i) => { const v = (i - (L.length - 1) / 2) * 4.4; M.mat(c, 255, 100).pipe(P.concat([[-9, v, 1.9], [13, v, 1.9], [15.5, v, -1.5]]), 0.6, S(10)); M.mat(m.pack, 255, 90); for (const q of [-4, 5]) { M.cube(q, v, 1, 1.9, 1.8, 1.8); M.cyl([q, v, 2.8], [q, v, 4.1], 0.18, 0.18, S(6)); M.cyl([q, v, 4.1], [q, v, 4.4], 1, 1, S(12), 3); } });
+      M.mat(m.steel); for (const q of [-8, 1, 9]) M.cube(q, 0, 0, 0.6, L.length * 4.4, 1.3);
+    });
+  };
+  const [dom, ops] = (V.sp.unit || {}).tie || [[], []], near = (i, P) => (i ? [] : P); dom.forEach((u, i) => tie(u, 24, -38 - i * 22, [[m.gas, near(i, [[-16, 18, 4.3], [-16, 0, 4.3], [-12, 0, 1.9]])]]));
+  ops.forEach((u, i) => tie(u, 153, 15 + i * 22, [[m.gas, -1], [m.wat, 0.6], [m.liq, 2]].map(([c, y], n) => [c, near(i, [[-33, y, 9], [-16 + n, y, 9], [-16 + n, (n - 1) * 4.4, 9], [-16 + n, (n - 1) * 4.4, 1.9]])])));
   M.edge = true; M.frame(null);
   return V;
 }

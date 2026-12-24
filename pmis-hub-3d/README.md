@@ -1,9 +1,9 @@
 # ADH PMIS Hub – ask the project, 3D model, section buttons and look
 
-Source of the 1.10 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds four things to the screened P8 hub:
+Source of the 1.11 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds four things to the screened P8 hub:
 
-1. **Ask the project**: a microphone on every page. Say, type or choose one of 35 locked questions, in Indonesian or English. The answer appears at once, with figures from the project tables, and is read aloud. See *Ask the project*.
-2. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object. Open an area to see it in full detail, list what it holds, cut through it or walk around inside. Eight statistics colour the model and rank the areas. A briefing reads the status of the project, a section, an area or one tag aloud while the model shows it.
+1. **Ask the project**: a microphone on every page. Say, type or choose one of 36 locked questions, in Indonesian or English. The answer appears at once, with figures from the project tables, and is read aloud. See *Ask the project*.
+2. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object. Open an area to see it in full detail, list what it holds, cut through it or walk around inside. Eight statistics colour the model and rank the areas. One click on Exposure shows every section, area, block and equipment item that is late, and flies to the worst ones. A briefing reads the status of the project, a section, an area or one tag aloud while the model shows it.
 3. **Section buttons** on every page: one button per section instead of one long scroll. 21 pages, 93 sections. The first section of a page holds its figures and its main chart and fits one screen.
 4. **The look**: colours, corners, tiles and plain words for the whole hub, see *Colours and look*.
 
@@ -15,6 +15,7 @@ Source of the 1.10 layer of the ADH PMIS Hub, the single-file front end of the p
 | `#/model/<area>?inside=1` | Standing inside that area |
 | `#/model?mode=…` | `model` (design model, the default), or colour by `built`, `prog`, `spi`, `delay`, `float`, `weight` or `disc` |
 | `#/model?view=…` | Start view, e.g. `field` (subsea) or `shore` (onshore) |
+| `#/model?show=exposure` | Everything that is late |
 | `#/<page>?s=<section>` | Any page with the asked section open, e.g. `#/progress?s=variance-table` |
 
 > **Not in this repository, on purpose**
@@ -45,6 +46,7 @@ Source of the 1.10 layer of the ADH PMIS Hub, the single-file front end of the p
 | `src/m3/contents.js` | Contents of an area: levels, groups, items, record of an item |
 | `src/m3/inside.js` | Going inside: walking, looking, stairs, plan, touch pad |
 | `src/m3/stats.js` | The eight statistics |
+| `src/m3/expo.js` | Exposure: the four lists of what is late, the frame around one of them, the round, the workbook |
 | `src/m3/brief.js`, `say.js` | Status of a place in sentences, and the strip that reads them with the model |
 | `src/mic.js` | The microphone button in the header; loads the question panel on the first click |
 | `src/talk/ask.js`, `src/ask.css` | The question panel: listening, typing, list of questions, answer |
@@ -59,6 +61,7 @@ Source of the 1.10 layer of the ADH PMIS Hub, the single-file front end of the p
 | `tools/d3_testdata.py`, `d3_teststats.py` | Test data with the project coding, and the tables of the statistics |
 | `tools/d3_sections.py`, `d3_act_sections.py`, `d3_act_model.py`, `d3_act_detail.py`, `d3_compare.py`, `d3_common.py` | Browser tests |
 | `tools/d3_act_voice.py`, `d3_speech.js`, `d3_questions.txt` | Tests of the questions and the voice, with a simulated microphone and simulated voices |
+| `tools/d3_act_expo.py`, `d3_late.py` | Test of the exposure against a count from the tables that uses no code of the hub |
 | `docs/Daftar_Pertanyaan.md` | The locked questions with their figures, source tables and rules (Indonesian) |
 | `docs/3D_Section_Catatan.md` | Notes (Indonesian) |
 
@@ -78,7 +81,7 @@ Source of the 1.10 layer of the ADH PMIS Hub, the single-file front end of the p
 
 The questions, their parameters, source tables and the rules behind the highlights are in `docs/Daftar_Pertanyaan.md`. The build stops when a question has no answer or is missing in that list.
 
-**Speech.** Reading aloud uses a voice of the device by default; voices that send the text to a service of the browser are marked and used only when somebody chooses one. Listening uses the speech recognition of the browser: Chrome and Edge have it, and send the recorded speech to their own service to turn it into text. The panel says so before the first use. Where a browser has no recognition or the microphone is blocked, typing and the list work the same way.
+**Speech.** Every sentence has two forms: the one on the screen is exact and in the words of a report, the one that is read is worded the way a colleague would say it, with rounded figures. The voice gets several sentences in one breath, so it reads on without gaps; the caption follows by the word marks of the voice, or by the pace measured with its first sentence. Reading aloud uses a voice of the device by default, the most natural one it has. Voices that send the text to a service of the browser are marked and used only when somebody chooses one; when such a voice sounds clearly more natural, the hub offers it once per language. Listening uses the speech recognition of the browser: Chrome and Edge have it, and send the recorded speech to their own service to turn it into text. The panel says so before the first use. Where a browser has no recognition or the microphone is blocked, typing and the list work the same way.
 
 ## Colours and look
 
@@ -102,7 +105,7 @@ The print button of a page prints all of its sections, on A4 landscape, whatever
 
 ## How the 3D page is laid out
 
-- **Top**: what the model shows (Model, Construction, Progress, SPI, Delay, Float, Weight, Discipline) and the tools: views, layers, open hull, section, go inside, whole vessel, panel.
+- **Top**: what the model shows (Model, Construction, Progress, SPI, Delay, Float, Weight, Discipline), the button Exposure, and the tools: views, layers, open hull, section, go inside, whole vessel, panel.
 - **Scene**: the design model in its discipline colours. In the mode Construction: solid = built, red hatch = should be built by now, outline = to come. Names carry the figure of the chosen mode. The cube turns the view to a side.
 - **Colour key** below the scene: figures per class; a click shows only that class.
 - **Panel** at the right: areas with actual against plan, sorted by area or by the figure of the mode; statistics; the record of the opened area.
@@ -118,6 +121,22 @@ The print button of a page prints all of its sections, on A4 landscape, whatever
 | Item | Zoom, show only, hide. Parts in front of the item are cut away |
 | Go inside | Walk with W A S D or the arrow keys, drag to look, double-click to go to a place, arrows in the bar for the next deck, a small plan with your place. On a phone a touch pad. Walls and equipment stop you, stairs take you up |
 | Section | A cut along one of three directions, moved with a slider, from either side, for the whole model or the opened area |
+
+### Exposure
+
+One click on Exposure keeps the colours only where open work is forecast after its baseline; all else becomes a shadow. The panel lists it, longest delay first, and a spoken round flies to the worst ones while a frame closes around each of them. A second click, or Escape, brings back the view, colours and date from before.
+
+| List | Late means | Days |
+|---|---|---|
+| Sections, areas | Work is still open and the forecast finish is after the baseline finish | Forecast finish minus baseline finish |
+| Blocks | A module that is not lifted in, a hull block that is not erected | Planned lift-in or forecast erection minus baseline |
+| Equipment | Installation of a tag is forecast after its baseline; else its order is delivered late, or after the date it is needed | Installation, else delivery. Valves and instruments: one row per order |
+
+- A row, a name tag or a click on the model puts one of them into the frame, with its record: dates, float, main driver, purchase order.
+- The colour key counts the four delay classes; a click on one shows only that class.
+- The head shows the slip of the key milestone and, for a role with cost data, the delay damages exposure of the contract sections.
+- Export to Excel writes the four lists as four sheets. Save picture keeps the model as it is shown.
+- The round: the worst area of the three worst sections, the worst lift, the blocks, three equipment items in other areas, then what it means for the project.
 
 ### Briefing
 
@@ -201,10 +220,11 @@ H=build/ADH_PMIS_Hub_3D.html
 D3_SIZE=1536x730 python3 -I tools/d3_sections.py $H build/test/shots d-light "executive;progress;schedule"   # ▲ = taller than the window
 python3 -I tools/d3_act_model.py $H mouse          # also: touch, read, state, keys, print
 python3 -I tools/d3_act_model.py $H crash          # the graphics process stops five times; also: refused, silent, broken, stopped (helpers), frame, csp (nested frames as in Apps Script)
-python3 -I tools/d3_act_detail.py $H areas:1/3     # every area in full detail, every item drawn once; also: contents, walk, pad, section; D3_DEV=mobile for the phone
+python3 -I tools/d3_act_detail.py $H areas:1/3     # every area in full detail, every item drawn once; also: contents, walk, pad, section; areas with D3_DEV=mobile for the phone
 D3_SCOPE=K1 python3 -I tools/d3_act_detail.py $H stats      # every statistic against the page that owns the figure; also without D3_SCOPE, and: empty (data set of folder 1)
-python3 -I tools/d3_act_voice.py $H match          # 128 sentences lead to the right question; also: answers, then first (every question as the first one), panel, states, strip, rounds, phone
+python3 -I tools/d3_act_voice.py $H match          # 147 sentences lead to the right question; also: answers, then first (every question as the first one), panel, states, flow (the voice itself), strip, rounds, phone
 D3_SCOPE=K1 python3 -I tools/d3_act_voice.py $H answers     # every answer in both languages for one contract
+python3 -I tools/d3_act_expo.py $H lists           # exposure: every row against the tables; also: round, back, leave, link, phone; D3_SCOPE for one contract
 python3 -I tools/d3_act_sections.py $H nav         # also: filter, print, phone
 D3_SIZE=1920x917 python3 -I tools/d3_act_sections.py $H fit   # every section fits the window, with real scroll bars
 python3 -I tools/d3_compare.py ../pmis-hub-p8/build/real/ADH_PMIS_Hub_P8.html $H "executive;cost;recovery"

@@ -36,7 +36,7 @@
 .tk-note p{margin:0}
 .tk-r{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:48px;font-size:var(--fs-13)}
 .tk-r>:last-child{flex:none;max-width:70%}
-.tk-r .ui-select{width:210px}
+.tk-r .ui-select{width:190px}.tk-v{display:flex;gap:var(--sp-1)}.tk-v .ui-btn{flex:none}
 .tk-r .ui-seg button{min-height:34px}
 /* listening: five bars that move while the microphone is on */
 .tk-hear{padding:var(--sp-5) 0;border-block:1px solid var(--border)}

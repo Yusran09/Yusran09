@@ -36,6 +36,25 @@ drivers|what is driving the delay
 behind|area mana yang paling tertinggal
 behind|which areas are behind schedule
 behind|bagian mana yang paling telat
+exposure|exposure
+exposure|tunjukkan exposure proyek kita
+exposure|show me the exposure
+exposure|apa saja yang telat
+exposure|what is late
+exposure|show what is delayed
+exposure|building mana yang sudah delay
+exposure|section mana yang delay
+exposure|blok mana yang sudah terlambat
+exposure|equipment mana yang sudah delay
+exposure|which equipment is late
+exposure|highlight yang sudah delay
+exposure|tunjukkan yang terlambat di model 3d
+exposure:K2|apa yang telat di kontrak dua
+delay|proyek kita telat berapa hari
+impact|eksposur denda keterlambatan
+impact|delay damages exposure
+risk|risk exposure kita berapa
+cost|cost exposure
 critical|berapa aktivitas kritis
 critical|how many critical activities do we have
 ahead|apa yang jatuh tempo empat minggu ke depan

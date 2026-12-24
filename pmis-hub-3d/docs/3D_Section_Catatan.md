@@ -1,3 +1,66 @@
+# Catatan rilis 1.11: tombol Exposure, dan suara yang lebih santai
+
+Dasar: hub 1.10. Angka, rumus, dan koneksi ke Web App tidak berubah.
+
+## Baru di 1.11
+
+### 1. Tombol Exposure di model 3D
+
+Satu klik pada **Exposure** (pojok kanan atas model) menampilkan semua yang telat. Hanya yang telat yang tetap berwarna, sisanya jadi bayangan. Kamera lalu terbang sendiri ke yang terparah, satu per satu, dengan bingkai merah di sekelilingnya, sambil dibacakan.
+
+| Daftar | Yang dihitung telat | Selisih hari |
+|---|---|---|
+| Sections, Areas | Pekerjaan masih terbuka dan perkiraan selesainya melewati baseline | Forecast finish dikurangi baseline finish |
+| Blocks | Modul yang belum diangkat, blok lambung yang belum terpasang | Rencana angkat atau erection dikurangi baseline |
+| Equipment | Instalasi tag melewati baseline; kalau tidak, pengirimannya telat atau lewat tanggal butuh | Instalasi, kalau tidak ada: pengiriman. Valve dan instrumen: satu baris per purchase order |
+
+- Klik satu baris, papan nama, atau objek di model: kamera mendekat dan catatannya terbuka (tanggal, float, penyebab utama, purchase order).
+- Klik kelas di legenda (1–14, 15–30, 31–60, lebih dari 60 hari) untuk menyaring.
+- Di atas daftar ada pergeseran first gas dan eksposur denda keterlambatan. Peran tanpa data biaya tidak melihat angka denda.
+- **Export to Excel** menulis empat daftar itu menjadi empat sheet. **Save picture** menyimpan gambar model yang sedang tampil.
+- Klik Exposure lagi atau tekan Escape: tampilan, warna, dan tanggal kembali seperti semula.
+- Bisa juga lewat mic: "Apa saja yang telat?", "Tunjukkan yang terlambat di model 3D", "Equipment mana yang sudah delay?".
+
+### 2. Suara lebih santai dan mengalir
+
+- Kalimat yang dibacakan sekarang berbeda dari teks di layar. Layar tetap memakai angka lengkap dan istilah laporan. Suara memakai bahasa sehari-hari dengan angka yang dibulatkan, misalnya "Harusnya sudah 52, jadi masih ketinggalan 5 poin."
+- Bentuk kalimat berganti-ganti antarbagian, supaya tidak terdengar seperti membaca formulir.
+- Beberapa kalimat dibacakan dalam satu tarikan napas, jadi tidak putus-putus. Tempo bawaan lebih santai; pilihannya Santai, Normal, Cepat.
+- Hub memilih suara paling natural yang ada di perangkat. Kalau layanan suara browser punya suara yang jelas lebih natural, hub menawarkannya sekali. Teks baru dikirim ke layanan itu setelah Anda setuju.
+
+### 3. Lainnya
+
+- Dua area darat yang sebelumnya tidak tergambar sekarang ada di model: Tie-in to domestic network (F80) dan Tie-ins to operating trains (F90). Pipa ekspor juga tersambung sampai ke fasilitas darat.
+- Tombol Escape selalu bereaksi, juga setelah panel digambar ulang.
+- Hub sekarang 997 KB, masih di bawah batas 1000 KB.
+
+## Suara mana yang paling natural
+
+| Browser | Suara Indonesia | Suara Inggris |
+|---|---|---|
+| Edge | Gadis atau Ardi, Online (Natural) | Aria, Jenny, Guy, Online (Natural) |
+| Chrome | Google Bahasa Indonesia | Google US English |
+| Android | Suara dari pengaturan Text-to-speech di HP | sama |
+
+Ganti suara: ikon speaker di model 3D, atau klik mic lalu buka **Bahasa dan suara**. Tombol **Coba** memperdengarkan contohnya.
+
+## Hasil uji 1.11
+
+Diuji di file final, dengan data sintetis dan suara simulasi:
+
+| Yang diuji | Hasil |
+|---|---|
+| Isi keempat daftar Exposure, baris demi baris, untuk semua kontrak dan K1 sampai K5 | Sama dengan hitungan terpisah langsung dari tabel, tanpa memakai kode hub |
+| Putaran Exposure: bingkai, kamera, kartu, dan kalimat di setiap perhentian | Semua cocok |
+| Semua cara keluar dari Exposure | Tampilan, warna, tanggal, dan panel kembali seperti semula |
+| Tautan, pertanyaan lewat mic, ganti kontrak, tidak ada yang telat, HP | Semua lolos |
+| 147 contoh kalimat, Indonesia dan Inggris | Semua sampai ke pertanyaan, area, atau nomor tag yang benar |
+| 36 jawaban dalam dua bahasa, untuk semua kontrak, K1, dan K3 | Lengkap, tanpa error |
+| Suara: beberapa kalimat sekali baca, jeda, lompat, pilihan suara, pengaturan lama dari 1.10 | Semua lolos |
+| Uji 1.9 dan 1.10 (model, detail, section, cetak, mic, briefing, halaman lain) | Diulang, semua lolos |
+
+Yang tidak bisa diuji di sini: suara dan mic asli di laptop dan HP Anda, serta data asli di Google Sheets.
+
 # Catatan rilis 1.10: tanya proyek lewat mic, dan briefing suara di model 3D
 
 Dasar: hub 1.9. Angka, rumus, dan koneksi ke Web App tidak berubah.

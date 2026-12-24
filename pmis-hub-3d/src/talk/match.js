@@ -12,6 +12,7 @@ export const Q = [
   ['delay', 'ps', 'schedule', 'How large is our delay?', 'Seberapa besar delay kita?', 'delay5 when3 gas4 stat.5 prog.5 sched1 worst1 proj.5'],
   ['drivers', 'ps', 'impact', 'What is causing the delay?', 'Apa penyebab utama delay kita?', 'why6 delay2 prog.5 proj.5 worst.5'],
   ['behind', 'ps', 'progress', 'Which areas are furthest behind?', 'Area mana yang paling tertinggal?', 'area3.5 worst3 delay2 prog1 sched.5'],
+  ['exposure', 'ps', 'model', 'What is late? Show it on the 3D model', 'Apa saja yang terlambat? Tunjukkan di model 3D', 'expo8 late4 delay3 high3 thing2 area1 worst.5'],
   ['critical', 'ps', 'schedule', 'How many activities are critical?', 'Berapa aktivitas yang kritis?', 'crit6 sched1 act1'],
   ['ahead', 'ps', 'schedule', 'What is due in the next 4 weeks?', 'Apa yang jatuh tempo dalam 4 minggu ke depan?', 'next5 act1 plan1 sched1'],
   ['milestones', 'ps', 'schedule', 'What are the next milestones?', 'Apa milestone berikutnya?', 'ms6 next2 when1 delay1 stat1'],
@@ -32,12 +33,12 @@ export const Q = [
   ['productivity', 're', 'productivity', 'How is our productivity?', 'Bagaimana produktivitas kita?', 'pi6 man1 *'],
   ['hse', 're', 'executive', 'What is our safety performance?', 'Bagaimana kinerja keselamatan kita?', 'hse7 *'],
   ['recovery', 're', 'recovery', 'How is the recovery plan going?', 'Bagaimana jalannya recovery plan?', 'rec6 *'],
-  ['cost', 'cc', 'cost', 'What is our cost status?', 'Bagaimana status biaya kita?', 'cost5 *'],
+  ['cost', 'cc', 'cost', 'What is our cost status?', 'Bagaimana status biaya kita?', 'cost5 expo2 *'],
   ['evm', 'cc', 'evm', 'What are SPI, CPI and the earned value?', 'Berapa SPI, CPI, dan earned value kita?', 'ev6 cost1 *'],
   ['cashflow', 'cc', 'cashflow', 'What is our cash flow for the next months?', 'Bagaimana cash flow beberapa bulan ke depan?', 'cash6 cost1 next1 *'],
   ['variations', 'cc', 'change', 'Which variation orders are pending?', 'Variation order mana yang masih menunggu?', 'vo6 dec1 wait2 cost1 *'],
-  ['impact', 'cc', 'impact', 'What is the impact on time and cost?', 'Apa dampaknya terhadap waktu dan biaya?', 'imp6 cost1.5 delay1.5 when.5 *'],
-  ['risk', 'cc', 'risk', 'What are our largest risks?', 'Apa risiko terbesar kita?', 'risk6 worst1 cost1 *'],
+  ['impact', 'cc', 'impact', 'What is the impact on time and cost?', 'Apa dampaknya terhadap waktu dan biaya?', 'imp6 expo2 cost1.5 delay1.5 when.5 *'],
+  ['risk', 'cc', 'risk', 'What are our largest risks?', 'Apa risiko terbesar kita?', 'risk6 expo1 worst1 cost1 *'],
 ];
 export const TOPIC = { ov: ['Overview', 'Ringkasan'], ps: ['Progress and schedule', 'Progres dan jadwal'], en: ['Engineering and procurement', 'Engineering dan procurement'], co: ['Construction and completion', 'Konstruksi dan completion'], re: ['Resources, safety and recovery', 'Sumber daya, keselamatan, dan recovery'], cc: ['Cost and contract', 'Biaya dan kontrak'] };
 export const byId = Object.fromEntries(Q.map((q) => [q[0], q]));
@@ -61,6 +62,7 @@ const WORD = {
   act: 'activit* aktivitas aktifitas kegiatan pekerjaan',
   dcma: 'dcma d_c_m_a health* sehat kesehatan* bei cpli',
   sched: 'schedul* jadwal* skedul*',
+  expo: 'expos* ekspos*', late: 'yang_telat yang_terlambat yang_delay* yang_mundur yang_sudah_telat yang_sudah_terlambat yang_sudah_delay* yang_sudah_mundur what_is_late what_s_late what_is_delayed is_late are_late is_delayed are_delayed', thing: 'equipment* equipmen* ekuipmen* ekipmen* peralatan blok blocks building* bangunan gedung',
   next: 'next ke_depan kedepan berikutnya mendatang akan_datang upcoming coming look_ahead lookahead due jatuh_tempo minggu_depan',
   last: 'last_week minggu_lalu this_week minggu_ini seminggu_terakhir pekan_lalu',
   chg: 'chang* berubah *perubahan* beda* perbedaan difference* what_s_new terbaru update*',
@@ -92,7 +94,7 @@ const WORD = {
   dec: 'decision* keputusan* *putusan approv* persetujuan *setujui*',
 };
 const RX = Object.keys(WORD).map((k) => [k, new RegExp('(?:^| )(?:' + WORD[k].split(' ').map((w) => w.replace(/_/g, ' ?').replace(/\*/g, '[a-z0-9]*')).join('|') + ')(?= |$)')]);
-const GEN = 'proj0 prog1 stat1 delay1 worst.5 plan.5 when.5 high.5 next.5 last.5 wait.5'.split(' '), W = {}, TOP = {};
+const GEN = 'proj0 prog1 stat1 delay1 late1 worst.5 plan.5 when.5 high.5 next.5 last.5 wait.5'.split(' '), W = {}, TOP = {};
 Q.forEach((q) => { const o = (W[q[0]] = {}); q[5].split(' ').forEach((t) => (t === '*' ? GEN : [t]).forEach((s) => { const m = /^([a-z]+)([\d.]+)$/.exec(s); if (o[m[1]] == null) o[m[1]] = +m[2]; })); Object.keys(o).forEach((k) => { TOP[k] = Math.max(TOP[k] || 0, o[k]); }); });
 
 const NUM = { satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10, sebelas: 11, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, nol: 0, zero: 0 };
@@ -101,7 +103,7 @@ const digits = (t) => t.replace(/[a-z]+/g, (w) => (w in NUM ? NUM[w] : w));
 /* names of places that are said in Indonesian */
 const SAME = [[/lambung/g, 'hull'], [/sumur/g, 'wells'], [/jalur pipa|pipa gas|pipa ekspor/g, 'pipeline'], [/rak pipa/g, 'pipe rack'], [/pengeboran|bor /g, 'wells '], [/kamar mesin|ruang mesin/g, 'engine room'], [/akomodasi|hunian|living quarter\b/g, 'living quarters'], [/tangki (kargo|muat)/g, 'cargo tanks'], [/pembangkit( listrik)?/g, 'power generation'], [/utilitas/g, 'utilities'], [/kompresi/g, 'compression'], [/dehidrasi/g, 'dehydration'], [/kondensat/g, 'condensate'], [/separasi|pemisahan/g, 'separation'], [/regenerasi/g, 'regeneration'], [/flowlines?/g, 'flowlines'], [/umbilikal/g, 'umbilicals'], [/subsea|bawah laut/g, 'subsea trees'], [/tambatan/g, 'mooring']];
 const DUTCH = [[/perpipaan|pemipaan/g, 'piping'], [/struktur\b/g, 'structural'], [/listrik|elektrikal/g, 'electrical'], [/instrumen(tasi)?\b/g, 'instrumentation'], [/mekanikal/g, 'mechanical'], [/sipil/g, 'civil'], [/proses/g, 'process']];
-const STOP = /^(the|and|dan|of|to|area|unit|system|section|project|wide|new|existing|steel|gas|main|train|offshore|onshore)$/, words = (t) => norm(t).split(' ').filter((w) => w.length > 2 && !STOP.test(w));
+const STOP = /^(the|and|dan|of|to|area|unit|system|section|project|wide|new|existing|steel|gas|main|train|offshore|onshore|buildings?)$/, words = (t) => norm(t).split(' ').filter((w) => w.length > 2 && !STOP.test(w));
 
 /** contracts, areas and names of a set of dimension tables */
 let dict = null;
@@ -151,7 +153,7 @@ export function find(texts, d, pages) {
 function one(raw, d, pages) {
   const t = norm(raw); if (!t) return null; let k = contract(t, d); const on = RX.filter((r) => r[1].test(t)).map((r) => r[0]), has = (c) => on.includes(c), go = /^(?:tolong |please |coba )?(?:buka(?:kan)?|open|go to|pindah ke|pergi ke|masuk ke)\b/.test(t);
   const V = Q.map((q) => { const o = W[q[0]]; let v = 0; on.forEach((c) => { v += o[c] != null ? o[c] : -0.4 * TOP[c]; }); return { id: q[0], v }; }), up = (id, n) => { V.find((x) => x.id === id).v += n; };
-  if (['eng', 'proc', 'fab', 'con', 'mar', 'comp'].filter(has).length > 1 && !has('ifc') && !has('wait')) up('phases', 7); if (['prog', 'delay', 'stat', 'high'].filter(has).length > 2) up('summary', 3);
+  if (['eng', 'proc', 'fab', 'con', 'mar', 'comp'].filter(has).length > 1 && !has('ifc') && !has('wait')) up('phases', 7); if (['prog', 'delay', 'stat', 'high'].filter(has).length > 2) up('summary', 3); if (/\b(?:show|tunjuk|tampil|zoom)/.test(t) && has('delay')) up('exposure', 2);
   V.sort((a, b) => b.v - a.v); const a = V[0], b = V[1];
   if (go) { const L = pages.map(([r, n]) => ({ r, h: words(n).filter((w) => (' ' + t + ' ').includes(' ' + w + ' ')).length })).sort((x, y) => y.h - x.h)[0]; if (/\b(3d|3 d|tiga d|model)\b/.test(t)) return { go: 'model', v: 20 }; if (L && L.h) return { go: L.r, v: 20 }; if (a.v >= 4) return { go: byId[a.id][2], v: 20 }; }
   const p = place(raw, t, d), it = p && (p.tag || p.item), sure = p && (it || /^F\d\d-/.test(p.k || '')), dc = !p && discipline(t, d), strong = ['eng', 'proc', 'fab', 'wgt', 'comp', 'man', 'pi', 'cost', 'ev', 'cash', 'vo', 'imp', 'risk', 'hse', 'rec', 'itf', 'lli', 'ifc', 'dec', 'chg', 'mar', 'ons', 'mod'].filter(has).length;

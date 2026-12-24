@@ -47,7 +47,7 @@ function line(r, u, c, D) {
 }
 
 /* ---------------- record of one item ---------------- */
-const block = (t, L) => { L = L.filter((r) => r && r[1] != null && r[1] !== ''); return L.length ? '<div><h3>' + t + '</h3><dl>' + L.map((r) => '<dt>' + r[0] + '</dt><dd' + (r[2] ? ' data-rag="' + r[2] + '"' : '') + '>' + esc(r[1]) + '</dd>').join('') + '</dl></div>' : ''; };
+export const block = (t, L) => { L = L.filter((r) => r && r[1] != null && r[1] !== ''); return L.length ? '<div>' + (t && '<h3>' + t + '</h3>') + '<dl>' + L.map((r) => '<dt>' + r[0] + '</dt><dd' + (r[2] ? ' data-rag="' + r[2] + '"' : '') + '>' + esc(r[1]) + '</dd>').join('') + '</dl></div>' : ''; };
 const day = (d, s) => (d ? F.date(d) + (s ? ' (' + dy(s) + ')' : '') : '');
 function card(r, u, D, s) {
   const { B } = K, d = B.d, o = r.o, lv = o && D.length && (r.q || /^(eq|lq|moor)$/.test(partKey(o))) ? (D[level(o, D)] || [])[1] : '', b = (a, n, i) => '<button type="button" class="ui-btn ui-btn--sm" data-ia="' + a + '">' + ic(i, 'sm') + n + '</button>'; let h = '';
