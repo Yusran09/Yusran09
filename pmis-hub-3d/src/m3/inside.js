@@ -15,7 +15,7 @@ const busy = (F) => { const D = F.V.decks, n = D.map(() => 0); if (D.home != nul
 export function enter(u, i, to) {
   if (!u) return; const F = K.F; if (!F || F.u !== u) { K.go = { u, f: () => enter(u, i, to) }; load(u); return; }
   if (i == null && !K.in && S.o && S.o.k === 'eq' && F.O.includes(S.o) && tour(S.o)) return;
-  const G = floorOf(F), D = F.V.decks, k0 = i == null ? (S.lvl >= 0 ? S.lvl : busy(F)) : i, L = D.map((_, j) => j).filter((j) => !to || (j - k0) * to >= 0).sort((a, b) => Math.abs(a - k0) - Math.abs(b - k0) || b - a), th = gear(F).map((o) => o.box), e = K.in && to ? K.E.at() : null; let s = null;
+  const G = floorOf(F), D = F.V.decks, k0 = i == null ? (S.lvl >= 0 ? S.lvl : busy(F)) : i, L = D.map((_, j) => j).filter((j) => !to || (j - k0) * to >= 0).sort((a, b) => Math.abs(a - k0) - Math.abs(b - k0) || b - a), th = gear(F).map((o) => o.box).concat(D.see || []), e = K.in && to ? K.E.at() : null; let s = null;
   for (const j of L) if ((s = G.start(D[j][0], th, e))) break; if (!s) { if (!to) A.toast('There is no deck to stand on in this area', { tone: 'warn' }); return; }
   go(F, s.p, s.yaw, 0.06, K.in ? 800 : 1500);
 }

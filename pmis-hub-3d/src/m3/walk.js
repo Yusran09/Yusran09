@@ -25,12 +25,17 @@ export function ground(d, b, base) {
   /** the best place to stand on a deck: free around, equipment in view, a long way to look. things = boxes of the equipment. Returns eye and direction (yaw as the camera uses it: from the target to the eye) */
   const start = (z, things, near) => {
     const cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, st = Math.max(0.75, Math.sqrt(((b[3] - b[0]) * (b[4] - b[1])) / 900)), T = (things || []).filter((q) => q[5] > z + 0.4 && q[2] < z + 6).map((q) => [(q[0] + q[3]) / 2, (q[1] + q[4]) / 2, Math.hypot(q[3] - q[0], q[4] - q[1]) / 2]), N = 24, far = new Float32Array(N); let best = null, top = -1e9;
-    /** what a finer look finds in the way: something in the middle of the picture, or right in front at its sides (columns, tag boards) */
-    const veil = (x, y, f, a) => { let m = 0, n = 0; for (let k = -9; k <= 9; k++) { const mid = k > -3 && k < 3, c = Math.cos(a + k * 0.07), s = Math.sin(a + k * 0.07); for (let l = 0.5; l < (mid ? 8 : 2.4); l += CS) if (at(x + c * l, y + s * l, f + 1.6) || at(x + c * l, y + s * l, f + 1.1)) { if (mid) m = Math.max(m, 1 - l / 10); else n = 1; break; } } return m * 4 + n * 2; };
-    for (let x = b[0] + 0.6; x < b[3]; x += st) for (let y = b[1] + 0.6; y < b[4]; y += st) {
+    /** what a finer look finds in the way: a column in the middle with a free view on both sides of it, or something low right in front (a tag board) */
+    const veil = (x, y, f, a) => {
+      const dir = (k) => [Math.cos(a + k * 0.07), Math.sin(a + k * 0.07)], hit = (k, e) => { const [c, s] = dir(k); let l = 0.5; while (l < e && !at(x + c * l, y + s * l, f + 1.6) && !at(x + c * l, y + s * l, f + 1.1)) l += CS; return l; }, side = (s) => Math.max(hit(2 * s, 12), hit(3 * s, 12), hit(4 * s, 12)); let low = 0;
+      for (let k = -9; k <= 9 && !low; k++) { const l = hit(k, 2.4), [c, s] = dir(k); if (l < 2.4 && !at(x + c * l, y + s * l, f + 2.1)) low = 2; }
+      return Math.max(0, Math.min(side(-1), side(1)) - Math.min(hit(-1, 12), hit(0, 12), hit(1, 12))) * 0.4 + low;
+    };
+    const rim = (i, s) => (T.length > 1 ? Math.max(...T.map((q) => s * q[i] + q[2])) + 5 : 1e9), x1 = Math.min(b[3], rim(0, 1)), y1 = Math.min(b[4], rim(1, 1));          // stay near the equipment of this deck
+    for (let x = Math.max(b[0], -rim(0, -1)) + 0.6; x < x1; x += st) for (let y = Math.max(b[1], -rim(1, -1)) + 0.6; y < y1; y += st) {
       const f = floor(x, y, z - 0.35, z + 0.35); if (f == null || !free(x, y, f, 0.4) || [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].some(([i, j]) => floor(x + i, y + j, z - 0.35, z + 0.35) == null)) continue;
       for (let i = 0; i < N; i++) { const c = Math.cos((i * 6.2832) / N), s = Math.sin((i * 6.2832) / N); let l = 0.5; while (l < 24 && !at(x + c * l, y + s * l, f + 1.6) && !at(x + c * l, y + s * l, f + 1)) l += 0.4; far[i] = l; }
-      const v = Math.hypot(cx - x, cy - y) || 1, see = T.map(([a, c, r]) => { const d = Math.hypot(a - x, c - y), w = Math.atan2(c - y, a - x), i = Math.round((w * N) / 6.2832 + N) % N; return d > r + 1.5 && d < 26 && far[i] > d - r - 1.2 ? [w, 1.6 * Math.min(1, r / 2) + 1.6 * (1 - d / 26)] : null; }).filter(Boolean);
+      const v = Math.hypot(cx - x, cy - y) || 1, see = T.map(([a, c, r]) => { const d = Math.hypot(a - x, c - y), w = Math.atan2(c - y, a - x), i = Math.round((w * N) / 6.2832 + N) % N; return d > r + 1.5 && d < 26 && far[i] > d - r - 1.2 ? [w, 1.6 * Math.min(1, r / 2) * (d < 15 ? 1 : 0.6) + 2 * Math.max(0, 1 - d / 18)] : null; }).filter(Boolean);
       for (let i = 0; i < N; i++) {
         const a = (i * 6.2832) / N, w = (k) => far[(i + k + N) % N], l = Math.min(w(0), w(1) + 2, w(-1) + 2), o = (w(-2) + w(-1) + w(0) + w(1) + w(2)) / 5; let q = 0; for (const [w, k] of see) { let d = Math.abs(w - a) % 6.2832; if (d > 3.1416) d = 6.2832 - d; if (d < 0.75) q += k * (1 - d); }
         q = Math.min(q, 9) + Math.min(l, 12) * 0.35 + Math.min(o, 14) * 0.55 - (Math.min(w(1), w(-1), w(2), w(-2)) < 2.2 ? 3 : 0) + 2.5 * (((cx - x) * Math.cos(a) + (cy - y) * Math.sin(a)) / v) * Math.min(1, v / 5) - (l < 3.5 ? 4 : 0) - (near ? 0.6 * Math.hypot(near[0] - x, near[1] - y) : 0); if (q > top) q -= veil(x, y, f, a); if (q > top) { top = q; best = { p: [x, y, f + CS / 2 + EYE], yaw: a + Math.PI, far: l }; }
