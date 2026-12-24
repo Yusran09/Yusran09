@@ -1,0 +1,17 @@
+/* What pages need before the 3D page or the question panel is open: the way from a table to the model, the microphone in the header, the share bar. */
+/* the way from the data to the model: cube in a table row, button in the detail drawer */
+:where(.m3-cell){position:relative}
+#main .ui-tbl__wrap td.m3-cell{padding-right:36px}
+.m3-go{position:absolute;right:6px;top:50%;display:grid;place-items:center;width:26px;height:26px;margin-top:-13px;padding:0;border:1px solid transparent;border-radius:var(--r-ctl);background:transparent;color:var(--primary);cursor:pointer;transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+.m3-go:active{transform:scale(.94)}
+@media(hover:hover){tr:hover>.m3-cell>.m3-go{border-color:var(--hairline);background:var(--surface)}.m3-go:hover,tr:hover>.m3-cell>.m3-go:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}}
+@media(pointer:coarse){#main .ui-tbl__wrap td.m3-cell{padding-right:44px}.m3-go{width:36px;height:36px;margin-top:-18px;right:4px}}
+.m3-view{margin-left:auto;flex:none}.ui-ovl__hd:has(.m3-view:not([hidden]))>h2{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media print{.m3-go{display:none}#main .ui-tbl__wrap td.m3-cell{padding-right:0}}
+#hubAsk{color:var(--text)}
+#hubAsk[aria-expanded=true]{background:var(--accent);color:var(--side-bg)}
+@media print{#hubAsk{display:none!important}}
+/* share as a bar: ink = done, colour = gap to the plan, tick = plan */
+.m3-pb{--k:var(--chart-actual);--g:var(--neutral);position:relative;display:block;height:6px;background:linear-gradient(90deg,var(--k) calc(var(--a)*100%),var(--g) 0 calc(max(var(--a),var(--p))*100%),var(--m3-rest) 0)}.m3-pb[hidden]{display:none}
+.m3-pb[data-rag=warn]{--g:var(--warn)}.m3-pb[data-rag=crit]{--g:var(--crit)}
+.m3-pb:after{content:"";position:absolute;top:-3px;bottom:-3px;left:calc(var(--p)*100%);width:2px;margin-left:-1px;background:var(--k)}.m3-pb[data-np]:after,.m3-lb .m3-pb:after{content:none}

@@ -40,6 +40,16 @@ export const Q = [
   ['impact', 'cc', 'impact', 'What is the impact on time and cost?', 'Apa dampaknya terhadap waktu dan biaya?', 'imp6 expo2 cost1.5 delay1.5 when.5 *'],
   ['risk', 'cc', 'risk', 'What are our largest risks?', 'Apa risiko terbesar kita?', 'risk6 expo1 worst1 cost1 *'],
 ];
+/** what can be said to the 3D model: id, English, Indonesian. Each of them does the same as a button there */
+export const DO = [
+  ['review', 'Start the weekly review', 'Mulai rapat mingguan'],
+  ['report', 'Make the weekly report', 'Buat laporan mingguan'],
+  ['recover', 'Pull {place} forward by two weeks', 'Percepat {place} dua minggu'],
+  ['week', 'Show the changes of this week on the model', 'Tampilkan perubahan minggu ini di model'],
+  ['note', 'Note: the yard adds a second shift', 'Catat: yard menambah shift kedua'],
+  ['agreed', 'Show the decisions of the meeting', 'Tampilkan keputusan rapat'],
+  ['clear', 'Clear the recovery simulation', 'Hapus simulasi recovery'],
+];
 export const TOPIC = { ov: ['Overview', 'Ringkasan'], ps: ['Progress and schedule', 'Progres dan jadwal'], en: ['Engineering and procurement', 'Engineering dan procurement'], co: ['Construction and completion', 'Konstruksi dan completion'], re: ['Resources, safety and recovery', 'Sumber daya, keselamatan, dan recovery'], cc: ['Cost and contract', 'Biaya dan kontrak'] };
 export const byId = Object.fromEntries(Q.map((q) => [q[0], q]));
 
@@ -136,7 +146,7 @@ export const tagged = (raw) => { const n = digits(norm(raw)); return /\btag\b/.t
 function place(raw, t, d) {
   const it = item(raw, d); if (it) return it; const up = String(raw).toUpperCase(), m = up.match(/\b[A-Z]\d{2}-[A-Z]{1,2}\d{2,3}\b/), n = digits(t);
   if (m && d.area[m[0]]) return { k: m[0] }; const f = up.match(/\bF\d0\b/); if (f && d.fac[f[0]] && f[0] !== 'F00') return { k: f[0] };
-  const z = (re, mk) => { const q = re.exec(n), c = q && mk(('0' + q[1]).slice(-2)); return c && d.area[c] ? { k: c } : null; }, a = z(/\b(?:modul|modules?|m) ?0?(\d{1,2})\b/, (v) => 'F20-M' + v) || z(/\b(?:zone|zona|z) ?0?(\d)\b/, (v) => 'F10-Z' + v); if (a) return a;
+  const z = (re, mk) => { const q = re.exec(n), c = q && mk(('0' + q[1]).slice(-2)); return c && d.area[c] ? { k: c } : null; }, a = z(/\b(?:modul|modules?|m) ?0?(\d{1,2})\b/, (v) => 'F20-M' + v) || z(/\b(?:zone|zona|z) ?0?(\d)\b/, (v) => 'F10-Z' + v); if (a) return a; const kp = /\bkp ?(\d{1,3})\b/.exec(n), at = kp && Object.keys(d.area).find((c) => c.endsWith('-KP' + kp[1].padStart(3, '0'))); if (at) return { k: at };
   let s = ' ' + t + ' '; SAME.forEach(([r, w]) => { s = s.replace(r, w); }); const D = names(d), have = new Set(s.split(' ')), hit = (w) => have.has(w) || (w.length > 4 && (have.has(w.replace(/s$/, '')) || have.has(w + 's')));
   const R = D.L.map((x) => { const h = x.w.filter(hit), v = (L) => L.reduce((o, w) => o + 1 / D.n[w], 0); return { k: x.k, h: h.length, c: h.length / x.w.length, v: v(h) }; }).filter((x) => x.h && (x.c >= 0.5 || x.v >= 1)).sort((p, q) => q.h - p.h || q.c - p.c || q.v - p.v); if (!R.length) return null;
   const same = R.filter((x) => x.h === R[0].h && x.c === R[0].c), last = / ([abc]) /.exec(s.slice(1)); if (same.length > 1 && last) { const x = same.filter((y) => new RegExp(' ' + last[1] + '$', 'i').test((d.area[y.k] || {}).area_name || '')); if (x.length === 1) return { k: x[0].k }; }
@@ -146,12 +156,44 @@ function place(raw, t, d) {
 const contract = (t, d) => { const m = /\b(?:k|ka|kei|kay|key|kontrak|contract|paket) ?([0-5])\b/.exec(digits(t)); return m && d.con['K' + m[1]] ? 'K' + m[1] : ''; };
 function discipline(t, d) { let s = ' ' + t + ' '; DUTCH.forEach(([r, w]) => { s = s.replace(r, w); }); const x = (d.discL || []).find((q) => words(q.disc_name).some((w) => s.includes(' ' + w + ' ')) && !/^(PMT|SUB|PLN|DRL|COM|MAR|HUL)$/.test(q.disc_code)); return x ? x.disc_code : ''; }
 
-/** all readings of a sentence; pages = [[route, name]]. Result: { id, k, p, disc } a question, { go } a page, { many } places to choose from, { near } the closest questions */
+/* ---------------- what to do on the model ---------------- */
+const ASK = /^(?:apa|apakah|mana|yang mana|berapa|bagaimana|gimana|kenapa|mengapa|kapan|siapa|what|which|how|why|when|who|is|are|do|does)\b/, SHOW = /\b(?:tunjuk|tampil|perlihat|lihat|buka|show|display|open)[a-z]*\b/;
+const FAST = /\b(?:(?:di|mem)?percepat(?:kan|in)?|(?:di|me)?majukan|(?:di)?majuin|(?:di)?tarik maju|(?:di|mem)?persingkat|pull(?:ed|ing)?\b.*\b(?:forward|ahead|earlier)|bring(?:ing)?\b.*\b(?:forward|earlier)|speed(?:ing)? up|accelerat(?:e|ed|ing)|shorten(?:ed)?)\b/, SOON = /\b(?:lebih (?:cepat|awal|dulu)|maju|earlier|sooner|faster)\b/, IF = /\b(?:kalau|kalo|jika|andai(?:kan)?|seandainya|misal(?:kan|nya)?|what if|if|simulasi(?:kan)?|simulat(?:e|ion))\b/;
+/** days in a sentence: "dua minggu", "21 hari", "a month"; null without one */
+const count = (t) => digits(t.replace(/\bse(?=(?:hari|minggu|pekan|bulan)\b)/g, '1 ').replace(/\b(?:a|an)(?= (?:day|week|month)\b)/g, '1')).replace(/\btwenty\b/g, '20').replace(/\bthirty\b/g, '30').replace(/\bfifteen\b/g, '15').replace(/(\d) puluh(?: (\d)\b)?/g, (m, a, b) => a * 10 + +(b || 0)).replace(/(\d) belas/g, (m, a) => 10 + +a).replace(/\b([23]0) (\d)\b/g, (m, a, b) => +a + +b);
+const span = (t) => { const m = /(\d+) (hari|days?|minggu|pekan|weeks?|bulan|months?)\b/.exec(count(t)); return m ? m[1] * (/^(hari|day)/.test(m[2]) ? 1 : /^(bulan|month)/.test(m[2]) ? 30 : 7) : null; };
+const MONTH = ['jan(?:uari|uary)?', 'feb(?:ruari|ruary)?', 'mar(?:et|ch)?', 'apr(?:il)?', 'mei|may', 'jun[ie]?', 'jul[iy]?', 'agu(?:stus)?|aug(?:ust)?', 'sep(?:tember)?', 'o[kc]t(?:ober)?', 'nov(?:ember)?', 'de[sc](?:ember)?'], MON = '(' + MONTH.join('|') + ')';
+const WHEN = new RegExp('[\\s,.;:-]+(?:(?:paling lambat|paling telat|tenggat(?:nya)?|deadline(?:nya)?|batas(?:nya)?|sebelum|sampai|hingga|target(?:nya)?|selesai|pada|tanggal|tgl|due|by|before|until|on|the|no later than)\\s+)*(?:(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MON + '(?:\\s+(\\d{4}))?|' + MON + '\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?|(besok|tomorrow)|(minggu depan|pekan depan|next week)|(akhir bulan(?: ini)?|end of (?:the |this )?month)|(?:dalam|in)\\s+((?:[a-z]+|\\d+)(?:\\s+[a-z]+)?\\s*(?:hari|minggu|bulan|days?|weeks?|months?)|se(?:minggu|bulan)))[\\s.!]*$', 'i');
+const NAME = /[\s,.;:-]+(?:p\.?\s?i\.?\s?c\.?(?:[\s-]?nya)?|penanggung ?jawab(?:[\s-]?nya)?|owner|responsible)[\s:,]+(?:adalah |is )?([^,.;:]{2,60})$/i;
+/** a dictated decision: its text, the owner after "PIC", and the date at the end */
+export function terms(s, now = new Date()) {
+  const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), in1 = (n) => iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n)); let t = String(s || '').trim(), due = '', who = '';
+  const owner = () => { const m = NAME.exec(t); if (m) { who = m[1].trim().replace(/(^|\s)[a-z]/g, (x) => x.toUpperCase()); t = t.slice(0, m.index); } }, date = () => {
+    const m = WHEN.exec(t); if (!m) return; const mo = m[2] || m[4], day = +(m[1] || m[5]);
+    if (mo) { const i = MONTH.findIndex((r) => new RegExp('^(?:' + r + ')$', 'i').test(mo)), y = +(m[3] || m[6]) || now.getFullYear(); let d = new Date(y, i, day); if (d.getMonth() !== i) return; if (!m[3] && !m[6] && d.getTime() < now.getTime() - 60 * 864e5) d = new Date(y + 1, i, day); due = iso(d); }
+    else if (m[7]) due = in1(1); else if (m[8]) due = in1(7); else if (m[9]) due = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0)); else { const n = span(norm(m[10])); if (n == null) return; due = in1(n); } t = t.slice(0, m.index);
+  };
+  date(); owner(); if (!due) date(); t = t.replace(/[\s,;:-]+$/, ''); return { t: t && t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.'), who, due };
+}
+function order(raw, t, d) {
+  const N = /^\W*(?:(?:tolong|please|coba|oke?|okay|hai|hey)\W+)*(?:catat(?:kan|in)?|tulis(?:kan|in)?|note(?:\s+down)?|write\s+down|record)\b\W*(?:(?:keputusan(?:nya)?|the|decisions?|that|bahwa|ini|this|a|baru|new)\b\W*)*([\s\S]*)$/i.exec(raw), has = (r) => r.test(t), ask = ASK.test(t);
+  if (N) { const p = N[1] && place(N[1], norm(N[1]), d); return Object.assign({ do: 'note', p: p && !p.many ? p : null }, terms(N[1])); }
+  if (has(/^(?:lanjut(?:kan)?|teruskan|langkah berikutnya|berikutnya|next(?: step)?|go on|continue)$/)) return { do: 'next' }; if (has(/^(?:kembali|sebelumnya|langkah sebelumnya|back|go back|previous(?: step)?)$/)) return { do: 'back' };
+  if (has(/\b(?:hapus|reset|batal(?:kan)?|kembalikan|bersihkan|clear|undo|remove|delete)\b.*\b(?:simulasi(?:nya)?|simulation|recovery)\b/)) return { do: 'clear' };
+  if (!ask && has(/\b(?:buat|bikin|cetak|siapkan|unduh|download|print|make|create|generate|prepare|export|ekspor|simpan|save|give me|kasih)[a-z]*\b.*\b(?:laporan(?:nya)?|report|pdf)\b/) && !has(/\b(?:singkat|bulanan|monthly|short)\b/)) return { do: 'report' };
+  const n = span(t), fast = has(FAST); if (fast || (SOON.test(t) && IF.test(t))) { const p = place(raw, t.replace(/\b(?:forward|ahead)\b/g, ' '), d) || place(raw, t, d); if (fast || p || n) return { do: 'recover', p, days: n, many: p && p.many }; }
+  const dec = /\b(?:keputusan(?:nya)?|decisions?)\b/, meet = /\b(?:rapat(?:nya)?|meeting|review)\b/; if (has(dec) && !has(/\b(?:pending|menunggu|tertunda|waiting|vo|claims?|klaim)\b/) && (has(meet) || (!ask && has(SHOW)))) return { do: 'agreed' };
+  if (has(/\b(?:weekly review|weekly meeting|rapat mingguan|review mingguan|rapat progres)\b/) && !ask || has(/\b(?:mulai|jalankan|buka|pimpin|start|begin|run|open|lead)[a-z]*\b.*\b(?:rapat(?:nya)?|meeting|review)\b/)) return { do: 'review' };
+  if (!ask && has(SHOW) && has(/\b(?:berubah|perubahan(?:nya)?|changes?|changed)\b/) && !has(/\b(?:orders?|kontrak|lingkup|variation)\b/)) return { do: 'week', n: n == null ? (has(/\b(?:month|sebulan|bulan (?:lalu|ini|terakhir))\b/) ? 4 : has(/\b(?:quarter|kuartal|triwulan)\b/) ? 12 : 1) : n <= 10 ? 1 : n <= 45 ? 4 : 12 };
+  return null;
+}
+
+/** all readings of a sentence; pages = [[route, name]]. Result: { do, p, days … } something to do on the model, { id, k, p, disc } a question, { go } a page, { many } places to choose from, { near } the closest questions */
 export function find(texts, d, pages) {
   let best = null; for (const raw of [].concat(texts)) { const r = one(raw, d, pages); if (r && (!best || r.v > best.v)) best = r; } return best || { near: ['summary', 'highlight', 'progress'], v: 0 };
 }
 function one(raw, d, pages) {
-  const t = norm(raw); if (!t) return null; let k = contract(t, d); const on = RX.filter((r) => r[1].test(t)).map((r) => r[0]), has = (c) => on.includes(c), go = /^(?:tolong |please |coba )?(?:buka(?:kan)?|open|go to|pindah ke|pergi ke|masuk ke)\b/.test(t);
+  const t = norm(raw); if (!t) return null; const c = order(raw, t, d); if (c) return Object.assign(c, { v: 30 }); let k = contract(t, d); const all = RX.filter((r) => r[1].test(t)).map((r) => r[0]), on = all.includes('vo') ? all.filter((c) => c !== 'chg') : all, has = (c) => on.includes(c), go = /^(?:tolong |please |coba )?(?:buka(?:kan)?|open|go to|pindah ke|pergi ke|masuk ke)\b/.test(t);
   const V = Q.map((q) => { const o = W[q[0]]; let v = 0; on.forEach((c) => { v += o[c] != null ? o[c] : -0.4 * TOP[c]; }); return { id: q[0], v }; }), up = (id, n) => { V.find((x) => x.id === id).v += n; };
   if (['eng', 'proc', 'fab', 'con', 'mar', 'comp'].filter(has).length > 1 && !has('ifc') && !has('wait')) up('phases', 7); if (['prog', 'delay', 'stat', 'high'].filter(has).length > 2) up('summary', 3); if (/\b(?:show|tunjuk|tampil|zoom)/.test(t) && has('delay')) up('exposure', 2);
   V.sort((a, b) => b.v - a.v); const a = V[0], b = V[1];
@@ -163,4 +205,4 @@ function one(raw, d, pages) {
   if (a.v >= 3 && a.v - b.v >= 0.5) return { id: a.id, k, v: a.v }; return a.v > 0 ? { near: V.slice(0, 3).map((x) => x.id), k, v: a.v / 3 } : null;
 }
 /** questions for the list while somebody types */
-export const filter = (t, lang) => { const w = norm(t).split(' ').filter(Boolean); if (!w.length) return []; return Q.map((q) => { const s = ' ' + norm(q[3] + ' ' + q[4]), h = w.filter((x) => s.includes(' ' + x)).length; return { q, h, l: norm(q[lang === 'id' ? 4 : 3]).startsWith(w[0]) }; }).filter((x) => x.h && x.h >= w.length / 2).sort((a, b) => b.h - a.h || b.l - a.l).slice(0, 7).map((x) => x.q[0]); };
+export const filter = (t, lang) => { const w = norm(t).split(' ').filter(Boolean); if (!w.length) return []; return DO.map((q) => ['do:' + q[0], '', '', q[1], q[2]]).concat(Q).map((q) => { const s = ' ' + norm(q[3] + ' ' + q[4]), h = w.filter((x) => s.includes(' ' + x)).length; return { q, h, l: norm(q[lang === 'id' ? 4 : 3]).startsWith(w[0]) }; }).filter((x) => x.h && x.h >= w.length / 2).sort((a, b) => b.h - a.h || b.l - a.l).slice(0, 7).map((x) => x.q[0]); };

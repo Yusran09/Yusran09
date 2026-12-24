@@ -28,3 +28,8 @@ window.HUB.unzip = function (t) {
   } while (!last);
   return new Function('ADH', 'HUB', new TextDecoder().decode(out.subarray(0, n)))(window.ADH, window.HUB);
 };
+/** styles of a page module: they come with the module, once, before or behind those of the view layer */
+window.HUB.css = function (id, t, front) {
+  var D = document, x = D.getElementById('x3-css'), s = D.getElementById(id); if (s) return;
+  s = D.createElement('style'); s.id = id; s.textContent = t; x.parentNode.insertBefore(s, front ? x : x.nextSibling);
+};

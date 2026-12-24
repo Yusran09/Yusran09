@@ -1,3 +1,82 @@
+# Catatan rilis 1.12: rapat mingguan di model 3D, simulasi recovery, laporan PDF, dan suara studio
+
+Dasar: hub 1.11. Angka, rumus, dan koneksi ke Web App tidak berubah.
+
+## Baru di 1.12
+
+Panel **Exposure** sekarang punya empat tampilan: Late now, Changes, Recovery, Decisions. Tiga tombol di bawahnya: **Report (PDF)**, **Excel**, **Picture**.
+
+### 1. Recovery: tarik satu tempat maju, lihat dampaknya ke first gas
+
+- Pilih modul, area, atau langkah di jalur kritis, lalu geser slider. Tanggal first gas dan milestone kunci lain langsung ikut berubah, juga warna modelnya.
+- Hitungannya lewat logika jadwal semua kontrak, maju dan mundur, dengan mesin yang sama dengan halaman Recovery plan. Pekerjaan yang sudah selesai tidak bergerak, dan satu aktivitas dipersingkat paling banyak separuh sisa durasinya. Hasilnya jatuh tepat di hari yang diminta, atau di hari kerja terakhir sebelumnya.
+- Rantai yang menentukan tanggal ditampilkan langkah demi langkah, lengkap dengan berapa hari yang bisa dimenangkan di tiap langkah. Kalau tempat yang dipilih masih punya float, hub mengatakannya: mempercepatnya tidak membantu.
+- Untuk setiap percepatan, hub menulis tindakan yang dibutuhkan (tambah crew, shift kedua, jam lebih panjang) dan biayanya, dari data produktivitas proyek.
+- Excel berisi daftar aktivitas yang dipersingkat, dengan Activity ID dan durasinya, siap untuk update di Primavera P6.
+- Ini simulasi. Tidak ada yang ditulis ke tabel proyek.
+
+### 2. Changes: yang berubah sejak laporan terakhir
+
+- Pilih 1, 4, atau 12 minggu. Setiap area menampilkan poin yang didapat terhadap yang direncanakan di periode itu. Hijau berarti mengejar rencana, merah berarti makin tertinggal.
+- Di bawahnya: item yang selesai (pengangkatan modul, tahap blok lambung, instalasi offshore, tahap purchase order) dan milestone yang bergeser di antara dua update jadwal.
+
+### 3. Decisions: keputusan rapat dengan penanggung jawab dan tenggat
+
+- Keputusan menempel pada tempatnya di model. Daftar menampilkan yang lewat tenggat lebih dulu.
+- Hub mengusulkan keputusan dari angka proyek: penurunan terbesar minggu ini, order paling mendesak, langkah yang paling banyak menghemat hari, dan hasil simulasi.
+- Dengan `Hub.gs` di Web App, daftarnya sama untuk semua yang sign in. Tanpa itu, daftarnya tersimpan di perangkat, dan hub menuliskannya.
+
+### 4. Weekly review: rapat mingguan yang dipandu
+
+Tombol **Weekly review** di tampilan Decisions, atau ucapkan "mulai rapat mingguan". Sampai sembilan langkah: posisi, seminggu terakhir, penurunan terbesar, keterlambatan terbesar, pengangkatan modul, order paling mendesak, penentu tanggal, opsi recovery, keputusan. Kamera bergerak sendiri, statusnya dibacakan, lalu hub menunggu. Keputusan bisa dicatat di setiap langkah. Langkah terakhir membuat laporan PDF.
+
+### 5. Report (PDF): satu halaman A4
+
+Status utama, gambar model dengan area yang telat, S-curve, perubahan seminggu, yang telat, recovery, dan keputusan. Dibuat langsung oleh hub, jadi hasilnya sama di laptop dan HP, dan teksnya bisa dicari dan disalin.
+
+### 6. Perintah lewat mic
+
+| Ucapkan | Yang terjadi |
+|---|---|
+| "Mulai rapat mingguan" | Rapat dipandu; "lanjut" dan "kembali" berlaku selama rapat |
+| "Buat laporan mingguan" | PDF satu halaman |
+| "Percepat M03 dua minggu" | Simulasi recovery |
+| "Tampilkan perubahan minggu ini di model" | Tampilan Changes |
+| "Catat: yard menambah shift kedua, PIC Budi, tenggat minggu depan" | Keputusan baru, terbuka untuk diperiksa |
+| "Tampilkan keputusan rapat" | Daftar keputusan |
+| "Hapus simulasi recovery" | Semua tanggal kembali ke forecast |
+
+### 7. Suara
+
+- **Suara studio**: satu suara natural yang sama di laptop dan HP. Diaktifkan pemilik proyek lewat `Hub.gs` dan kunci API, lihat `docs/Hub_Panduan.md`. Teksnya dikirim lewat Web App ke layanan suara Google, dan pengaturan suara menuliskannya.
+- Pemutarannya lebih halus: volume rata, jeda mengikuti kalimat, bagian berikutnya sudah siap sebelum yang sebelumnya selesai, awal dan akhir tidak terpotong.
+- Nada mic diganti dengan dua nada kayu yang pelan. Bisa dimatikan.
+- Kalau layanan tidak menjawab atau batas harian habis, suara perangkat melanjutkan tanpa terputus.
+
+### 8. Lainnya
+
+- Saat panel tanya dibuka di samping model, gambar, papan nama, dan garis waktu sekarang ikut menyesuaikan lebar.
+- Papan nama tidak lagi menutupi menara flare.
+- "KP 40" dikenali sebagai titik di pipa ekspor.
+
+## Hasil uji 1.12
+
+Diuji di file final, dengan data sintetis dan suara simulasi:
+
+| Yang diuji | Hasil |
+|---|---|
+| Changes: setiap area, item selesai, dan milestone, untuk 1, 4, dan 12 minggu | Sama dengan hitungan terpisah langsung dari tabel |
+| Recovery: tanggal setiap simulasi, dan 74 percepatan terhadap hari yang diminta | Sama dengan hitungan maju kedua yang ditulis terpisah; semua tepat di hari itu atau hari kerja terakhir sebelumnya |
+| Decisions: catat, ubah, tutup, urungkan, simpan bersama, peran yang hanya membaca, koneksi putus | Semua lolos |
+| Laporan PDF: satu halaman, margin, tidak ada teks bertumpuk, angka sama dengan layar | Semua lolos |
+| Rapat mingguan untuk semua kontrak, K1, dan K2 | Semua lolos |
+| 204 contoh kalimat, Indonesia dan Inggris | Semua sampai ke pertanyaan, perintah, area, atau nomor tag yang benar |
+| `Hub.gs` dengan tiruan Google Sheets, Drive, dan layanan suara | Semua lolos |
+| 21 halaman lain dibandingkan dengan rilis 1.11 | Tidak ada perbedaan |
+| Uji 1.9 sampai 1.11 | Diulang, semua lolos |
+
+Yang tidak bisa diuji di sini: layanan suara Google yang sebenarnya, suara dan mic asli di laptop dan HP Anda, serta data asli di Google Sheets.
+
 # Catatan rilis 1.11: tombol Exposure, dan suara yang lebih santai
 
 Dasar: hub 1.10. Angka, rumus, dan koneksi ke Web App tidak berubah.

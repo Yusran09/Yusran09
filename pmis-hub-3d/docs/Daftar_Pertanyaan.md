@@ -1,6 +1,6 @@
 # Daftar pertanyaan terkunci: tombol mic
 
-Tombol mic ada di bar atas semua halaman. Pertanyaan boleh diucapkan, diketik, atau dipilih dari daftar. Hub hanya menjawab pertanyaan di daftar ini. Ucapan yang tidak cocok tidak ditebak: hub menampilkan tiga pertanyaan terdekat untuk dipilih.
+Tombol mic ada di bar atas semua halaman. Pertanyaan boleh diucapkan, diketik, atau dipilih dari daftar. Hub hanya menjawab pertanyaan di daftar ini. Ucapan yang tidak cocok tidak ditebak: hub menampilkan tiga pertanyaan terdekat untuk dipilih. Dari tempat yang sama Anda bisa menyuruh model 3D bekerja, lihat *Perintah untuk model 3D*.
 
 Semua angka dihitung oleh mesin yang sama dengan halamannya, dari tabel di Google Sheets. Tidak ada jawaban yang dikarang.
 
@@ -86,6 +86,20 @@ Sebutkan nama atau nomornya: "status modul lima", "gas dehydration", "engine roo
 
 "Buka halaman cost" atau "open the schedule page" membuka halamannya.
 
+## Perintah untuk model 3D
+
+Perintah berlaku dari halaman mana pun. Hub membuka model 3D lebih dulu kalau perlu, melakukan hal yang sama dengan tombolnya, lalu membacakan hasilnya. Tidak ada perintah yang mengubah progres, jadwal, atau biaya.
+
+| Perintah | Yang terjadi |
+|---|---|
+| Mulai rapat mingguan<br>*Start the weekly review* | Rapat dipandu langkah demi langkah di model. Selama rapat: "lanjut" dan "kembali" (*next*, *back*). |
+| Buat laporan mingguan<br>*Make the weekly report* | PDF satu halaman tersimpan di perangkat. |
+| Percepat M03 dua minggu<br>*Pull M03 forward by two weeks* | Simulasi recovery untuk modul, area, atau nomor tag yang disebut; untuk tag yang ditarik maju pengirimannya. Lamanya bebas: "10 hari", "tiga minggu", "sebulan". Tanpa nama tempat: yang sedang dipilih. |
+| Tampilkan perubahan minggu ini di model<br>*Show the changes of this week on the model* | Tampilan Changes. Bisa juga "empat minggu terakhir" atau "tiga bulan terakhir". |
+| Catat: yard menambah shift kedua<br>*Note: the yard adds a second shift* | Keputusan dicatat di tempat yang disebut atau yang sedang dipilih. "PIC Budi" menjadi penanggung jawab; "tenggat 10 Januari" atau "minggu depan" menjadi tenggat. Teksnya terbuka untuk diperiksa, karena hasil dengar bisa meleset. |
+| Tampilkan keputusan rapat<br>*Show the decisions of the meeting* | Daftar keputusan yang terbuka, yang lewat tenggat lebih dulu. |
+| Hapus simulasi recovery<br>*Clear the recovery simulation* | Semua tanggal kembali ke forecast. |
+
 ## Aturan highlight
 
 Urutannya tetap: yang kritis dulu, lalu menurut nomor. Status memakai batas yang sama dengan halamannya, juga pada kotak angka di jawaban. Angka yang di halamannya tidak diberi status tetap netral.
@@ -126,4 +140,4 @@ Kalau sebuah daftar tidak memuat semua kontrak, jawaban untuk "All contracts" me
 
 ## Mengubah atau menambah pertanyaan
 
-Pertanyaan, kata yang dikenali, dan bobotnya ada di `src/talk/match.js`. Isi jawabannya ada di `src/talk/answers.js`, dengan nama yang sama. Contoh kalimat untuk uji ada di `tools/d3_questions.txt`. Build berhenti kalau ada pertanyaan yang tidak punya jawaban atau tidak tercantum di dokumen ini.
+Pertanyaan, perintah, kata yang dikenali, dan bobotnya ada di `src/talk/match.js`. Isi jawabannya ada di `src/talk/answers.js`, dan isi perintahnya di `src/m3/command.js`, dengan nama yang sama. Contoh kalimat untuk uji ada di `tools/d3_questions.txt`. Build berhenti kalau ada pertanyaan yang tidak punya jawaban, perintah yang tidak punya fungsi, atau salah satunya tidak tercantum di dokumen ini.

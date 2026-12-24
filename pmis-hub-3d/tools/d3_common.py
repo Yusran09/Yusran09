@@ -8,7 +8,7 @@ sys.path.insert(0, str(R / 'pmis-hub-p7' / 'tools'))
 from p7_common import VPS, fonts  # noqa: E402,F401
 
 RUN = P / 'build' / 'test'; RUN.mkdir(parents=True, exist_ok=True)
-MOCK = str(R / 'pmis-hub-p8' / 'tools' / 'p8_mockapi.py')
+MOCK = str(R / 'pmis-hub-p8' / 'tools' / 'p8_mockapi.py'); PLUG = str(P / 'tools' / 'd3_mock_hub.py')
 BARE = ['--disable-gpu', '--disable-3d-apis']                                                   # no graphics card and no WebGL: every page has to work like this
 DS = os.environ.get('D3_DS') or sys.exit('set D3_DS to the test data set (see README.md)')
 PORT = int(os.environ.get('D3_PORT', 8788)); SCOPE = os.environ.get('D3_SCOPE', 'ALL'); USER = os.environ.get('D3_USER', 'ald-pcm')
@@ -25,7 +25,7 @@ def ping(port):
 def mock(ds=DS, port=PORT, fresh=False):
     """start the mock for a data set once and keep it running (state file per port); restarted when the data set or the mock changes"""
     st = RUN / ('mock_%d.json' % port); pins = RUN / ('.pins_%d.json' % port)
-    key = '%s|%s|%s' % (ds, MOCK, os.path.getmtime(MOCK))
+    key = '%s|%s|%s|%s' % (ds, MOCK, os.path.getmtime(MOCK), os.path.getmtime(PLUG))
     if st.exists() and not fresh:
         o = json.loads(st.read_text())
         if o.get('key') == key and ping(port): return json.loads(pins.read_text())
@@ -33,7 +33,7 @@ def mock(ds=DS, port=PORT, fresh=False):
             if b'mockapi' in pathlib.Path('/proc/%d/cmdline' % o['pid']).read_bytes(): os.kill(o['pid'], 15); time.sleep(.6)
         except Exception: pass
     if pins.exists(): pins.unlink()
-    p = subprocess.Popen([sys.executable, '-I', MOCK, str(port), str(pins), str(ds)], stdout=open(RUN / ('mock_%d.log' % port), 'w'), stderr=subprocess.STDOUT, start_new_session=True)
+    p = subprocess.Popen([sys.executable, '-I', MOCK, str(port), str(pins), str(ds)], stdout=open(RUN / ('mock_%d.log' % port), 'w'), stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, MOCK_PLUG=PLUG))
     st.write_text(json.dumps({'pid': p.pid, 'key': key}))
     for _ in range(200):
         if ping(port) and pins.exists(): return json.loads(pins.read_text())

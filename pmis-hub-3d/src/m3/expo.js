@@ -1,11 +1,21 @@
 /* Exposure: one click shows what is late. The model keeps its colours only where open work is forecast after its baseline; the panel lists it, longest delay first, as sections,
-   areas, blocks and equipment; a round flies to the largest ones and a frame closes around each of them.
+   areas, blocks and equipment; a round flies to the largest ones and a frame closes around each of them. Three more views share the panel: what changed (change.js), what helps (recover.js),
+   what was agreed (todo.js). The weekly review (review.js) leads through all of them, and the report puts them on one page (paper.js).
    Days are forecast date minus baseline date, the same figures as in the records: finish of a section or area, lift-in of a module, erection of a block, installation or delivery of an item. */
-import { S, K, F, C, R, $, $$, esc, ic, pc, dy, small, calm, inUnit, select, view, front, paint, labels, legend, info, state, tint, clock, curve, url, hearBtn, cut, pads, PS } from './page.js';
+import { S, K, F, C, R, $, $$, esc, ic, pc, dy, small, calm, inUnit, select, view, front, paint, labels, legend, info, state, tint, clock, curve, url, hearBtn, cut, pads, where, PS } from './page.js';
 import { record, block as facts } from './contents.js';
 import { leave } from './inside.js';
-import { areas, sections, main, exec, order, driver, nm, T, tx, num, days, date, money, plus, two, shift, tagged, alt } from './brief.js';
-import { play, stop, quietly } from './say.js';
+import { areas, sections, main, exec, order, driver, position, nm, T, tx, num, days, date, money, plus, two, shift, tagged, alt } from './brief.js';
+import { play, stop, rest, quietly } from './say.js';
+import * as rec from './recover.js';
+import * as chg from './change.js';
+import * as act from './todo.js';
+import { report } from './paper.js';
+
+/** the views of the panel; each of them brings its own colours, tags, lists and words */
+const VIEWS = { late: 'Late now', chg: 'Changes', rec: 'Recovery', act: 'Decisions' }, MORE = { rec, chg, act }, more = () => MORE[S.x.v];
+/** address and question names of the views */
+export const SHOW = { exposure: 'late', changes: 'chg', recovery: 'rec', decisions: 'act' }, shown = () => Object.keys(SHOW).find((k) => SHOW[k] === S.x.v);
 
 export const KIND = { sec: 'Sections', area: 'Areas', blk: 'Blocks', item: 'Equipment' };
 /** delay class of a number of days, the same steps as the colour mode Delay */
@@ -30,29 +40,44 @@ export function late() {
     const L = (Q[k] = Q[k].filter((r) => r.d > 0).sort((a, b) => b.d - a.d || !!b.open - !!a.open || (a.tf ?? 999) - (b.tf ?? 999) || (b.w || 0) - (a.w || 0) || (a.id < b.id ? -1 : 1))), m = (Q.by[k] = new Map()); L.forEach((r) => { r.kind = k; r.c = step(r.d); (r.tags || [r.id]).forEach((x) => m.has(x) || m.set(x, r)); });
     if (k === 'blk') L.forEach((r) => { if (r.bk && !m.has(r.k) && !K.V.O.some((o) => o.block === r.bk)) m.set(r.k, r); });          // blocks of the living quarters are drawn as one house
   }
-  const a = S.x && S.x.at; if (a && !a.ids) S.x.at = Q.by[a.kind].get(a.id) || null; return Q;                          // the tables have arrived: the same row with all of its figures
+  const a = S.x && S.x.v === 'late' && S.x.at; if (a && !a.ids) S.x.at = Q.by[a.kind].get(a.id) || null; return Q;                          // the tables have arrived: the same row with all of its figures
 }
-/** row of the open list a drawn object belongs to */
-export const look = (o) => { const k = S.x.k, m = late().by[k]; return m.get(k === 'sec' ? o.u.slice(0, 3) : k === 'item' ? o.tag : o.block && m.has(o.block) ? o.block : o.u); };
+/** row of the open list a drawn object belongs to. In the report (full) the vessel stays whole, with one light tone for what is on time */
+const PLAIN = { c: 'dv-0' };
+export const look = (o) => { if (more()) return more().look(o); const k = S.x.k, m = late().by[k]; return m.get(k === 'sec' ? o.u.slice(0, 3) : k === 'item' ? o.tag : o.block && m.has(o.block) ? o.block : o.u) || (S.x.full ? PLAIN : undefined); };
 /** how strong an object is drawn: late work full, all else as a shadow; with one of them in the frame the others step back */
-export const weight = (o, r) => { const a = S.x.at; return !a ? (r ? 1 : 0.1) : r && (r === a || (a.ids && a.ids.has(r.id))) ? 1 : inUnit(o.u, a.k) ? 0.26 : r ? 0.16 : 0.07; };
-/** figure and colour of the name tag of a place, or of the item in the frame */
+export const weight = (o, r) => { if (more()) return more().weight(o, r); if (S.x.full) return 1; const a = S.x.at; return !a ? (r ? 1 : 0.1) : r && (r === a || (a.ids && a.ids.has(r.id))) ? 1 : inUnit(o.u, a.k) ? 0.26 : r ? 0.16 : 0.07; };
+/** figure and colour of the name tag of a place, or of the item in the frame; d = its weight when there is no room for all tags */
 export function tagOf(u, item) {
+  if (more()) return more().tagOf(u, item);
   const k = S.x.k, L = item ? [S.x.at || late().by.item.get(item.tag)].filter(Boolean) : late()[k].filter((r) => (k === 'sec' ? r.id : r.k) === u), n = L.length; if (!n) return null;
-  return { c: L[0].c, t: n > 1 ? n + (k === 'item' ? ' items' : ' blocks') : k === 'item' && !item ? '1 item' : dy(L[0].d) };
+  return { c: L[0].c, d: L[0].d, t: n > 1 ? n + (k === 'item' ? ' items' : ' blocks') : k === 'item' && !item ? '1 item' : dy(L[0].d) };
 }
-/** late sections stand as one name tag each: at the area closest to their middle */
-export const heads = (box, an) => late().sec.map((r) => { const b = box(r.k), m = b && areas(r.k).filter((u) => an[u.k]).sort((p, q) => { const d = (u) => Math.hypot(an[u.k][0] - (b[0] + b[3]) / 2, an[u.k][1] - (b[1] + b[4]) / 2); return d(p) - d(q); })[0]; return m && { u: r.k, b, at: m.k, t: cut(r.n, 26) }; }).filter(Boolean);
-export const KEY = () => ['Exposure', 'Days behind the baseline, by ' + { sec: 'section', area: 'area', blk: 'block and module', item: 'item' }[S.x.k], ['1–14 d', '15–30 d', '31–60 d', '> 60 d'].map((s, i) => ['dv-n' + (i + 1), s])];
+/** sections that stand as one name tag each: at the area closest to their middle. Late ones replace the tags of their areas, decisions for a whole section stand beside them */
+export const heads = (box, an) => (S.x.v === 'act' ? act.whole() : late().sec).map((r) => { const b = box(r.k), m = b && areas(r.k).filter((u) => an[u.k]).sort((p, q) => { const d = (u) => Math.hypot(an[u.k][0] - (b[0] + b[3]) / 2, an[u.k][1] - (b[1] + b[4]) / 2); return d(p) - d(q); })[0]; return m && { u: r.k, b, at: m.k, t: cut(r.n, 26) }; }).filter(Boolean);
+export const bySec = () => (S.x.v === 'act' ? 'add' : S.x.v === 'late' && S.x.k === 'sec');
+export const KEY = () => more() ? more().KEY() : ['Exposure', 'Days behind the baseline, by ' + { sec: 'section', area: 'area', blk: 'block and module', item: 'item' }[S.x.k], ['1–14 d', '15–30 d', '31–60 d', '> 60 d'].map((s, i) => ['dv-n' + (i + 1), s])];
+/** counts of the colour key; the line under the pointer */
+export const tally = (n) => { if (more()) more().tally(n); else late()[S.x.k].forEach((r) => n[r.c]++); };
+export const hint = (l, o) => { const q = l ? tagOf(l.u, l.item) : look(o); return more() ? more().hint(q) : q ? (l ? q.t : dy(q.d)) + ' behind the baseline' : 'Not behind the baseline'; };
 
 /* ---------------- on, off, one of them ---------------- */
-/** switches it on, starts the round (run), or switches it off again */
-export function expose(run) {
+/** switches it on, starts the round (run), or switches it off again; v = the view it opens with */
+export function expose(run, v) {
   if (S.x) return hide(); stop(); if (K.in) leave(true); const r = K.root, e = K.E;
   const was = { mode: S.mode, pick: S.pick, T: S.T, plan: S.plan, iso: S.iso, u: S.u, o: S.o, tag: S.tag, bk: S.bk, tab: S.tab, cam: Object.assign({}, e.goal() || e.cam), view: S.view, place: S.place, panel: r.getAttribute('data-panel') };
-  S.iso = false; if (S.T != null || S.plan) clock(null, false, true); S.x = { k: 'sec', at: null, was }; if (!late().sec.length) S.x.k = Object.keys(KIND).find((k) => late()[k].length) || 'sec';
+  S.iso = false; if (S.T != null || S.plan) clock(null, false, true); S.x = { v: v || 'late', k: 'sec', at: null, was }; if (more() && more().load) more().load(); if (!late().sec.length) S.x.k = Object.keys(KIND).find((k) => late()[k].length) || 'sec';
   if (was.panel === 'off') { r.setAttribute('data-panel', 'on'); curve(); } spot(null); tint('expo'); if (run) play(round(), true);
 }
+/** another view of the panel; what was in the frame stays there when the new view knows it */
+export function turnTo(v, quiet) {
+  const X = S.x, r = X.at; if (X.v === v) return; if (!quiet) rest(); X.v = v; S.pick = ''; if (v !== 'late') { const m = more(); m.load(); if (r && m.sim() && m.sim().st === 'ok') return after(m === rec ? rec.rowOf(rec.placeOf(r)) : m.rowFor(r)); } after(null);
+}
+const after = (r) => { spot(r); paint(); labels(); legend(); info(); url(); };
+/** the recovery of a place, by hand or by voice: d days, null = a first step */
+export async function recover(r, d) { if (!S.x) expose(false, 'rec'); else if (S.x.v !== 'rec') { rest(); S.x.v = 'rec'; S.pick = ''; } const s = await rec.begin(r, d); if (S.x && S.x.v === 'rec') { paint(); labels(); legend(); info(); url(); } return s; }
+/** the scene of a stop of a round: its view and what stands in the frame */
+export function stage(q) { if (!S.x) return; if (S.x.v !== (q.v || 'late')) turnTo(q.v || 'late', true); if (!q.v) return spot(q.r, q.r ? q.r.kind : q.x === 'pos' ? 'sec' : ''); if (q.r || (q.r === null && S.x.at)) spot(q.r); }
 /** everything as it was before; at = a record that is opened instead */
 export function hide(at) {
   const w = S.x.was; stop(); S.x.go = 1; quietly(() => select('')); if (w.T != null || w.plan) clock(w.T, w.plan, true); tint(w.mode, w.pick);
@@ -61,15 +86,16 @@ export function hide(at) {
 }
 /** the frame around one row of the lists: the camera flies there; null = all of the list */
 export function spot(r, k) {
-  const X = S.x; if (k) X.k = k; X.at = r || null; X.go = 1; quietly(() => select(r ? r.k : '', (r && r.bk && K.V.O.find((o) => o.block === r.bk)) || null, 'data', (r && r.bk) || '', (r && r.tag) || '')); X.go = 0; if (!r && !K.in) view(front());
+  const X = S.x, far = more(); if (k) X.k = k; X.at = r || null; X.go = 1; quietly(() => select(r ? r.k : '', (r && r.bk && K.V.O.find((o) => o.block === r.bk)) || null, far ? '' : 'data', (r && r.bk) || '', (r && r.tag) || '')); X.go = 0;
+  const p = far && r && r.k && where(r.k); if (K.in) return; if (!r) view(front()); else if (p && p !== S.place) view(p === 'vessel' ? 'iso' : p);          // the other views show what one place does to all the others: the camera stays outside
 }
 /** another list; a sentence of the round changes only the colours */
-export function kind(k) { const X = S.x; if (X.k === k && !X.at) return; const far = !X.at; X.k = k; S.pick = ''; if (!far) return spot(null); paint(); labels(); legend(); info(); }
+export function kind(k) { const X = S.x; if (more() || (X.k === k && !X.at)) return; const far = !X.at; X.k = k; S.pick = ''; if (!far) return spot(null); paint(); labels(); legend(); info(); }
 /** a click in the scene: on something late it goes into the frame, elsewhere all of the list is shown again */
-export function hit(o, tag) { const r = o && o.u && (tag ? (o.item && S.x.at) || late()[S.x.k].find((q) => q.id === o.u || q.k === o.u) : look(o)); if (r && r === S.x.at) return; stop(); if (r || S.x.at) spot(r || null); }
+export function hit(o, tag) { if (more()) { const q = more().hit(o); if ((q && q.id) === (S.x.at && S.x.at.id)) return; rest(); return spot(q); } const r = o && o.u && (tag ? (o.item && S.x.at) || late()[S.x.k].find((q) => q.id === o.u || q.k === o.u) : look(o)); if (r && r === S.x.at) return; rest(); if (r || S.x.at) spot(r || null); }
 /** corners of the frame in the picture, null = nothing in the frame */
 export function frame(screen, W, H) {
-  const a = S.x && S.x.at; if (!a) return null; const ids = a.ids || (a.bk && new Set([a.bk])), L = (K.F && K.F.u === a.k ? K.F.O : []).concat(K.V.O), own = a.tags ? L.filter((o) => a.tags.has(o.tag)) : a.tag ? [S.o || L.find((o) => o.tag === a.tag)] : ids ? L.filter((o) => ids.has(o.block)) : [];
+  const a = S.x && S.x.at; if (!a || !a.k) return null; const ids = a.ids || (a.bk && new Set([a.bk])), L = (K.F && K.F.u === a.k ? K.F.O : []).concat(K.V.O), own = a.tags ? L.filter((o) => a.tags.has(o.tag)) : a.tag ? [S.o || L.find((o) => o.tag === a.tag)] : ids ? L.filter((o) => ids.has(o.block)) : [];
   const O = own.filter(Boolean).length ? own : K.V.O.filter((o) => inUnit(o.u, a.k) && o.k !== 'crn'), b = [1e9, 1e9, -1e9, -1e9]; for (const o of O) { const q = o.core && own.length ? o.core : o.box; if (!q || q[0] > 1e8) continue; for (let i = 0; i < 8; i++) { const p = screen([q[i & 1 ? 3 : 0], q[i & 2 ? 4 : 1], q[i & 4 ? 5 : 2]]); if (!(p[2] > 0)) continue; b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } }
   const g = 9, x0 = Math.max(8, b[0] - g), y0 = Math.max(8, b[1] - g), x1 = Math.min(W - 8, b[2] + g), y1 = Math.min(H - 8, b[3] + g), l = Math.max(10, Math.min(30, (x1 - x0) * 0.24, (y1 - y0) * 0.3)); if (x1 - x0 < 12 || y1 - y0 < 12) return null;
   return [[x0, y0 + l, x0, y0, x0 + l, y0], [x1 - l, y0, x1, y0, x1, y0 + l], [x1, y1 - l, x1, y1, x1 - l, y1], [x0 + l, y1, x0, y1, x0, y1 - l]];
@@ -84,10 +110,11 @@ export function round() {
   const I = Q.item.filter((r) => !seen.has(r.k) && seen.add(r.k)); (I.length ? I : Q.item).slice(0, 3).forEach(put); if (L.length > 1) L.push({ k: '', x: 'end' }); return L;
 }
 /** the stop for what is in the frame, or the whole round */
-export const now = () => (S.x.at ? [{ k: S.x.at.k, tag: S.x.at.tag, x: 'at', r: S.x.at }] : round());
+export const now = () => (more() ? [{ k: S.x.at ? S.x.at.k : '', x: S.x.v, v: S.x.v }] : S.x.at ? [{ k: S.x.at.k, tag: S.x.at.tag, x: 'at', r: S.x.at }] : round());
 /** delay damages of the contract sections that are forecast after their date; 0 for a role without cost data */
 const harm = (e) => (e && e.costOK ? sumOf(e.sections.filter((s) => !s.done && s.float_tfc < 0), (s) => s.dd_exposure) : 0);
 export function tell(add, q) {
+  if (q.x === 'pos') return position(add); if (q.v) return MORE[q.v].tell(add, q);
   const Q = late(), B = K.B, r = q.r, e = exec(), m = e && e.completion, n = (k) => Q[k].length, of = (k) => T(tx`${num(n(k))} of ${num(Q.all[k])}`, tx`${num(n(k))} dari ${num(Q.all[k])}`);
   if (q.x === 'at') { const u = B.unit(r.k), f = { n: T('Behind the baseline', 'Mundur dari baseline'), v: plus(r.d), t: date(r.fc, 1), r: R.delay(r.d) }; if (r.tag || r.tags) return item(add, r, u, f); return (r.G || r.bk ? blocks : r.kind === 'blk' ? lift : place)(add, r, u, f); }
   const c = m && m.fc && !m.done ? m : null, w = c && String(c.name || '').replace(/\s*\(.*$/, ''), dd = harm(e);
@@ -124,23 +151,31 @@ function card(r) {
   if (r.kind === 'blk') L.push([r.l ? 'Lift-in' : 'Erection', day(r.fc) + ' (' + dy(r.d) + ')', R.delay(r.d)], ['Baseline', day(r.bl)], r.l ? ['Lift weight', r.l.w ? F.num(r.l.w, 0) + ' t' : ''] : ['Last step', r.q.stageName || 'Not started'], ['Area', r.l ? '' : B.U[r.k].name]);
   else if (r.kind === 'item') { if (r.ins) L.push(['Installation', day(r.fc) + ' (' + dy(r.d) + ')', R.delay(r.d)], ['Baseline', day(r.bl)]); L.push(['Area', u.name], t && t.t.dry_weight_t && ['Dry weight', F.num(C.n(t.t.dry_weight_t), 1) + ' t'], p && ['Purchase order', p.po], p && ['Stage', PS[p.stage] || p.stage], p && !p.delivered && ['Delivery', day(p.delFc || p.delBl) + (p.slip ? ' (' + dy(p.slip) + ')' : ''), R.delay(p.slip)], p && !p.delivered && p.float != null && ['Float to need date', F.num(p.float, 0) + ' d', p.float < 0 ? 'crit' : ''], r.tags && ['Items', r.tags.size]); }
   else L.push(['Forecast finish', day(r.fc) + ' (' + dy(r.d) + ')', R.delay(r.d)], ['Baseline', day(r.bl)], ['Lowest float', r.tf == null ? '' : F.num(r.tf, 0) + ' d', r.tf < 0 ? 'crit' : ''], ['Progress', pc(r.x.act) + ', plan ' + pc(r.x.plan)], r.l && ['Lift-in', day(r.l.plan) + ' (' + dy(r.l.slip) + ')', R.delay(r.l.slip)], a && ['Main driver', a.n + ' (' + dy(a.ef - a.f0) + ')']);
-  return '<div class="m3-card">' + facts('', L) + '<div class="m3-card__b">' + (a ? '<button type="button" class="ui-btn ui-btn--sm" data-act="' + esc(a.id) + '">' + ic('schedule', 'sm') + 'Main driver</button>' : '') + '<button type="button" class="ui-btn ui-btn--sm" data-xo>' + ic('external', 'sm') + 'Open the record</button></div></div>';
+  return '<div class="m3-card">' + facts('', L) + '<div class="m3-card__b">' + (a ? '<button type="button" class="ui-btn ui-btn--sm" data-act="' + esc(a.id) + '">' + ic('schedule', 'sm') + 'Main driver</button>' : '') + '<button type="button" class="ui-btn ui-btn--sm" data-xo>' + ic('external', 'sm') + 'Open the record</button></div><button type="button" class="ui-btn ui-btn--sm ui-btn--primary m3-card__r" data-xy>' + ic('m3-early', 'sm') + 'Simulate recovery</button></div>';
 }
+/** head with the switch of the views, foot with the exports */
+const nav = () => '<div class="m3-nav"><h2>Exposure</h2>' + hearBtn() + '<button type="button" class="ui-iconbtn" data-xc aria-label="Close the exposure" data-tip="Close">' + ic('x') + '</button></div><div class="ui-seg m3-vw" role="tablist" aria-label="Views of the exposure">' + Object.keys(VIEWS).map((v) => '<button type="button" role="tab" data-xv="' + v + '" aria-selected="' + (v === S.x.v) + '" aria-pressed="' + (v === S.x.v) + '">' + VIEWS[v] + '</button>').join('') + '</div>';
+const foot = () => '<div class="m3-ft"><button type="button" class="ui-btn ui-btn--sm ui-btn--primary" data-xp>' + ic('reports', 'sm') + 'Report (PDF)</button><button type="button" class="ui-btn ui-btn--sm" data-xb>' + ic('table', 'sm') + 'Excel</button><button type="button" class="ui-btn ui-btn--sm" data-xs>' + ic('m3-cam', 'sm') + 'Picture</button></div>';
 /** the lists in the panel beside the model */
 export function expo(p) {
+  const m = more(); if (m) { if (p.dataset.u !== 'x' + S.x.v || !$('.m3-xb', p)) { p.dataset.u = 'x' + S.x.v; p.innerHTML = '<div class="m3-hd"><div class="m3-xn"></div><div class="m3-xh"></div></div><div class="m3-list m3-xb" role="tabpanel"></div>' + foot(); } const put = (q, h) => { const n = $(q, p); if (n._h !== h) n.innerHTML = n._h = h; }; put('.m3-xn', nav()); put('.m3-xh', m.head()); return m.body($('.m3-xb', p)); }
   const Q = late(), X = S.x, B = K.B, L = Q[X.k].filter((r) => !S.pick || r.c === S.pick), mx = L.length ? L[0].d : 1, e = exec(), c = e && e.completion, dd = harm(e), on = (r) => X.at && (X.at === r || (X.at.ids && X.at.ids.has(r.id))), old = $('.m3-list', p), top = old && p.dataset.u === 'x' + X.k ? old.scrollTop : 0; p.dataset.u = 'x' + X.k; let first = 0;
-  p.innerHTML = '<div class="m3-hd"><div class="m3-nav"><h2>Exposure</h2>' + hearBtn() + '<button type="button" class="ui-iconbtn" data-xc aria-label="Close the exposure" data-tip="Close">' + ic('x') + '</button></div>' + (c && c.fc && !c.done && c.slip ? '<div class="m3-big"><b>' + dy(c.slip) + '</b><span>' + esc(String(c.name).replace(/\s*\(.*$/, '')) + ', forecast ' + F.date(c.fc) + '</span></div>' : '') + '<p class="m3-code">' + (dd ? 'Delay damages exposure ' + F.usd(dd) + '. ' : '') + 'Open work forecast after its baseline, ' + F.date(B.dd) + '</p>'
+  p.innerHTML = '<div class="m3-hd">' + nav() + (c && c.fc && !c.done && c.slip ? '<div class="m3-big"><b>' + dy(c.slip) + '</b><span>' + esc(String(c.name).replace(/\s*\(.*$/, '')) + ', forecast ' + F.date(c.fc) + '</span></div>' : '') + '<p class="m3-code">' + (dd ? 'Delay damages exposure ' + F.usd(dd) + '. ' : '') + 'Open work forecast after its baseline, ' + F.date(B.dd) + '</p>'
     + '<div class="ui-seg m3-tabs" role="tablist">' + Object.keys(KIND).map((k) => '<button type="button" role="tab" data-xk="' + k + '" aria-selected="' + (k === X.k) + '" aria-pressed="' + (k === X.k) + '"' + (Q[k].length || k === X.k ? '' : ' disabled') + '>' + KIND[k] + ' <b>' + (Q[k].length || (B.full || /sec|area/.test(k) ? 0 : '…')) + '</b></button>').join('') + '</div></div>'
     + '<div class="m3-list" role="tabpanel">' + (L.length ? '' : '<p class="m3-none">' + (B.full || /sec|area/.test(X.k) ? 'Nothing here is forecast after its baseline.' : 'Reading the project tables…') + '</p>') + L.map((r) => { const q = on(r), h = '<button type="button" class="m3-row m3-row--' + (r.tag || r.p ? 'i' : 'x') + '" data-xr="' + esc(r.id) + '"' + (q ? ' aria-current="true"' : '') + '><span class="m3-row__c">' + esc(r.tag ? r.tag + ', ' + B.fname(r.k.slice(0, 3)) : r.p ? r.id + ', ' + r.tags.size + ' items' : r.bk || (r.k.length > 3 ? r.k : '')) + '</span><span class="m3-row__n">' + esc(r.n) + '</span><span class="m3-row__v">' + dy(r.d) + '</span><i class="m3-pb" aria-hidden="true" data-np style="--a:' + (r.d / mx).toFixed(3) + ';--p:0;--k:var(--' + r.c + ')"></i></button>'; if (!q || first++) return h; return h + card(X.at.ids ? r : X.at); }).join('') + '</div>'
-    + '<div class="m3-ft"><button type="button" class="ui-btn ui-btn--sm" data-xb>' + ic('download', 'sm') + 'Export to Excel</button><button type="button" class="ui-btn ui-btn--sm" data-xs>' + ic('m3-cam', 'sm') + 'Save picture</button></div>';
+    + foot();
   const b = $('.m3-list', p), a = $('[aria-current]', b); b.scrollTop = top; if (a && X.seen !== X.at) { const y = a.offsetTop; if (y < b.scrollTop || y > b.scrollTop + b.clientHeight - 260) b.scrollTop = Math.max(0, y - 40); } X.seen = X.at;
 }
 /** clicks in the lists; false = not for them */
 export function onExpo(d, save) {
-  if (d.xk) { stop(); kind(d.xk); $('[data-xk=' + d.xk + ']', K.root).focus({ preventScroll: true }); } else if (d.xr) { const r = late()[S.x.k].find((q) => q.id === d.xr), off = r === S.x.at; stop(); spot(off ? null : r); const n = $$('[data-xr]', K.root).find((b) => b.dataset.xr === d.xr); if (n) n.focus({ preventScroll: true }); } else if (d.xo != null) hide(S.x.at); else if (d.xc != null) hide(); else if (d.xs != null) save(); else if (d.xb != null) sheets(); else return false; return true;
+  if (d.xv) { turnTo(d.xv); $('[data-xv=' + d.xv + ']', K.root).focus({ preventScroll: true }); return true; } if (d.xy != null) { recover(S.x.at); return true; } if (more() && more().click(d)) return true;
+  if (d.xk) { rest(); kind(d.xk); $('[data-xk=' + d.xk + ']', K.root).focus({ preventScroll: true }); } else if (d.xr) { const r = late()[S.x.k].find((q) => q.id === d.xr), off = r === S.x.at; rest(); spot(off ? null : r); const n = $$('[data-xr]', K.root).find((b) => b.dataset.xr === d.xr); if (n) n.focus({ preventScroll: true }); } else if (d.xo != null) hide(S.x.at); else if (d.xc != null) hide(); else if (d.xs != null) save(); else if (d.xb != null) sheets(); else if (d.xp != null) report(); else return false; return true;
 }
+/** sliders and lists of choice of the other views */
+export const onInput = (e) => { const m = S.x && more(); if (m && m[e.type === 'change' ? 'settle' : 'input']) m[e.type === 'change' ? 'settle' : 'input'](e); };
 /** the four lists as one workbook */
 function sheets() {
+  if (more()) return more().sheets();
   const Q = late(), B = K.B, c = (l, k, t, w) => ({ l, k, t, w }), sec = (r) => B.fname(r.k.slice(0, 3)), who = (r) => { const a = main(B.unit(r.k)); return a ? a.id + ' ' + a.n : ''; }, p = (f) => (r) => (r.p ? f(r.p) : '');
   B.X.book('ADH_Exposure_' + B.scope + '_' + B.dd, Object.keys(KIND).filter((k) => Q[k].length).map((k) => ({ name: KIND[k], title: KIND[k] + ' behind the baseline at ' + F.date(B.dd), rows: Q[k], cols: [c('Code', 'id', '', 20), c('Name', 'n', '', 38), k !== 'sec' && c('Section', sec, '', 24), k !== 'sec' && k !== 'area' && c('Area', (r) => r.k, '', 14), c('Behind baseline, d', 'd', 'int', 16), c('Forecast', 'fc', '', 13), c('Baseline', 'bl', '', 13), c('Lowest float, d', 'tf', 'int', 14)].concat(k === 'item' ? [c('Late in', (r) => (r.ins ? 'Installation' : 'Delivery'), '', 13), c('Purchase order', p((q) => q.po)), c('Stage', p((q) => PS[q.stage] || q.stage)), c('Delivery forecast', p((q) => q.delFc), '', 16), c('Float to need date, d', p((q) => q.float), 'int', 18)] : k === 'blk' ? [c('Last step', (r) => (r.q ? r.q.stageName : 'Lift-in'), '', 24)] : [c('Progress', (r) => r.x.act, 'pct'), c('Plan', (r) => r.x.plan, 'pct'), c('Main driver', who, '', 60)]).filter(Boolean) })), 'Exposure, ' + (B.scope === 'ALL' ? 'all contracts' : B.scope));
 }

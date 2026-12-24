@@ -158,7 +158,7 @@ export function engine(cv, opt) {
   /** draw; move = something changes from frame to frame, own = without helpers. Returns true while there is more to draw */
   const frame = (move, own) => {
     const w = cv.clientWidth, h = cv.clientHeight; if (!R || !E.th || !w || !h) return false;
-    const go = P && P.on && !own, full = Math.min(window.devicePixelRatio || 1, O.dpr, Math.sqrt((O.px * (go ? 2 : 1)) / (w * h))), s = move ? Math.min(full, Math.max(q, Math.sqrt(1.6e5 / (w * h)))) : full, W = Math.round(w * s), H = Math.round(h * s);
+    const go = P && P.on && !own, full = Math.min(E.dpr || window.devicePixelRatio || 1, O.dpr, Math.sqrt((O.px * (go ? 2 : 1)) / (w * h))), s = move ? Math.min(full, Math.max(q, Math.sqrt(1.6e5 / (w * h)))) : full, W = Math.round(w * s), H = Math.round(h * s);
     if (dirty && (!move || performance.now() - sunAt > (X ? 600 : 150))) { dirty = false; sunNo++; sunAt = performance.now(); }
     if (move) { part = 0; sig = ''; } else { const k = key(W, H); if (k !== sig) { sig = k; part = 0; } if (part >= O.smooth) return false; }
     if (go) { order(W, H, move ? 0 : part + 1, s); return false; }                                                                       // answer() continues

@@ -1,7 +1,7 @@
 /* "Ask the project": the microphone of the hub. A panel beside the page listens, or takes a typed or chosen question, finds the locked question it belongs to
    and shows the answer from the project tables: sentences (read aloud when wanted), indicators, bars, points to act on, and the way to the page and the 3D model. */
 import { ANS, who } from './answers.js';
-import { Q, TOPIC, byId, find, filter, tagged } from './match.js';
+import { DO, Q, TOPIC, byId, find, filter, tagged } from './match.js';
 import * as words from './words.js';
 import { talk } from './speech.js';
 import { listen, canHear, onDevice } from './listen.js';
@@ -15,12 +15,14 @@ let el = null, S = { view: 'guide', open: '', hist: [], ear: null, hear: '', msg
 const NEAR = { executive: ['summary', 'highlight', 'delay'], model: ['exposure', 'summary', 'modules'], progress: ['progress', 'phases', 'behind'], schedule: ['delay', 'critical', 'milestones'], engineering: ['engineering', 'ifc', 'phases'], procurement: ['procurement', 'longlead', 'phases'], yard: ['fabrication', 'modules', 'behind'], weight: ['weight', 'modules', 'fabrication'], marine: ['marine', 'milestones', 'ahead'], onshore: ['onshore', 'completion', 'milestones'], completion: ['completion', 'milestones', 'ahead'], interface: ['interfaces', 'impact', 'drivers'], manpower: ['manpower', 'productivity', 'hse'], productivity: ['productivity', 'manpower', 'recovery'], recovery: ['recovery', 'delay', 'drivers'], cost: ['cost', 'evm', 'risk'], evm: ['evm', 'cost', 'progress'], cashflow: ['cashflow', 'cost', 'variations'], change: ['variations', 'impact', 'cost'], impact: ['impact', 'drivers', 'delay'], risk: ['risk', 'cost', 'impact'] };
 const NEXT = { summary: ['highlight', 'behind', 'drivers'], highlight: ['decisions', 'drivers', 'recovery'], changes: ['progress', 'highlight', 'delay'], decisions: ['variations', 'highlight', 'recovery'], phases: ['behind', 'engineering', 'fabrication'], discipline: ['behind', 'productivity', 'phases'], behind: ['exposure', 'drivers', 'recovery'], exposure: ['drivers', 'recovery', 'impact'], drivers: ['recovery', 'impact', 'delay'], ahead: ['milestones', 'critical', 'ifc'], dcma: ['critical', 'delay', 'milestones'], place: ['behind', 'phases', 'highlight'], hse: ['manpower', 'highlight', 'summary'] };
 const page = () => ((H.route() || {}).path || 'executive').split('/')[0], pages = () => [...D.querySelectorAll('.ui-nav__a')].map((a) => [a.getAttribute('href').replace('#/', ''), a.textContent.trim()]).filter((p) => !/^soon/.test(p[0])), pageName = (r) => (pages().find((p) => p[0] === r) || [r, r])[1];
-const text = (id) => byId[id] ? byId[id][set.lang === 'id' ? 4 : 3] : '';
+/** a place of the contract for the example */
+const SAMPLE = { K2: 'flowlines', K3: 'ORF Utilities', K4: 'Train C Process', K5: 'Lintang Utara Wells' };
+const text = (id) => { const c = /^do:/.test(id) && DO.find((x) => 'do:' + x[0] === id); return c ? c[set.lang === 'id' ? 2 : 1].replace('{place}', SAMPLE[H.scope] || 'M03') : byId[id] ? byId[id][set.lang === 'id' ? 4 : 3] : ''; }, todo = () => DO.map((c) => ask('do:' + c[0])).join('');
 
 /* ---------------- building blocks ---------------- */
 const btn = (a, x, i, c) => '<button type="button" class="ui-btn ui-btn--sm ' + (c || '') + '" data-a="' + a + '">' + (i ? ic(i) : '') + esc(x) + '</button>';
 const ask = (id, x) => '<button type="button" class="tk-q" data-q="' + id + '"><span>' + esc(x || text(id)) + '</span>' + ic('chevron-right') + '</button>';
-const rag = (r) => (r && r !== 'neutral' ? '<span class="ui-rag" data-rag="' + r + '">' + { ok: T('On track', 'Sesuai rencana'), warn: T('At risk', 'Berisiko'), crit: T('Critical', 'Kritis') }[r] + '</span>' : '');
+const rag = (r, w) => (r && r !== 'neutral' ? '<span class="ui-rag" data-rag="' + r + '">' + (w ? esc(w) : '') + (w ? '' : { ok: T('On track', 'Sesuai rencana'), warn: T('At risk', 'Berisiko'), crit: T('Critical', 'Kritis') }[r]) + '</span>' : '');
 const word = (r) => (r && r !== 'neutral' ? '<i class="tk-d" data-r="' + r + '"></i><span class="sr-only">' + { ok: T('On track', 'Sesuai rencana'), warn: T('At risk', 'Berisiko'), crit: T('Critical', 'Kritis') }[r] + '</span>' : '');
 const num3 = (v) => Math.max(0, Math.min(1, v || 0)).toFixed(3), bar = (r) => (r.a == null ? '' : '<i class="m3-pb" aria-hidden="true" style="--a:' + num3(r.a) + ';--p:' + num3(r.p == null ? r.a : r.p) + '"' + (r.p == null ? ' data-np' : '') + (r.r ? ' data-rag="' + r.r + '"' : '') + '></i>');
 const line = (r) => { const t = r.go ? 'a' : r.act ? 'button' : 'div'; return '<li><' + t + (r.go ? ' href="' + esc(r.go) + '"' : r.act ? ' type="button" data-act="' + esc(r.act) + '"' : '') + ' class="tk-w"><span class="tk-w__n">' + word(r.r) + esc(r.n) + '</span><b>' + esc(r.v) + '</b>' + bar(r) + (r.t ? '<small>' + esc(r.t) + '</small>' : '') + '</' + t + '></li>'; };
@@ -32,15 +34,15 @@ const tiles = (L) => { const k = (L || []).filter(Boolean); return k.length ? '<
 /* ---------------- views ---------------- */
 function guide() {
   const L = NEAR[page()] || NEAR.executive, o = S.open;
-  return (S.msg ? '<p class="tk-msg" role="status">' + S.msg + '</p>' : '') + '<section class="tk-sec"><h3>' + T('For this page', 'Untuk halaman ini') + '</h3>' + L.map((id) => ask(id)).join('') + '</section><section class="tk-sec"><h3>' + T('All questions', 'Semua pertanyaan') + '</h3>'
-    + Object.keys(TOPIC).map((t) => fold(t, T(...TOPIC[t]), Q.filter((q) => q[1] === t).map((q) => ask(q[0])).join(''), o)).join('') + fold('place', T('One section, module or area', 'Satu section, modul, atau area'), '<div class="tk-pick"><span class="ui-select"><select aria-label="' + T('Section, module or area', 'Section, modul, atau area') + '">' + options() + '</select></span>' + btn('place', T('Show status', 'Lihat status'), '', 'ui-btn--primary') + '</div><p class="tk-sub">' + T('An item works too: say or type its tag number.', 'Satu item juga bisa: ucapkan atau ketik nomor tag-nya.') + '</p>', o) + fold('set', T('Language and voice', 'Bahasa dan suara'), '<div class="tk-set"></div>', o) + '</section>';
+  return (S.msg ? '<p class="tk-msg" role="status">' + S.msg + '</p>' : '') + '<section class="tk-sec"><h3>' + T('For this page', 'Untuk halaman ini') + '</h3>' + L.map((id) => ask(id)).join('') + '</section>' + (page() === 'model' ? '<section class="tk-sec"><h3>' + T('Say what the model should do', 'Perintah untuk model') + '</h3>' + todo() + '</section>' : '') + '<section class="tk-sec"><h3>' + T('All questions', 'Semua pertanyaan') + '</h3>'
+    + Object.keys(TOPIC).map((t) => fold(t, T(...TOPIC[t]), Q.filter((q) => q[1] === t).map((q) => ask(q[0])).join(''), o)).join('') + fold('place', T('One section, module or area', 'Satu section, modul, atau area'), '<div class="tk-pick"><span class="ui-select"><select aria-label="' + T('Section, module or area', 'Section, modul, atau area') + '">' + options() + '</select></span>' + btn('place', T('Show status', 'Lihat status'), '', 'ui-btn--primary') + '</div><p class="tk-sub">' + T('An item works too: say or type its tag number.', 'Satu item juga bisa: ucapkan atau ketik nomor tag-nya.') + '</p>', o) + (page() === 'model' ? '' : fold('do', T('What the 3D model can do', 'Perintah untuk model 3D'), todo(), o)) + fold('set', T('Language and voice', 'Bahasa dan suara'), '<div class="tk-set"></div>', o) + '</section>';
 }
 const fold = (id, n, body, o) => '<div class="tk-f"><button type="button" class="tk-t" data-f="' + id + '" aria-expanded="' + (o === id) + '"><span>' + esc(n) + '</span>' + ic('chevron-down') + '</button><div class="tk-f__b"' + (o === id ? '' : ' hidden') + '>' + body + '</div></div>';
 function options() {
   const d = S.d; if (!d) return '<option>…</option>'; const n = (t) => esc(String(t || '').replace(/\s*\(.*$/, ''));
   return d.facL.filter((f) => f.facility_code !== 'F00').map((f) => '<optgroup label="' + n(f.facility_name) + '"><option value="' + f.facility_code + '">' + f.facility_code + ' · ' + T('whole section', 'seluruh section') + '</option>' + Object.values(d.area).filter((a) => a.facility_code === f.facility_code && !/-A00$/.test(a.area_code)).map((a) => '<option value="' + esc(a.area_code) + '">' + esc(a.area_code) + ' · ' + n(a.area_name) + '</option>').join('') + '</optgroup>').join('');
 }
-const hearing = () => '<section class="tk-hear" data-on="' + (S.ear ? 1 : 0) + '"><i class="tk-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i><p class="tk-hear__s">' + T('Listening. Say your question.', 'Mendengarkan. Silakan bertanya.') + '</p><p class="tk-hear__t" aria-live="polite">' + esc(S.hear) + '</p></section><section class="tk-sec"><h3>' + T('You can ask, for example', 'Contoh pertanyaan') + '</h3>' + (NEAR[page()] || NEAR.executive).map((id) => ask(id)).join('') + '</section>';
+const hearing = () => '<section class="tk-hear" data-on="' + (S.ear ? 1 : 0) + '"><i class="tk-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i><p class="tk-hear__s">' + T('Listening. Say your question.', 'Mendengarkan. Silakan bertanya.') + '</p><p class="tk-hear__t" aria-live="polite">' + esc(S.hear) + '</p></section><section class="tk-sec"><h3>' + T('You can ask, for example', 'Contoh pertanyaan') + '</h3>' + (page() === 'model' ? ['do:recover', 'do:note', 'exposure', 'summary'] : NEAR[page()] || NEAR.executive).map((id) => ask(id)).join('') + '</section>';
 const choose = () => '<section class="tk-sec"><h3>' + esc(S.pick.t) + '</h3>' + (S.pick.said ? '<p class="tk-sub">“' + esc(S.pick.said) + '”</p>' : '') + S.pick.L.map((x) => '<button type="button" class="tk-q" data-' + (x.p ? 'p' : 'q') + '="' + esc(x.p || x.q) + '"><span>' + esc(x.n) + '</span>' + ic('chevron-right') + '</button>').join('') + '</section>' + '<div class="tk-act">' + btn('home', T('All questions', 'Semua pertanyaan')) + '</div>';
 function sheet() {
   const a = S.a, cut = /^(cost|evm|cashflow|change|risk)$/.test(a.page), m = H.data.meta;
@@ -62,7 +64,7 @@ function charts() { S.a.g.forEach((g, i) => { const n = $('[data-g="' + i + '"]'
 /** the sentence that is being read is marked; the button shows whether the voice is on */
 function mark() {
   const on = P && P.a === S.a && P.on; el.querySelectorAll('[data-i]').forEach((p) => { const h = on && +p.dataset.i === P.i; p.toggleAttribute('data-on', h); if (h && P.voice) { const b = $('.tk-b'), r = p.getBoundingClientRect(), q = b.getBoundingClientRect(); if (r.top < q.top + 8 || r.bottom > q.bottom - 8) p.scrollIntoView({ block: 'nearest' }); } });
-  const s = $('[data-a=say]'); if (s) s.innerHTML = ic(on ? 'halt' : 'speaker') + (on ? T('Stop', 'Berhenti') : T('Listen', 'Dengarkan'));
+  const s = $('[data-a=say]'); if (s) s.innerHTML = ic(on ? 'halt' : 'speaker') + (on ? P.wait ? T('Preparing the voice', 'Menyiapkan suara') : T('Stop', 'Berhenti') : T('Listen', 'Dengarkan'));
 }
 
 /* ---------------- asking ---------------- */
@@ -89,16 +91,23 @@ function note(w) {
   if (!el || S.noted === set.lang) return; S.noted = set.lang; const b = D.createElement('div'), { net, t, no } = noVoice(w); b.className = 'tk-note'; b.setAttribute('role', 'status');
   b.innerHTML = '<p>' + esc(t) + '</p>' + (net ? '<div class="tk-act">' + btn('net', T('Use that voice', 'Pakai suara itu')) + btn(w === 'better' ? 'keep' : 'nonet', no) + '</div>' : ''); const s = $('.tk-s'); if (s) s.after(b);
 }
-function show(a) { const p = a.at; location.hash = p === 'x' ? '#/model?show=exposure' : '#/model/' + p + (a.tag ? '?tag=' + encodeURIComponent(a.tag) : ''); if (small()) close(); }
+const VIEW = { x: 'exposure', chg: 'changes', rec: 'recovery' };
+function show(a) { const p = a.at; location.hash = VIEW[p] ? '#/model?show=' + VIEW[p] : '#/model/' + p + (a.tag ? '?tag=' + encodeURIComponent(a.tag) : ''); if (small()) close(); }
 /** a place on the list: an area, a section, or the tag number of an item */
 const spot = (k) => { const g = S.d && S.d.tag && S.d.tag[k]; return g ? { k: g.area_code, tag: k } : { k }; };
+/** something to do on the 3D model: the panel makes room for it */
+async function command(c) {
+  quiet(); run++; S.view = 'guide'; S.msg = ''; S.pick = null; $('.tk-in').value = ''; const m = await H.loadModule('model'); setLang(set.lang);
+  if (/^(?:next|back)$/.test(c.do) && !m.meeting()) { S.view = 'pick'; S.pick = { t: T('No weekly review is running. Start it here:', 'Rapat mingguan belum berjalan. Mulai dari sini:'), L: [{ q: 'do:review', n: text('do:review') }] }; return draw(); }
+  close(); setLang(set.lang); m.run(c);
+}
 /** what somebody said or typed */
 async function put(texts) {
   const L = [].concat(texts), n = ++run; quiet(); if (!S.d) S.d = await H.data.dims();
   if (!S.d.tagL && L.some(tagged)) { S.view = 'guide'; S.msg = esc(T('Looking up the tag number…', 'Mencari nomor tag…')); draw(); await H.loadModule('xlib').then((X) => X.dims()).catch(() => {}); }          // the list of tags comes with the tables of the execution pages
   if (n !== run) return; S.msg = ''; S.d.project = (H.data.meta || {}).project; setLang(set.lang); const r = find(L, S.d, pages()), nm = (k) => { const g = spot(k).tag, a = S.d.area[k], f = S.d.fac[k]; if (g) return g + ' · ' + S.d.tag[g].tag_desc; return k + ' · ' + String((a && a.area_name) || (f && f.facility_name) || '').replace(/\s*\(.*$/, ''); };
-  if (r.go) { S.view = 'guide'; S.msg = esc(T('Opened: ', 'Dibuka: ') + pageName(r.go)); $('.tk-in').value = ''; H.go(r.go); if (small()) close(); else draw(); return; }
-  if (r.many) { S.view = 'pick'; S.pick = { t: T('Which one do you mean?', 'Yang mana maksud Anda?'), said: L[0], L: r.many.map((k) => ({ p: k, n: nm(k) })) }; return draw(); }
+  if (r.do && !r.many) return command(r); if (r.go) { S.view = 'guide'; S.msg = esc(T('Opened: ', 'Dibuka: ') + pageName(r.go)); $('.tk-in').value = ''; H.go(r.go); if (small()) close(); else draw(); return; }
+  if (r.many) { S.view = 'pick'; S.pick = { t: T('Which one do you mean?', 'Yang mana maksud Anda?'), said: L[0], c: r.do && r, L: r.many.map((k) => ({ p: k, n: nm(k) })) }; return draw(); }
   if (r.id) return answer(r.id, { k: r.k, p: r.p, disc: r.disc });
   S.view = 'pick'; S.pick = { t: T('I did not find a locked question for this. Closest matches:', 'Belum ada pertanyaan terkunci untuk itu. Yang paling dekat:'), said: L[0], L: r.near.map((id) => ({ q: id, n: text(id) })) }; draw();
 }
@@ -107,7 +116,7 @@ const FAIL = { 'not-allowed': ['The microphone is blocked for this page. Allow i
 function hear() {
   if (S.ear) { S.ear.stop(); return; } quiet(); talk.stop(); talk.unlock(); setLang(set.lang);
   if (!canHear) { S.view = 'guide'; S.msg = T('This browser has no speech recognition. Chrome and Edge have it. You can type or choose a question here.', 'Browser ini tidak punya pengenalan suara. Chrome dan Edge memilikinya. Di sini Anda bisa mengetik atau memilih pertanyaan.'); return draw(); }
-  if (!set.mic) { onDevice(set.lang).then((near) => { S.view = 'guide'; S.msg = '<b>' + T('Before the first question', 'Sebelum pertanyaan pertama') + '</b>' + (near ? T('Your voice is turned into text on this device.', 'Suara Anda diubah menjadi teks di perangkat ini.') : T('The browser turns your voice into text with its own speech service. The project data stays in this hub.', 'Browser mengubah suara Anda menjadi teks dengan layanannya sendiri. Data proyek tetap di hub ini.')) + '<span class="tk-act">' + btn('first', T('Start listening', 'Mulai mendengarkan'), 'mic', 'ui-btn--primary') + '</span>'; draw(); $('.tk-b').scrollTop = 0; }); return; }
+  if (!set.mic) { onDevice(set.lang).then((near) => { S.view = 'guide'; S.msg = '<b>' + T('Before the first question', 'Sebelum pertanyaan pertama') + '</b>' + (near ? T('Your voice is turned into text on this device.', 'Suara Anda diubah menjadi teks di perangkat ini.') : T('The browser turns your voice into text with its own speech service.', 'Browser mengubah suara Anda menjadi teks dengan layanannya sendiri.')) + (set.on && talk.voice() && talk.voice().studio ? T(' The answer is read by the studio voice of this project; its text goes through the Web App to the speech service of Google.', ' Jawaban dibacakan suara studio proyek ini; teksnya dikirim lewat Web App ke layanan suara Google.') : T(' The project data stays in this hub.', ' Data proyek tetap di hub ini.')) + '<span class="tk-act">' + btn('first', T('Start listening', 'Mulai mendengarkan'), 'mic', 'ui-btn--primary') + '</span>'; draw(); $('.tk-b').scrollTop = 0; }); return; }
   S.hear = ''; S.msg = ''; talk.tone('up'); const n = ++run; S.ear = listen({ lang: set.lang, text: (t) => { S.hear = t; const p = $('.tk-hear__t'); if (p) p.textContent = t; }, end: (L) => { S.ear = null; if (n !== run) return; talk.tone('down'); put(L); }, fail: (w) => { S.ear = null; if (n !== run || w === 'aborted') return draw(); S.view = 'guide'; S.msg = T(...(FAIL[w] || FAIL.network)); draw(); } }); draw();
 }
 
@@ -118,7 +127,7 @@ function make() {
   D.body.appendChild(el); const place = () => { const t = D.querySelector('.ui-topbar'), r = t && t.getBoundingClientRect(); el.style.setProperty('--tk-top', small() || !r ? '0px' : Math.max(0, Math.round(r.bottom)) + 'px'); }; el.fit = place; addEventListener('resize', place); D.querySelector('#main') && addEventListener('scroll', place, { passive: true });
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button,a'); if (!b || !el.contains(b)) return; const d = b.dataset, a = S.a; talk.unlock();
-    if (d.q) answer(d.q); else if (d.p) answer('place', { p: spot(d.p) }); else if (d.act) H.loadModule('xlib').then((X) => X.drill && X.drill('act', d.act));
+    if (/^do:/.test(d.q)) { if (d.q === 'do:note') command({ do: 'note', t: '' }); else put(text(d.q)); } else if (d.q) answer(d.q); else if (d.p && S.pick && S.pick.c) command(Object.assign({}, S.pick.c, { p: spot(d.p), many: null })); else if (d.p) answer('place', { p: spot(d.p) }); else if (d.act) H.loadModule('xlib').then((X) => X.drill && X.drill('act', d.act));
     else if (d.f) { S.open = S.open === d.f ? '' : d.f; S.top = $('.tk-b').scrollTop; draw(); const n = $('[data-f="' + d.f + '"]'); n.focus({ preventScroll: true }); if (S.open) n.parentNode.scrollIntoView({ block: 'nearest' }); }
     else if (d.l) { talk.save('lang', d.l); S.noted = ''; if (S.view === 'sheet' && a) answer(a.id, a.o); else draw(); }
     else if (d.a === 'mic') hear(); else if (d.a === 'first') { talk.save('mic', 1); S.msg = ''; hear(); } else if (d.a === 'close') close(); else if (d.a === 'home') { quiet(); run++; S.view = 'guide'; S.msg = ''; $('.tk-in').value = ''; S.was = ''; draw(); }
@@ -148,4 +157,4 @@ function open(o = {}) {
 function close() { if (!el || !el.classList.contains('is-open')) return; quiet(); run++; if (S.ear) { S.ear.abort(); S.ear = null; } el.classList.remove('is-open'); D.documentElement.classList.remove('tk-on'); room(0); btnState(false); const e = el; setTimeout(() => { if (!e.classList.contains('is-open')) e.hidden = true; }, 260); if (back && back.isConnected) back.focus({ preventScroll: true }); }
 const btnState = (on) => { const b = D.getElementById('hubAsk'); if (b) b.setAttribute('aria-expanded', on); };
 
-H.register('ask', { words, talk, settings, noVoice, rag, copy, open, close, toggle: (o) => (el && el.classList.contains('is-open') ? close() : open(o)), put, answer, find, Q, ANS, setLang, said, state: () => ({ S, P, el }) });
+H.register('ask', { words, talk, settings, noVoice, rag, copy, open, close, toggle: (o) => (el && el.classList.contains('is-open') ? close() : open(o)), put, answer, find, Q, DO, ANS, setLang, said, state: () => ({ S, P, el }) });

@@ -1,6 +1,4 @@
 /* The question panel: docked at the right of every page, a sheet from below on a phone. Hub tokens only. */
-#hubAsk{color:var(--text)}
-#hubAsk[aria-expanded=true]{background:var(--accent);color:var(--side-bg)}
 .tk{position:fixed;z-index:70;top:var(--tk-top,0);right:0;bottom:0;display:flex;flex-direction:column;width:min(416px,100vw);border-left:1px solid var(--border);background:var(--surface);color:var(--text);transform:translateX(100%);transition:transform var(--dur-drawer) var(--ease-drawer)}
 .tk[hidden]{display:none}
 .tk.is-open{transform:none}
@@ -95,4 +93,4 @@ button.tk-w{cursor:pointer}
 @media screen and (min-width:1180px) and (max-width:1755px){html.tk-on #main[data-sx]>.ui-kpis:is([data-sx-n="6"],[data-sx-n="7"]){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:759px){.tk{top:auto;left:0;height:88dvh;width:auto;border-left:0;border-top:1px solid var(--border);box-shadow:var(--shadow-pop);transform:translateY(100%)}.tk-c{padding-bottom:max(var(--sp-3),env(safe-area-inset-bottom))}.tk-c .ui-input{font-size:var(--fs-16)}.tk-hd .ui-seg button{min-height:36px}html.tk-on .v2-tabbar{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.tk{transition:none}[data-on="1"]>.tk-wave i{animation:none;transform:scaleY(.6)}}
-@media print{.tk,#hubAsk{display:none!important}html.tk-on .ui-main,html.tk-on .ui-topbar{margin-right:0}}
+@media print{.tk{display:none!important}html.tk-on .ui-main,html.tk-on .ui-topbar{margin-right:0}}

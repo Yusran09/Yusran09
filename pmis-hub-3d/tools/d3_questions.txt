@@ -146,3 +146,62 @@ go:reports|buka reports
 go:completion|open completion
 near|halo apa kabar cuaca hari ini
 near|asdf qwer
+# what somebody tells the 3D model to do -> do:name[:place[:days]], do:week:weeks, do:note:place
+do:review|mulai rapat mingguan
+do:review|tolong mulai rapat mingguannya
+do:review|ayo kita mulai rapatnya
+do:review|buka rapat mingguan
+do:review|weekly review
+do:review|start the weekly review please
+do:review|let's run the weekly meeting
+do:report|buatkan laporan PDF mingguan
+do:report|cetak laporan rapat
+do:report|tolong siapkan laporannya
+do:report|make the weekly report
+do:report|download the PDF report
+do:recover:F20-M03:14|percepat modul 3 dua minggu
+do:recover:F20-M03:14|percepat M03 dua minggu
+do:recover:F20-M04:21|kalau modul empat lebih cepat 21 hari bagaimana first gas
+do:recover:F20-M04:21|kalau modul empat maju dua puluh satu hari
+do:recover:F20-M07:7|pull M07 forward by one week
+do:recover:F20-M07:7|percepat modul tujuh seminggu
+do:recover:F20-M04:30|what if module 4 is a month earlier
+do:recover:F20-M08|majukan lift in modul 8
+do:recover:F20-M11:10|simulasikan flare lebih cepat sepuluh hari
+do:recover:F70-KP040:14|percepat KP 40 dua minggu
+do:recover:F40-A01:14|percepat riser dua minggu
+do:recover:F40-A01:14|pull risers forward by two weeks
+do:recover|percepat first gas
+do:recover:many:14|percepat kompresi gas dua minggu
+do:recover:F10-Z06:7|percepat zona forward satu minggu
+do:week:1|tampilkan perubahan minggu ini di model
+do:week:1|tunjukkan apa yang berubah minggu ini di model 3D
+do:week:1|show the changes of this week on the model
+do:week:4|tampilkan perubahan empat minggu terakhir
+do:week:4|show me the changes of the last month
+do:week:12|perlihatkan perubahan tiga bulan terakhir
+do:agreed|tampilkan keputusan rapat
+do:agreed|apa saja keputusan rapat minggu lalu
+do:agreed|show the decisions of the meeting
+do:clear|hapus simulasi recovery
+do:clear|reset simulasinya
+do:clear|clear the recovery simulation
+do:next|lanjut
+do:next|next step
+do:back|kembali
+do:back|previous step
+do:note|catat keputusan
+do:note|tolong catat, naikkan crew piping jadi 120 orang
+do:note:F20-M04|catat keputusan yard menambah shift kedua di modul 4 PIC Budi tenggat 10 Januari
+do:note:F40-A01|note: the riser vendor sends the inspection report by next week
+do:note|write down that the spares order is flown in
+# sentences close to a command that stay questions or pages
+recovery|apa rencana recovery kita
+recovery|bagaimana status recovery
+decisions|keputusan apa yang masih menunggu
+changes|apa yang berubah minggu ini
+variations|berapa nilai perubahan kontrak
+go:reports|buka halaman reports
+go:model|buka model 3D
+place:F20-M03|bagaimana status modul 3 minggu ini
+milestones|apa milestone berikutnya

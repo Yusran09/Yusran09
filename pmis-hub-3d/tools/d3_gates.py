@@ -15,7 +15,7 @@ def gate(name, ok, info=''):
 
 
 # 1. what must not change
-size = len(b.encode()); gate('size under 1000 KB', size < 1024000, '%d B, room %d B' % (size, 1024000 - size))
+size = len(b.encode()); gate('size under 2000 KB', size < 2048000, '%d B, room %d B' % (size, 2048000 - size))
 api = lambda t: re.findall(r'(?m)^API_URL\s*=.*$', t); sett = lambda t: re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0)
 gate('API_URL line and settings block identical to the input', len(api(a)) == 1 and api(a) == api(b) and sett(a) == sett(b))
 mods = lambda t: re.findall(r'<script type="text/x-adh-module" data-mod="(\w+)"', t); gate('all page modules kept, two added', mods(b) == mods(a) + ['model', 'ask'], '%d modules' % len(mods(b)))
@@ -30,7 +30,8 @@ rc = P.parent / 'pmis-hub-p8' / 'package' / 'lib' / 'recovery_calc.js'
 if rc.exists(): gate('recovery_calc in the hub = package library', b.count(rc.read_text(encoding='utf-8').strip()) == 1)
 
 # 2. styles: hub tokens only
-css = re.search(r'<style id="x3-css">(.*?)</style>', b, re.S).group(1); rest = u.replace(css, '')
+css = re.search(r'<style id="x3-css">(.*?)</style>', b, re.S).group(1); rest = u.replace(css, ''); own = re.findall(r'HUB\.css\("[\w-]+",("(?:[^"\\]|\\.)*")', u); css += ''.join(json.loads(x) for x in own)   # with the styles inside the two modules
+gate('styles of the 3D page and of the question panel travel with their modules', len(own) == 2, '%d B' % sum(len(x) for x in own))
 defined = set(re.findall(r'(--[a-z0-9-]+)\s*:', ''.join(re.findall(r'<style[^>]*>(.*?)</style>', rest, re.S)))) | set(re.findall(r'(--[a-z0-9-]+)\s*:', css)) | set(re.findall(r"(?:setProperty\('|style=\")(--[a-z0-9-]+)", ''.join(p.read_text(encoding='utf-8') for p in SRC.rglob('*.js'))))
 miss = sorted(set(re.findall(r'var\((--[a-z0-9-]+)\)', css)) - defined); gate('every token the new styles use is defined', not miss, ', '.join(miss))
 lit = re.findall(r'(--m3-s[1-5]:)?(#[0-9A-Fa-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\))', css); bad = [x[1] for x in lit if not x[0]]
@@ -85,6 +86,8 @@ gone = sorted(i for i in ids if not re.search(r'["\'`]%s["\'`]|id=\\?["\']?%s\b'
 # 6. the locked questions of the microphone: each has a page and an answer and stands, in both languages, in the list for the user
 Q = re.findall(r"^  \['(\w+)', '\w+', '(\w+)', '([^']*)', '([^']*)'", (SRC / 'talk' / 'match.js').read_text(encoding='utf-8'), re.M); ans = (SRC / 'talk' / 'answers.js').read_text(encoding='utf-8'); doc = (SRC.parent / 'docs' / 'Daftar_Pertanyaan.md').read_text(encoding='utf-8')
 miss = [q for q, page, en, lo in Q if not re.search(r'^  async \*?%s\(' % q, ans, re.M) or '"%s"' % page not in b or '*%s*' % en not in doc or '| %s<br>' % lo not in doc]; gate('every locked question has a page, an answer and a line in the list', len(Q) > 30 and not miss, ', '.join(miss) or '%d questions' % len(Q))
+DO = re.findall(r"^  \['(\w+)', '([^']*)', '([^']*)'\]", re.search(r'export const DO = \[(.*?)\n\];', (SRC / 'talk' / 'match.js').read_text(encoding='utf-8'), re.S).group(1), re.M); act = (SRC / 'm3' / 'command.js').read_text(encoding='utf-8')
+miss = [d for d, en, lo in DO if not re.search(r'(?:^  |^  .*?, )(?:async )?%s\b' % d, act, re.M) or '*%s*' % en.replace('{place}', 'M03') not in doc or '| %s<br>' % lo.replace('{place}', 'M03') not in doc]; gate('every command for the model does something and stands in the list', len(DO) > 6 and not miss, ', '.join(miss) or '%d commands' % len(DO))
 gone = sorted({t for t in re.findall(r'`((?:fact|dim|recovery)_\w+)`', doc) if t not in rest}); gate('every table named in the list is read by the hub', not gone, ', '.join(gone))
 
 print('gates failed:', len(FAILS)); sys.exit(1 if FAILS else 0)

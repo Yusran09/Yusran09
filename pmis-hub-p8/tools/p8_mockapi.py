@@ -39,9 +39,15 @@ def read(req, u):
 m.read = read
 
 WRITES = []
+PLUG = None                                                                  # further actions for the tests of a later release: $MOCK_PLUG = a file with handle(req, m)
+if os.environ.get('MOCK_PLUG'):
+    ps = importlib.util.spec_from_file_location('plug', os.environ['MOCK_PLUG']); PLUG = importlib.util.module_from_spec(ps); ps.loader.exec_module(PLUG)
 orig_handle = m.handle
 def handle(req):
     a = req.get('action')
+    if PLUG:
+        out = PLUG.handle(req, m)
+        if out is not None: return out
     if a in ('whoami', 'write', 'letter.create'):
         u = m.user_of(req)
         if a == 'whoami': return {'user': u, 'permissions': PERM.get(u['username'], {'MOD-16': 'ALL:R', 'MOD-17': 'ALL:R'})}

@@ -3,14 +3,14 @@ usage: python3 -I d3_build.py <input hub> <output hub> [--no-pack]
 Text in, text out: the settings block and every existing module stay as they are. Running it on its own output replaces the added blocks.
 Needs esbuild (env ESBUILD, else from PATH) and node (env NODE, else from PATH). --no-pack keeps the script blocks of the earlier layers readable.
 The page modules are stored compressed: HUB.unzip("…") of src/unzip.js unpacks them on the first visit, so the file has room for the 3D model."""
-import os, pathlib, re, subprocess, sys; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import json, os, pathlib, re, subprocess, sys; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from d3_pack import CALL, pack, unpack
 
 P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 ARG = [a for a in sys.argv[1:] if not a.startswith('--')]; PACK = '--no-pack' not in sys.argv
 ESB = os.environ.get('ESBUILD', 'esbuild'); ENV = dict(os.environ)
 if os.environ.get('NODE'): ENV['PATH'] = str(pathlib.Path(os.environ['NODE']).parent) + ':' + ENV['PATH']
-VER = '1.10'
+VER = '1.12'
 
 
 def esbuild(args, text=None):
@@ -107,8 +107,8 @@ base, n = re.subn(r'((?:^|(?<=[}{>\s]))(?::root[^{}]*|\.ui-paper))\{([^{}]*)\}',
 t = t[:a] + base + t[b:]
 
 # styles
-css = ''.join((SRC / f).read_text(encoding='utf-8') for f in ('sections.css', 'model.css', 'look.css', 'ask.css') if (SRC / f).exists())
-css = esbuild(['--loader=css', '--minify-whitespace'], css).strip(); at = t.rindex('</style>', 0, t.index('</head>')) + 8
+style = lambda *f: esbuild(['--loader=css', '--minify-whitespace'], ''.join((SRC / x).read_text(encoding='utf-8') for x in f)).strip()
+css = style('sections.css', 'links.css', 'look.css'); at = t.rindex('</style>', 0, t.index('</head>')) + 8
 t = t[:at] + '\n<style id="x3-css">/* ADH PMIS Hub · View layer %s – section buttons, 3D model and question panel, Tideline tokens only */%s</style>' % (VER, css) + t[at:]
 
 # always-on layer: section buttons, links to the 3D page, the microphone in the header
@@ -118,9 +118,10 @@ if lay:
     at = t.index('<script type="text/x-adh-module"'); t = t[:at] + '<script id="x3-layer">/* ADH PMIS Hub View layer %s – page modules, section buttons, 3D links, microphone */%s</script>\n' % (VER, js) + t[at:]
 
 # 3D page (engine, model and page) and question panel: one module each, always compressed
-mod = esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'm3' / 'page.js')])
+own = lambda n, f, front: 'HUB.css(%s,%s%s);' % (json.dumps(n), json.dumps(style(f), ensure_ascii=False), ',1' if front else '')      # the styles of a module travel inside it
+mod = own('m3-css', 'model.css', 1) + esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'm3' / 'page.js')])
 stub = '/* ADH PMIS Hub · 3D model (#/model[/<area>][?tag=|block=|part=]) – engine, FPSO model and page */' + zipped(mod)
-talk = esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'talk' / 'ask.js')])
+talk = own('tk-css', 'ask.css', 0) + esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'talk' / 'ask.js')])
 tstub = '/* ADH PMIS Hub · Question panel – microphone, locked questions, answers from the project tables */' + zipped(talk)
 at = t.rindex('</script>') + 9; t = t[:at] + ''.join('\n<script type="text/x-adh-module" data-mod="%s">%s</script>' % x for x in (('model', stub), ('ask', tstub))) + t[at:]
 
@@ -143,4 +144,4 @@ if PACK:
 
 assert re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0) == settings, 'settings changed'
 pathlib.Path(ARG[1]).parent.mkdir(parents=True, exist_ok=True); pathlib.Path(ARG[1]).write_text(t, encoding='utf-8')
-print('in %d B · 3D module %d B (raw %d) · question panel %d B (raw %d) · css %d B · out %d B · room %d B' % (size0, len(stub), len(mod), len(tstub), len(talk), len(css), len(t.encode()), 1024000 - len(t.encode())))
+print('in %d B · 3D module %d B (raw %d) · question panel %d B (raw %d) · css %d B · out %d B · room %d B' % (size0, len(stub), len(mod), len(tstub), len(talk), len(css), len(t.encode()), 2048000 - len(t.encode())))
