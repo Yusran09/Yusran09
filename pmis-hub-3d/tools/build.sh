@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the 1.7 release: add the 3D model page and the section buttons to the P8 hub, then check syntax and the release gates (1.7, P7, P8).
+# Build the release: add the 3D model page and the section buttons to the P8 hub, then check syntax and the release gates (3D, P7, P8).
 # Stops at the first failure.
 # usage: bash tools/build.sh [input hub]        (default: in/ADH_PMIS_Hub_P8.html.txt, else the build of ../pmis-hub-p8)
 # needs: python3 ($PY), node ($NODE) and esbuild ($ESBUILD), else each from PATH.

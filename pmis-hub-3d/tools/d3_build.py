@@ -1,14 +1,15 @@
 """Add the 3D model page and the section buttons to a hub file.
 usage: python3 -I d3_build.py <input hub> <output hub> [--no-pack]
 Text in, text out: the settings block and every existing module stay as they are. Running it on its own output replaces the added blocks.
-Needs esbuild (env ESBUILD, else from PATH) and node (env NODE, else from PATH). --no-pack keeps the script blocks of the earlier layers unminified."""
-import base64, gzip, os, pathlib, re, subprocess, sys
+Needs esbuild (env ESBUILD, else from PATH) and node (env NODE, else from PATH). --no-pack keeps the script blocks of the earlier layers readable.
+The page modules are stored compressed: HUB.unzip("…") of src/unzip.js unpacks them on the first visit, so the file has room for the 3D model."""
+import base64, os, pathlib, re, subprocess, sys, zlib
 
 P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 ARG = [a for a in sys.argv[1:] if not a.startswith('--')]; PACK = '--no-pack' not in sys.argv
 ESB = os.environ.get('ESBUILD', 'esbuild'); ENV = dict(os.environ)
 if os.environ.get('NODE'): ENV['PATH'] = str(pathlib.Path(os.environ['NODE']).parent) + ':' + ENV['PATH']
-VER = '1.8'
+VER = '1.9'
 
 
 def esbuild(args, text=None):
@@ -24,6 +25,12 @@ def sub1(t, a, b, what):
 
 
 safe = lambda js: js.replace('</script', '<\\/script').strip()
+
+
+def zipped(js):
+    c = zlib.compressobj(9, zlib.DEFLATED, -15, 9); return 'HUB.unzip("%s");' % base64.b64encode(c.compress(js.encode()) + c.flush()).decode()
+
+
 t = pathlib.Path(ARG[0]).read_text(encoding='utf-8'); size0 = len(t.encode()); settings = re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0)
 
 # remove the blocks of an earlier run
@@ -105,17 +112,17 @@ css = esbuild(['--loader=css', '--minify-whitespace'], css).strip(); at = t.rind
 t = t[:at] + '\n<style id="x3-css">/* ADH PMIS Hub · View layer %s – section buttons and 3D model, Tideline tokens only */%s</style>' % (VER, css) + t[at:]
 
 # always-on layer: section buttons, links to the 3D page
-lay = [f for f in ('sections.js', 'links.js') if (SRC / f).exists()]
+lay = [f for f in ('unzip.js', 'sections.js', 'links.js') if (SRC / f).exists()]
 if lay:
     js = safe(esbuild(['--loader=js', '--minify'], ''.join((SRC / f).read_text(encoding='utf-8') for f in lay)))
-    at = t.index('<script type="text/x-adh-module"'); t = t[:at] + '<script id="x3-layer">/* ADH PMIS Hub View layer %s – section buttons, 3D links */%s</script>\n' % (VER, js) + t[at:]
+    at = t.index('<script type="text/x-adh-module"'); t = t[:at] + '<script id="x3-layer">/* ADH PMIS Hub View layer %s – page modules, section buttons, 3D links */%s</script>\n' % (VER, js) + t[at:]
 
-# 3D page: engine, model and page as one compressed module, unpacked on the first visit
-mod = esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'm3' / 'page.js')]); z = base64.b64encode(gzip.compress(mod.encode(), 9, mtime=0)).decode()
-stub = '/* ADH PMIS Hub · 3D model (#/model[/<area>][?tag=|block=|part=]) – engine, FPSO model and page, gzip + base64, unpacked on the first visit */let p;const load=()=>p||(p=(async()=>{const b=Uint8Array.from(atob("%s"),c=>c.charCodeAt(0)),s=new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"));new Function("ADH","HUB",await new Response(s).text())(ADH,HUB);return HUB.modules.model})().catch(e=>{p=0;throw e}));HUB.register("model",{load,render:(m,c)=>load().then(x=>x.render(m,c))});' % z
+# 3D page: engine, model and page in one module, always compressed
+mod = esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'm3' / 'page.js')])
+stub = '/* ADH PMIS Hub · 3D model (#/model[/<area>][?tag=|block=|part=]) – engine, FPSO model and page */' + zipped(mod)
 at = t.rindex('</script>') + 9; t = t[:at] + '\n<script type="text/x-adh-module" data-mod="model">' + stub + '</script>' + t[at:]
 
-# make room: minify the two calculation layers after their libraries (both libraries stay byte for byte) and the page modules that came in readable form
+# make room: minify the two calculation layers after their libraries (both libraries stay byte for byte) and compress the page modules
 if PACK:
     def squeeze(m):
         head, body = m.group(1), m.group(2); k = body.index('/*! ADH PMIS'); cut = re.search(r'\n/\*!? ADH PMIS', body[k + 5:])
@@ -125,8 +132,10 @@ if PACK:
 
     def small(m):
         head, name, body = m.group(1), m.group(2), m.group(3); note = re.match(r'\s*(/\*.*?\*/)', body, re.S)
-        if name == 'model' or body.count('\n') < 20: return m.group(0)   # already minified
-        js = safe(esbuild(['--loader=js', '--minify'], '(function(ADH,HUB){' + body + '\n})(ADH,HUB)')); return head + (re.sub(r'\s+', ' ', note.group(1)) if note else '') + js + '</script>'
+        if name == 'model' or body.lstrip().startswith('HUB.unzip(') or len(body) < 3000: return m.group(0)
+        js = body[note.end():] if note else body
+        if body.count('\n') >= 20: js = esbuild(['--loader=js', '--minify'], '(function(ADH,HUB){' + body + '\n})(ADH,HUB)')
+        return head + (re.sub(r'\s+', ' ', note.group(1)) if note else '') + zipped(js.replace('<\\/script', '</script')) + '</script>'
     t = re.sub(r'(<script type="text/x-adh-module" data-mod="(\w+)">)(.*?)</script>', small, t, flags=re.S)
 
 assert re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0) == settings, 'settings changed'

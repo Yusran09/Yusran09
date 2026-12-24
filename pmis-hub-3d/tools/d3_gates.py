@@ -1,10 +1,12 @@
-"""Release gates for the 1.7 hub (3D model page, section buttons). One line per gate; exit 1 when any fails.
+"""Release gates for the hub with the 3D model page and the section buttons. One line per gate; exit 1 when any fails.
 usage: python3 -I d3_gates.py <input hub> <built hub>          (node from $NODE, else from PATH)
 The P7 and P8 gates run on the readable build (--no-pack), see build.sh."""
-import base64, collections, gzip, os, pathlib, re, shutil, subprocess, sys, tempfile
+import base64, collections, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, zlib
 
 P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 a, b = (pathlib.Path(p).read_text(encoding='utf-8') for p in sys.argv[1:3]); FAILS = []
+PACK = re.compile(r'HUB\.unzip\("([A-Za-z0-9+/=]+)"\)'); plainjs = lambda s: zlib.decompress(base64.b64decode(s), -15).decode()
+u = PACK.sub(lambda m: plainjs(m.group(1)), b)                                                    # the hub with its page modules unpacked
 
 
 def gate(name, ok, info=''):
@@ -28,7 +30,7 @@ rc = P.parent / 'pmis-hub-p8' / 'package' / 'lib' / 'recovery_calc.js'
 if rc.exists(): gate('recovery_calc in the hub = package library', b.count(rc.read_text(encoding='utf-8').strip()) == 1)
 
 # 2. styles: hub tokens only
-css = re.search(r'<style id="x3-css">(.*?)</style>', b, re.S).group(1); rest = b.replace(css, '')
+css = re.search(r'<style id="x3-css">(.*?)</style>', b, re.S).group(1); rest = u.replace(css, '')
 defined = set(re.findall(r'(--[a-z0-9-]+)\s*:', ''.join(re.findall(r'<style[^>]*>(.*?)</style>', rest, re.S)))) | set(re.findall(r'(--[a-z0-9-]+)\s*:', css)) | set(re.findall(r"(?:setProperty\('|style=\")(--[a-z0-9-]+)", ''.join(p.read_text(encoding='utf-8') for p in SRC.rglob('*.js'))))
 miss = sorted(set(re.findall(r'var\((--[a-z0-9-]+)\)', css)) - defined); gate('every token the new styles use is defined', not miss, ', '.join(miss))
 lit = re.findall(r'(--m3-s[1-5]:)?(#[0-9A-Fa-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\))', css); bad = [x[1] for x in lit if not x[0]]
@@ -48,7 +50,7 @@ for th in ('light', 'dark'):
     T = dict(re.findall(r'(--[\w-]+):\s*(#[0-9A-Fa-f]{6})\b', re.search(r'\.%s\{(.*?)\}' % th, pal, re.S).group(1)))
     duo = [(f, g, 4.5) for f in ('text', 'text-2') for g in ('bg', 'surface', 'surface-2', 'surface-3')] + [('text', s + '-soft', 4.5) for s in ('ok', 'warn', 'crit', 'accent')] + [(s, 'surface', 4.5) for s in ('ok', 'warn', 'crit', 'accent-ink')] + [('on-primary', 'primary', 4.5), ('side-text', 'side-bg', 4.5), ('side-text-2', 'side-bg', 4.5), ('side-text', 'side-2', 4.5), ('chart-actual', 'surface', 3), ('chart-eac', 'surface', 3)]
     duo = [(f, g, m, con(T['--' + f], T['--' + g])) for f, g, m in duo if '--' + f in T and '--' + g in T]; low = ['%s on %s %.1f' % (f, g, c) for f, g, m, c in duo if c < m]; gate('contrast of the %s theme' % th, len(duo) > 18 and not low, ', '.join(low) or '%d pairs, lowest %.1f' % (len(duo), min(c for *_, c in duo)))
-left = [l.split(' ⇒ ')[0] for l in (SRC / 'words.txt').read_text(encoding='utf-8').splitlines() if ' ⇒ ' in l]; left = [w for w in left if w in b]; gate('headings in plain words, no table names or rule numbers', not left, left[:3] or 'words.txt')
+left = [l.split(' ⇒ ')[0] for l in (SRC / 'words.txt').read_text(encoding='utf-8').splitlines() if ' ⇒ ' in l]; left = [w for w in left if w in u]; gate('headings in plain words, no table names or rule numbers', not left, left[:3] or 'words.txt')
 
 # 3. wording: string literals of the new source, comments removed
 files = sorted(SRC.rglob('*.js')); src = ''.join(p.read_text(encoding='utf-8') for p in files)
@@ -60,12 +62,17 @@ h = hits(r'\b(?:CR|CF|A-RCV|A-P\d|MOD)-\d\d\b'); gate('no calculation-rule IDs i
 h = hits(r'(?<![.\w-])(?:demo|Demo|DEMO|mock|Mock|soon|Soon|TODO|lorem|placeholder(?!=)|dummy|Dummy|DUMMY|fixture|prototype|synthetic)\b'); gate('no demo or development wording in the new strings', not h, h)
 net = [u for u in re.findall(r'https?://[^\s"\'`)]+', src + css) if 'www.w3.org' not in u]; gate('no outside address in the new code', not net, net[:3])
 
-# 4. the 3D page: unpacks to a module that registers itself and is valid JavaScript
-stub = re.search(r'<script type="text/x-adh-module" data-mod="model">(.*?)</script>', b, re.S).group(1); js = gzip.decompress(base64.b64decode(re.search(r'atob\("([A-Za-z0-9+/=]+)"\)', stub).group(1))).decode()
+# 4. page modules: stored compressed; the unpacker of the hub itself (first part of the view layer) has to return each one exactly, and each has to be valid JavaScript
+RUNNER = """const vm = require('vm'), fs = require('fs'), [layer, packs] = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), got = [], c = vm.createContext({ window: { HUB: {}, ADH: {} }, atob, TextDecoder, put: (s) => got.push(s) });
+vm.runInContext('Function = function (a, b, code) { put(code); return function () {} }', c); try { vm.runInContext(layer, c); } catch (e) {}
+console.log(JSON.stringify(packs.map(([name, p]) => { got.length = 0; let bad = ''; try { c.window.HUB.unzip(p); vm.compileFunction(got[0], ['ADH', 'HUB']); } catch (e) { bad = String(e).slice(0, 160); } return [name, require('crypto').createHash('sha256').update(got[0] || '').digest('hex'), bad]; })));"""
+blocks = re.findall(r'<script type="text/x-adh-module" data-mod="(\w+)">(.*?)</script>', b, re.S); packs = [(n, m.group(1)) for n, s in blocks for m in [PACK.search(s)] if m]; MODS = {n: plainjs(p) for n, p in packs}; js = MODS.get('model', '')
 node = os.environ.get('NODE') or shutil.which('node') or 'node'
 with tempfile.TemporaryDirectory() as d:
-    f = pathlib.Path(d) / 'model.js'; f.write_text(js, encoding='utf-8'); r = subprocess.run([node, '--check', str(f)], capture_output=True, text=True)
-gate('3D module unpacks and is valid', r.returncode == 0 and 'model' in js, '%d B packed, %d B unpacked%s' % (len(stub), len(js), '' if r.returncode == 0 else r.stderr[:200]))
+    f, g = pathlib.Path(d) / 'run.js', pathlib.Path(d) / 'in.json'; f.write_text(RUNNER, encoding='utf-8'); g.write_text(json.dumps([re.search(r'<script id="x3-layer">(.*?)</script>', b, re.S).group(1), packs]), encoding='utf-8'); r = subprocess.run([node, str(f), str(g)], capture_output=True, text=True)
+res = json.loads(r.stdout) if r.returncode == 0 else []; bad = ['%s %s' % (n, e or 'differs') for n, h, e in res if e or h != hashlib.sha256(MODS[n].encode()).hexdigest()]
+gate('page modules unpack exactly and are valid', len(res) == len(packs) >= 20 and not bad, ', '.join(bad)[:300] or r.stderr[:300] or '%d modules, %d B packed, %d B unpacked' % (len(packs), sum(len(p) for _, p in packs), sum(len(s.encode()) for s in MODS.values())))
+gate('3D module registers itself', 'register("model"' in js, '%d B packed, %d B unpacked' % (len(dict(packs).get('model', '')), len(js)))
 gate('3D page needs no graphics card', not re.search('webgl|webgpu', js, re.I))
 gate('3D page in the menu', b.count('["model","quantity","3D model","3D model"]') == 1)
 

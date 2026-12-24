@@ -1,8 +1,8 @@
 # ADH PMIS Hub – 3D model, section buttons and look
 
-Source of the 1.8 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds three things to the screened P8 hub:
+Source of the 1.9 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds three things to the screened P8 hub:
 
-1. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object.
+1. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object. Open an area to see it in full detail, list what it holds, cut through it or walk around inside. Eight statistics colour the model and rank the areas.
 2. **Section buttons** on every page: one button per section instead of one long scroll. 21 pages, 93 sections. The first section of a page holds its figures and its main chart and fits one screen.
 3. **The look**: colours, corners, tiles and plain words for the whole hub, see *Colours and look*.
 
@@ -11,7 +11,8 @@ Source of the 1.8 layer of the ADH PMIS Hub, the single-file front end of the pr
 | `#/model` | Whole vessel |
 | `#/model/<area>` | One area, e.g. `F20-M03` (module) or `F10-Z03` (hull zone) |
 | `#/model/<area>?tag=…` · `?block=…` · `?part=…` | One equipment tag, hull block or part of that area |
-| `#/model?mode=…` | Colour by `built`, `prog`, `spi`, `delay`, `float`, `weight` or `disc` |
+| `#/model/<area>?inside=1` | Standing inside that area |
+| `#/model?mode=…` | `model` (design model, the default), or colour by `built`, `prog`, `spi`, `delay`, `float`, `weight` or `disc` |
 | `#/model?view=…` | Start view, e.g. `field` (subsea) or `shore` (onshore) |
 | `#/<page>?s=<section>` | Any page with the asked section open, e.g. `#/progress?s=variance-table` |
 
@@ -33,15 +34,22 @@ Source of the 1.8 layer of the ADH PMIS Hub, the single-file front end of the pr
 | `src/m3/render.js` | Draws the picture on the processor: surfaces, sun shadow, soft corner shading, transparent parts, lines, outline, picking. No WebGL, no external library |
 | `src/m3/engine.js` | Camera, object states, pointer and keyboard, picture size and quality, helpers (web workers) |
 | `src/m3/geom.js`, `math.js` | Mesh builder and vector functions |
-| `src/m3/fpso.js` | Hull, living quarters, turret, topsides modules, equipment and piping |
+| `src/m3/fpso.js` | The whole vessel in a light drawing: hull, living quarters, turret, topsides modules, equipment and piping |
+| `src/m3/area.js`, `plant.js`, `hull.js` | One area in full detail: topsides module; equipment, pipework, electrical and safety; tanks, engine room, bow, living quarters, turret, pipe rack, flare |
+| `src/m3/kit.js` | Parts seen from close by: rolled steel, gratings, handrails, flanged pipework, valves by type, instruments, cable ladders, tag boards |
+| `src/m3/walk.js` | Floors and obstacles of an area, taken from the drawn triangles, and the best place to stand |
 | `src/m3/field.js` | Mooring, risers, subsea field, wells, export pipeline, onshore facility, LNG train |
 | `src/m3/bind.js` | Project data → model: progress, dates, float, blocks, purchase orders, weights, lifts |
-| `src/m3/page.js`, `theme.js` | The page: panel, colour modes, colour key, names, direction cube, schedule strip, views, layers, print, saved picture |
+| `src/m3/page.js`, `theme.js` | The page: panel, colour modes, colour key, names, direction cube, schedule strip, views, layers, section, print, saved picture |
+| `src/m3/contents.js` | Contents of an area: levels, groups, items, record of an item |
+| `src/m3/inside.js` | Going inside: walking, looking, stairs, plan, touch pad |
+| `src/m3/stats.js` | The eight statistics |
+| `src/unzip.js` | Unpacks the page modules on the first visit |
 | `tools/build.sh` | The build with all checks |
 | `tools/d3_build.py` | Adds the layer to a hub file (text in, text out) |
 | `tools/d3_gates.py` | Release gates |
-| `tools/d3_testdata.py` | Test data with the project coding |
-| `tools/d3_sections.py`, `d3_act_sections.py`, `d3_act_model.py`, `d3_compare.py`, `d3_common.py` | Browser tests |
+| `tools/d3_testdata.py`, `d3_teststats.py` | Test data with the project coding, and the tables of the statistics |
+| `tools/d3_sections.py`, `d3_act_sections.py`, `d3_act_model.py`, `d3_act_detail.py`, `d3_compare.py`, `d3_common.py` | Browser tests |
 | `docs/3D_Section_Catatan.md` | Notes (Indonesian) |
 
 ## Colours and look
@@ -66,11 +74,37 @@ The print button of a page prints all of its sections, on A4 landscape, whatever
 
 ## How the 3D page is laid out
 
-- **Top**: what the colours mean (Construction, Progress, SPI, Delay, Float, Weight, Discipline) and the tools.
-- **Scene**: solid = built, red hatch = should be built by now, outline = to come. Names carry the figure of the chosen mode. The cube turns the view to a side.
+- **Top**: what the model shows (Model, Construction, Progress, SPI, Delay, Float, Weight, Discipline) and the tools: views, layers, open hull, section, go inside, whole vessel, panel.
+- **Scene**: the design model in its discipline colours. In the mode Construction: solid = built, red hatch = should be built by now, outline = to come. Names carry the figure of the chosen mode. The cube turns the view to a side.
 - **Colour key** below the scene: figures per class; a click shows only that class.
-- **Panel** at the right: areas with actual against plan, sorted by area or by the figure of the mode; a click opens the area.
+- **Panel** at the right: areas with actual against plan, sorted by area or by the figure of the mode; statistics; the record of the opened area.
 - **Schedule strip** at the bottom: drag the yellow handle to see the vessel on another date, forecast or baseline.
+
+### Going into the model
+
+| Step | What happens |
+|---|---|
+| Vessel › area | A click on the model, a name or a row opens the area. Its light drawing is replaced by the detailed one |
+| Area › level | Tab Contents: a level cuts the area open above it |
+| Level › group › item | Equipment, piping, electrical and instruments, structure, safety; every item of the tag register has its own object and its own record: supply, installation, activities, inspection |
+| Item | Zoom, show only, hide. Parts in front of the item are cut away |
+| Go inside | Walk with W A S D or the arrow keys, drag to look, double-click to go to a place, arrows in the bar for the next deck, a small plan with your place. On a phone a touch pad. Walls and equipment stop you, stairs take you up |
+| Section | A cut along one of three directions, moved with a slider, from either side, for the whole model or the opened area |
+
+### Statistics
+
+| Statistic | Same figure as the page | By discipline |
+|---|---|---|
+| Installed quantities | Yard fabrication | yes |
+| Manhours and productivity | Productivity | yes |
+| Inspection records | Completion & handover | |
+| Punch items | Completion & handover | |
+| Welding | weekly weld tests | |
+| Documents | Engineering | yes |
+| Purchase orders | Procurement & long-lead | |
+| Items and weight | tag register | |
+
+A click on a statistic colours the model by it, breaks it down and ranks the areas, worst first. It works for the project, a facility, an area and a contract. A table that is not in the workbook is named as missing; nothing is estimated in its place.
 
 ## How the model gets its data
 
@@ -80,13 +114,14 @@ There is no 3D file to maintain. The model is generated when the page opens, fro
 |---|---|---|
 | Hull zones and blocks | areas of `F10`, block list | area name (cargo, engine room, turret, living quarters …), erection sequence |
 | Topsides modules | module list, else areas `F20-M..` and `F20-PR` | module name (compression, separation, power …) decides the equipment type |
-| Equipment | tag list | letter in the tag number (`K` compressor, `V` vessel, `E` exchanger, `P` pump …) |
+| Equipment | tag list | letter in the tag number (`K` compressor, `V` vessel, `E` exchanger, `P` pump …). Equipment without a place in the standard arrangement of its module gets a free place on a deck |
+| Valves and instruments | tag list, by tag type | type code (`PSV`, `XV`, `LCV`, `PT` …) decides the shape; drawn at a line or a vessel where one of that type belongs |
 | Mooring legs, risers, manifolds, trees, wells | tag list, by tag type | `ML`, `RSR`, `MF`, `XT`, `WEL`; the project numbers (12, 8, 3, 16) when the list has none |
 | Progress, SPI, delay, float | same progress engine as the Progress page | area, discipline, tag and block of each activity |
 | Weight, lift-in, purchase orders, installation | Weight, Yard, Procurement and Marine pages | module, tag and purchase order number |
 
 Because every figure comes from the engine of the existing pages, a number in the 3D page equals the number in the tables.
-The shape follows typical general arrangement drawings. It is a schematic model for progress analysis, not a survey or design model.
+The shape follows typical general arrangement drawings. It is a schematic model for progress analysis, not a survey or design model: names, numbers and figures come from the records, positions and shapes do not. That is why the page has no measuring tool, and why a valve or an instrument is not reported as installed just because it is drawn.
 
 ## How the picture is drawn
 
@@ -95,6 +130,8 @@ Release 1.7 drew the model with WebGL. When the graphics process of a browser st
 - `render.js` computes every pixel on the processor and puts the finished picture into a normal 2D canvas.
 - While something moves, the picture is only as large as the device can draw smoothly. When it stands still, it is drawn at full size, gets its soft corner shading, and eight slightly shifted pictures are averaged for smooth edges. After that nothing runs until something changes.
 - Helpers (web workers) each draw one strip of the picture. They only make it faster. The first pictures, saved and printed pictures, and every picture of a browser that refuses helpers are drawn by the page itself. A helper that has an error or does not answer within some seconds is dropped, and the page goes on without helpers.
+- The whole vessel is a light drawing. An area is drawn in full detail (up to 240,000 triangles) when it is opened from close by, when its contents are listed or when somebody goes inside. The last three areas stay ready. Parts smaller than a pixel are left out, so bolts and handrails cost nothing from afar.
+- A phone and a device with fewer than four processor cores get a lighter drawing with the same items.
 - `HUB.out.model.E.info()` in the browser console tells how the pictures are made: number of helpers, time per strip, picture size.
 
 ## Build
@@ -104,21 +141,24 @@ cp /path/to/ADH_PMIS_Hub_P8.html.txt in/         # the released P8 hub, or build
 PY=python3 NODE=node ESBUILD=esbuild bash tools/build.sh
 ```
 
-The build stops at the first failure. Gates: size under 1000 KB; `API_URL` line and settings block identical to the input; all page modules kept; both calculation libraries byte for byte; new styles use defined tokens only (the five steps of the progress colour scale are the one documented exception); contrast of both themes; headings without table names or rule numbers; no phase references, rule IDs or demo wording in new strings; no outside address; the 3D module unpacks, is valid and uses no WebGL; every page has buttons and every card in the map exists. Then the P7 and P8 gates and the 66 unit tests of `recovery_calc`.
+The build stops at the first failure. Gates: size under 1000 KB; `API_URL` line and settings block identical to the input; all page modules kept; both calculation libraries byte for byte; new styles use defined tokens only (the five steps of the progress colour scale are the one documented exception); contrast of both themes; headings without table names or rule numbers; no phase references, rule IDs or demo wording in new strings; no outside address; every packed module unpacks to exactly its source and is valid; the 3D page uses no WebGL; every page has buttons and every card in the map exists. Then the P7 and P8 gates and the 66 unit tests of `recovery_calc`.
 
-To stay under the size limit the 3D module is gzip-packed inside the file and unpacked on the first visit, and the readable layers of P7 and P8 are minified. Their calculation libraries are left as they are.
+To stay under the size limit all page modules are stored compressed inside the file, `HUB.unzip("…")`, and unpacked on the first visit. The small unpacker needs no feature of the browser. The readable layers of P7 and P8 are minified; their calculation libraries are left as they are. `d3_build.py … --no-pack` writes a readable file.
 
 ## Tests
 
 The browser tests run without a graphics card and with WebGL switched off; only `crash` starts a graphics process, to stop it. The tools sign in to a local mock Web App on port 8788; the hub test copy points at localhost only. `P6_WORK` is the work area described in `../pmis-hub-p6/README.md`.
 
 ```bash
-python3 -I tools/d3_testdata.py <P8 test data set> <new folder>/ADH_FPSO_Master_Dataset
-export P6_WORK=<work area> D3_DS=<new folder>/ADH_FPSO_Master_Dataset
+python3 -I tools/d3_testdata.py <P8 test data set> <folder 1>/ADH_FPSO_Master_Dataset
+python3 -I tools/d3_teststats.py <folder 1>/ADH_FPSO_Master_Dataset <folder 2>/ADH_FPSO_Master_Dataset
+export P6_WORK=<work area> D3_DS=<folder 2>/ADH_FPSO_Master_Dataset
 H=build/ADH_PMIS_Hub_3D.html
 D3_SIZE=1536x730 python3 -I tools/d3_sections.py $H build/test/shots d-light "executive;progress;schedule"   # ▲ = taller than the window
 python3 -I tools/d3_act_model.py $H mouse          # also: touch, read, state, keys, print
 python3 -I tools/d3_act_model.py $H crash          # the graphics process stops five times; also: refused, silent, broken, stopped (helpers), frame, csp (nested frames as in Apps Script)
+python3 -I tools/d3_act_detail.py $H areas:1/3     # every area in full detail, every item drawn once; also: contents, walk, pad, section; D3_DEV=mobile for the phone
+D3_SCOPE=K1 python3 -I tools/d3_act_detail.py $H stats      # every statistic against the page that owns the figure; also without D3_SCOPE, and: empty (data set of folder 1)
 python3 -I tools/d3_act_sections.py $H nav         # also: filter, print, phone
 D3_SIZE=1920x917 python3 -I tools/d3_act_sections.py $H fit   # every section fits the window, with real scroll bars
 python3 -I tools/d3_compare.py ../pmis-hub-p8/build/real/ADH_PMIS_Hub_P8.html $H "executive;cost;recovery"

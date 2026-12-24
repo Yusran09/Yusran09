@@ -1,59 +1,67 @@
-# Catatan rilis 1.8 – Model 3D, warna, dan halaman satu layar
+# Catatan rilis 1.9: model 3D detail, bisa dimasuki, dan statistik di model
 
-Dasar: hub P8 yang sudah di-screening. Angka, rumus, dan koneksi ke Web App tidak berubah.
+Dasar: hub 1.8. Angka, rumus, dan koneksi ke Web App tidak berubah.
 
-## Baru di 1.8
+## Baru di 1.9
 
-### 1. Model 3D (menu Overview › 3D model)
+### 1. Detail seperti model desain
 
-| Bagian | Sekarang |
+Kapal utuh tetap ringan. Begitu satu area dibuka, area itu digambar ulang dengan detail penuh. Seluruh 22 area FPSO bila dijumlah hampir 3 juta segitiga.
+
+| Area | Isi yang digambar |
 |---|---|
-| Gambar kapal | Seperti gambar general arrangement: garis tegas, hull grafit dengan garis air, crane dan pipa kuning. Cahaya berkilau dan warna gradasi dihapus |
-| Arti isi model | Padat = sudah terpasang · arsir merah = seharusnya sudah terpasang menurut plan · putih bergaris = belum waktunya |
-| Nama area | Ada angka dan batang progress, dan ikut mode warna: di Delay tampil hari, di SPI tampil SPI |
-| Keterangan warna di bawah model | Ada angkanya. Klik satu warna → hanya kelompok itu yang tampil, klik lagi → semua |
-| Panel kanan | Actual dan selisih plan per area. Klik judul kolom → urut dari yang terburuk |
-| Kubus arah di kanan atas | Klik Bow, Stern, Port, Stbd, atau Top untuk memutar kapal |
-| Strip jadwal di bawah | Geser pegangan kuning untuk melihat kapal di tanggal lain; ▷ memutar jadwal; Forecast atau Baseline |
+| 12 modul topsides | Baja profil dengan sambungan, grating, handrail, tangga, crane beam. Equipment sesuai jenisnya (compressor train, separator, kolom, exchanger, pompa dan motor, filter, tangki) lengkap dengan nozzle, manhole, dan papan tag. Pipa dengan flange, elbow, valve per tipe, dan support. Cable ladder, junction box, lampu, detektor, deluge |
+| Pipe rack dan flare | 4 tingkat pipa dan cable ladder sepanjang kapal; boom flare dengan flare drum, header, dan platform |
+| Cargo tanks | Web frame, longitudinal, stringer, pompa cargo, pipa, dan akses tangki |
+| Engine room | 4 lantai: generator, boiler, switchboard, control room, pompa air laut, cooler, fresh water generator, crane |
+| Turret | Shaft dan chain table, bearing, manifold, swivel stack, dan menara aksesnya |
+| Living quarters | 8 level dengan ruang dan perabotnya, helideck, sekoci |
+| Haluan | Winch dan chain stopper di foredeck, dua deck di bawahnya |
 
-Yang tetap: klik objek → progress-nya muncul; klik data → zoom ke bangunannya; Save picture dan cetak.
+Semua 418 item register di area FPSO (equipment, valve, instrument) punya objek sendiri yang bisa diklik.
 
-### 2. Warna
+### 2. Drill sampai ke dalam
 
-Warnanya diambil dari cat kapal, dan setiap warna punya satu tugas:
-
-| Warna | Dipakai untuk |
+| Langkah | Cara |
 |---|---|
-| Abu primer dan putih | Halaman dan kartu |
-| Grafit | Teks, menu, tombol utama, dan "Actual" di semua grafik |
-| Kuning crane | Hanya "posisi Anda" dan "terpilih" |
-| Merah, amber, hijau | Hanya status, selalu dengan simbol dan teks |
-| 8 warna grafik, urutan tetap | Fase, disiplin, kontrak |
+| Kapal → area | Klik modul, nama, atau baris di panel |
+| Area → level | Tab **Contents**, pilih Level 1, 2, 3: bagian di atasnya dibuka |
+| Level → grup → item | Equipment, Piping, Electrical, Structure, Safety, lalu klik item. Kartunya berisi data teknis, purchase order, instalasi, aktivitas, dan inspeksi |
+| Item | **Zoom**, **Show only**, **Hide**. Bagian yang menghalangi otomatis dibuka |
+| Masuk ke dalam | Tombol **Go inside**. W A S D untuk jalan, geser untuk melihat, klik dua kali untuk pindah ke titik itu, panah untuk pindah lantai. Di HP ada bantalan sentuh. Dinding dan equipment menahan langkah, tangga bisa dinaiki. Denah kecil menunjukkan posisi |
+| Potongan | Tombol **Section**: potong kapal atau area dari tiga arah dengan slider |
 
-Tanpa biru. Kontras diukur otomatis di mode terang dan gelap setiap kali build. Untuk mengganti warna cukup ubah `src/palette.css`, lalu build ulang.
+Escape mundur satu tingkat: item, area, lalu kapal.
 
-### 3. Halaman
+### 3. Statistik di model
 
-- Section pertama setiap halaman = angka utama + grafik utama, pas satu layar di 1920×917 dan di laptop 1536×730.
-- 21 halaman, 93 section (sebelumnya 104, karena grafik utama sekarang menyatu dengan angkanya).
-- Semua kotak angka punya susunan yang sama: nama, angka, status, keterangan. Angkanya sejajar dalam satu baris.
-- Nama tabel database (`fact_…`, `dim_…`) dan nomor aturan (`R-…`, `K-…`) tidak lagi muncul di judul dan tombol. Penjelasannya tetap ada saat angka disorot.
-- Di laptop dan HP, filter dilipat di tombol **Filters**.
-- Baris baru di Weekly input tidak langsung merah sebelum diisi.
-- Halaman login lebih tenang: satu warna judul, latar polos, tanpa slogan.
+Tab **Statistics** ada untuk proyek, fasilitas, dan area. Klik satu statistik: model diwarnai menurut angka itu, rinciannya terbuka, dan area diurutkan dari yang paling perlu perhatian.
 
-### 4. Cetak dan PDF
+| Statistik | Sama dengan halaman |
+|---|---|
+| Installed quantities | Yard fabrication |
+| Manhours and productivity (PI) | Productivity |
+| Inspection records (ITR A dan B) | Completion & handover |
+| Punch items (A, B, lewat target) | Completion & handover |
+| Welding (reject rate 4 minggu) | Tabel uji las mingguan |
+| Documents (IFC) | Engineering |
+| Purchase orders | Procurement & long-lead |
+| Items and weight | Register tag |
 
-- Semua halaman tercetak di A4 landscape dengan semua kolom tabel terlihat.
-- Tabel panjang tercetak 60 baris pertama dengan catatan jumlah barisnya; isi lengkap ada di export Excel. Schedule Health turun dari 68 halaman menjadi 11.
+Tabel yang belum ada di workbook ditulis "No data in the tables". Tidak ada angka yang dikira-kira.
 
-## Isi rilis 1.7
+### 4. Lainnya
 
-- Model dibangun dari data setiap kali halaman dibuka, jadi tidak ada file 3D terpisah: hull per zona dan block, turret dan mooring, living quarters, modul topsides, pipe rack, flare, crane; juga subsea, sumur, pipa ekspor, ORF, dan LNG train. Bentuknya skematik untuk analisis progress, bukan model desain.
-- 7 mode warna: Construction, Progress, SPI, Delay, Float, Weight, Discipline.
-- Ikon kubus di baris tabel dan "View in 3D" di drawer langsung zoom ke objeknya.
-- Link bisa langsung ke section, misalnya `#/progress?s=variance-table`. Tombol Back, filter, dan ganti kontrak tidak mengubah section yang dibuka. Cetak dan PDF tetap memuat semua section.
-- Sejak 1.7.1 model digambar oleh prosesor, tanpa kartu grafis (WebGL). Saat digerakkan gambarnya sedikit lebih kasar supaya lancar, lalu tajam begitu berhenti.
+- Mode awal sekarang **Model**: warna per disiplin seperti model desain. Construction, Progress, SPI, Delay, Float, Weight, dan Discipline tetap ada di baris yang sama.
+- "Raise modules not lifted in yet" dan nama area pindah ke menu Layers.
+- Gambar simpanan (Save picture) muat juga di layar HP.
+- Modul halaman disimpan terkompres di dalam file, jadi hub tetap di bawah 1000 KB (sekarang 952 KB).
+
+## Batas model ini
+
+- Nama, nomor, dan angka berasal dari tabel proyek. Bentuk dan posisi digambar menurut susunan umum FPSO, bukan dari file desain. Karena itu tidak ada alat ukur jarak.
+- Valve dan instrument tidak diberi status "Installed" hanya karena tergambar. Statusnya diambil dari data disiplin area itu.
+- Untuk posisi persis seperti Navisworks diperlukan ekspor koordinat dari model desain (misalnya tabel tag dengan X, Y, Z). Kalau tabel itu tersedia, posisi equipment bisa mengikuti koordinatnya.
 
 ## Hasil uji
 
@@ -61,19 +69,30 @@ Diuji di file final, dengan data sintetis:
 
 | Yang diuji | Hasil |
 |---|---|
-| Gerbang mutu saat build | 40 dari 40 lolos |
-| Perilaku model 3D: mouse, sentuh, keyboard, cetak, warna, jadwal, browser tanpa kartu grafis, browser yang bermasalah | 13 bagian uji, semua lolos |
-| Perilaku section: tombol, link, filter, cetak, HP | 4 bagian uji, semua lolos |
-| Semua section di layar 1920×917 dan 1536×730 | Pas satu layar, tanpa scrollbar |
-| Angka di 22 halaman, dibandingkan dengan 1.7.1 | Sama semua; hanya kata yang berubah |
-| Kecepatan model 3D di mesin uji tanpa kartu grafis | 27 gambar per detik saat jadwal diputar, 35 saat kapal diputar, dan tidak menggambar lagi saat diam |
+| Gerbang mutu saat build | 41 dari 41 lolos, ditambah 66 uji hitungan recovery |
+| Detail area, desktop dan HP | 22 dari 22 area; 418 dari 418 item register tergambar, masing-masing satu kali |
+| Contents, jalan di dalam, bantalan sentuh, section | Semua lolos |
+| Statistik terhadap halaman aslinya | Sama, untuk semua kontrak dan untuk K1 sampai K5 satu per satu |
+| Perilaku model: mouse, sentuh, keyboard, cetak, jadwal, browser yang bermasalah | 13 bagian uji, semua lolos |
+| Tombol section di halaman lain | 5 bagian uji, semua lolos; semua section pas di 1920×917 dan 1536×730 |
+| Isi 22 halaman lain dibandingkan dengan hub P8 | Angka sama, hanya kata yang berubah sejak 1.8 |
+| Kecepatan di mesin uji tanpa kartu grafis | 37 gambar per detik saat kapal diputar, 33 saat modul diputar, 35 saat berjalan di dalam |
+| Membuka detail satu area | 1 sampai 2,5 detik |
 | Koneksi ke Web App | Baris alamat identik dengan hub P8 |
 
 ## Yang perlu dicek dengan data asli
 
-Pengujian memakai data sintetis dengan kode proyek. Setelah dipasang, cek empat hal ini:
+1. Semua modul dan equipment muncul di tempat yang masuk akal. Kalau nama modul di data asli sangat berbeda, bentuk equipment-nya memakai bentuk umum.
+2. Bentuk equipment, valve, dan instrument ditentukan dari huruf di nomor tag. Tag dengan huruf di luar pola umum tidak digambar.
+3. Tab Statistics terisi. Yang bertuliskan "No data in the tables" berarti tabelnya belum diisi di Google Sheets.
+4. Total progress di model sama dengan Executive Summary.
 
-1. Semua modul dan equipment muncul di posisi yang masuk akal. Kalau nama modul di data asli sangat berbeda, bentuk equipment-nya bisa memakai bentuk umum.
-2. Tag equipment dibaca dari daftar tag; tag dengan huruf di luar pola umum tidak digambar.
-3. Draft surat di Recovery plan memakai nomor surat dari Web App; pastikan nomornya tampil.
-4. Total progress di Model 3D sama dengan Executive Summary dan tabel variance. Kartu di halaman Progress memakai budget work package, bukan jumlah budget activity. Kalau angkanya berbeda sedikit, berarti kedua budget itu belum sama di data.
+## Isi rilis 1.8 dan 1.7
+
+- Gambar general arrangement: garis tegas, hull grafit, crane dan pipa kuning. Mode Construction: padat = terpasang, arsir merah = seharusnya sudah terpasang, putih bergaris = belum waktunya.
+- Strip jadwal: geser pegangan kuning untuk melihat kapal di tanggal lain, Forecast atau Baseline.
+- Warna dari cat kapal, satu tugas per warna: grafit untuk teks dan Actual, kuning hanya untuk posisi dan pilihan, merah, amber, hijau hanya untuk status. Tanpa biru. Nilainya ada di `src/palette.css`.
+- 21 halaman dengan tombol section, 93 section. Section pertama berisi angka dan grafik utama, pas satu layar.
+- Cetak dan PDF di A4 landscape dengan semua section. Tabel panjang tercetak 60 baris pertama; isi lengkap ada di export Excel.
+- Ikon kubus di baris tabel dan "View in 3D" di drawer langsung zoom ke objeknya. Link bisa langsung ke section, misalnya `#/progress?s=variance-table`.
+- Model juga memuat subsea, sumur, pipa ekspor, ORF, dan LNG train. Semuanya digambar oleh prosesor, tanpa kartu grafis (WebGL).

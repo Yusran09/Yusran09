@@ -9,12 +9,14 @@ export class Mesh {
     this.p = new Float32Array(3 << 16); this.n = new Int8Array(4 << 16); this.c = new Uint8Array(4 << 16); this.o = new Uint16Array(2 << 16);
     this.ix = new Uint32Array(6 << 16); this.nv = 0; this.ni = 0;
     this.lp = new Float32Array(3 << 15); this.lo = new Uint16Array(2 << 15); this.lc = new Uint8Array(4 << 15); this.nl = 0;
-    this.id = 0; this.m = 0; this.s = 255; this.g = 60; this.t0 = 0; this.t1 = 1; this.tf = null; this.edge = true; this.box = [];
-    this.T = null;
+    this.id = 0; this.k = 0; this.m = 0; this.s = 255; this.g = 60; this.t0 = 0; this.t1 = 1; this.tf = null; this.edge = true; this.box = [];
+    this.T = null; this.mute = false;
   }
   /** object number, material, gloss */
   obj(id) { this.id = id; if (!this.box[id]) this.box[id] = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; return this; }
   mat(m, shade, gloss) { this.m = m; this.s = shade == null ? 255 : shade; this.g = gloss == null ? 60 : gloss; return this; }
+  /** class of the details that follow: 0 always drawn, 1 to 5 smaller and smaller (left out when too small on the screen), + 8 = grating, seen through from close by */
+  cls(k) { this.k = k || 0; return this; }
   /** fixed build order, or a function of the position */
   ord(t) { if (typeof t === 'function') this.tf = t; else { this.tf = null; this.t0 = t; } return this; }
   /** local frame: origin, x axis direction (yaw) and mirror in y */
@@ -23,19 +25,19 @@ export class Mesh {
   wn(n) { const T = this.T; if (!T) return n; const y = n[1] * T.my; return [n[0] * T.c - y * T.s, n[0] * T.s + y * T.c, n[2]]; }
 
   v(P, N) {
-    const p = this.w(P), n = this.wn(N), i = this.nv++;
+    if (this.mute) return 0; const p = this.w(P), n = this.wn(N), i = this.nv++;
     if (this.nv * 4 > this.n.length) { this.p = grow(this.p, this.nv * 3 + 3); this.n = grow(this.n, this.nv * 4 + 4); this.c = grow(this.c, this.nv * 4 + 4); this.o = grow(this.o, this.nv * 2 + 2); }
     if (i * 3 + 3 > this.p.length) this.p = grow(this.p, i * 3 + 3);
     this.p[i * 3] = p[0]; this.p[i * 3 + 1] = p[1]; this.p[i * 3 + 2] = p[2];
     this.n[i * 4] = n[0] * 127; this.n[i * 4 + 1] = n[1] * 127; this.n[i * 4 + 2] = n[2] * 127;
-    this.c[i * 4] = this.m; this.c[i * 4 + 1] = this.s; this.c[i * 4 + 2] = this.g;
+    this.c[i * 4] = this.m; this.c[i * 4 + 1] = this.s; this.c[i * 4 + 2] = this.g; this.c[i * 4 + 3] = this.k;
     this.o[i * 2] = this.id; this.o[i * 2 + 1] = clamp(this.tf ? this.tf(p) : this.t0, 0, 1) * 65535;
     const b = this.box[this.id];
     for (let k = 0; k < 3; k++) { if (p[k] < b[k]) b[k] = p[k]; if (p[k] > b[k + 3]) b[k + 3] = p[k]; }
     return i;
   }
   tri(a, b, c) {
-    if (this.ni + 3 > this.ix.length) this.ix = grow(this.ix, this.ni + 3);
+    if (this.mute) return; if (this.ni + 3 > this.ix.length) this.ix = grow(this.ix, this.ni + 3);
     const f = this.T && this.T.my < 0;
     this.ix[this.ni++] = a; this.ix[this.ni++] = f ? c : b; this.ix[this.ni++] = f ? b : c;
   }
@@ -45,7 +47,7 @@ export class Mesh {
   }
   /** feature line */
   line(a, b, alpha) {
-    const P = this.w(a), Q = this.w(b);
+    if (this.mute) return; const P = this.w(a), Q = this.w(b);
     if (this.nl + 2 > this.lp.length / 3) { this.lp = grow(this.lp, (this.nl + 2) * 3); this.lo = grow(this.lo, (this.nl + 2) * 2); this.lc = grow(this.lc, (this.nl + 2) * 4); }
     if ((this.nl + 2) * 2 > this.lo.length) this.lo = grow(this.lo, (this.nl + 2) * 2);
     if ((this.nl + 2) * 4 > this.lc.length) this.lc = grow(this.lc, (this.nl + 2) * 4);
@@ -100,14 +102,13 @@ export class Mesh {
     const c = this.v(p, n), I = R.map((x) => this.v(x[0], n));
     for (let i = 0; i < I.length; i++) { const j = (i + 1) % I.length; if (flip) this.tri(c, I[j], I[i]); else this.tri(c, I[i], I[j]); }
   }
-  /** dished head */
-  dish(p, d, r, h, seg) {
-    let prev = this.ring(p, d, r, seg).map((x) => this.v(x[0], x[1]));
-    const N = 3;
+  /** dished head; inn = seen from the inside */
+  dish(p, d, r, h, seg, N = 3, inn) {
+    const g = inn ? -1 : 1; let prev = this.ring(p, d, r, seg).map((x) => this.v(x[0], mul(x[1], g)));
     for (let k = 1; k <= N; k++) {
       const a = (k / N) * 1.5708, rr = r * Math.cos(a), hh = h * Math.sin(a);
-      if (k === N) { const c = this.v(add(p, mul(d, h)), d); for (let i = 0; i < seg; i++) this.tri(prev[i], prev[(i + 1) % seg], c); break; }
-      const cur = this.ring(add(p, mul(d, hh)), d, rr, seg).map((x) => this.v(x[0], norm(add(mul(x[1], Math.cos(a) / r), mul(d, Math.sin(a) / h)))));
+      if (k === N) { const c = this.v(add(p, mul(d, h)), mul(d, g)); for (let i = 0; i < seg; i++) this.tri(prev[i], prev[(i + 1) % seg], c); break; }
+      const cur = this.ring(add(p, mul(d, hh)), d, rr, seg).map((x) => this.v(x[0], mul(norm(add(mul(x[1], Math.cos(a) / r), mul(d, Math.sin(a) / h))), g)));
       for (let i = 0; i < seg; i++) { const j = (i + 1) % seg; this.tri(prev[i], cur[j], cur[i]); this.tri(prev[i], prev[j], cur[j]); }
       prev = cur;
     }
@@ -120,16 +121,16 @@ export class Mesh {
     this.poly(this.ring(a, d, r, 18).map((x) => x[0]), 1, 60); this.poly(this.ring(b, d, r, 18).map((x) => x[0]), 1, 60);
     return this;
   }
-  /** pipe along a polyline with bends */
-  pipe(pts, r, seg, bend) {
-    const S = seg || 8, P = [], R0 = bend == null ? r * 2.2 : bend;
+  /** pipe along a polyline with bends; n = steps in a bend */
+  pipe(pts, r, seg, bend, n = 3) {
+    const S = seg || 8, P = [], R0 = bend == null ? r * 2.2 : bend; pts = pts.filter((p, i) => !i || len(sub(p, pts[i - 1])) > 1e-4); if (pts.length < 2) return this;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
       if (!R0 || !i || i === pts.length - 1) { P.push(p); continue; }
       const a = sub(pts[i - 1], p), b = sub(pts[i + 1], p), la = len(a), lb = len(b), c = dot(a, b) / (la * lb || 1);
       if (c < -0.995) { P.push(p); continue; }
       const R = Math.min(R0, la * 0.45, lb * 0.45), A = add(p, mul(a, R / la)), B = add(p, mul(b, R / lb));
-      for (let k = 0; k <= 3; k++) { const t = k / 3; P.push(add(add(mul(A, (1 - t) * (1 - t)), mul(p, 2 * t * (1 - t))), mul(B, t * t))); }
+      for (let k = 0; k <= n; k++) { const t = k / n; P.push(add(add(mul(A, (1 - t) * (1 - t)), mul(p, 2 * t * (1 - t))), mul(B, t * t))); }
     }
     let prev = null, u = null;
     for (let i = 0; i < P.length; i++) {
@@ -141,6 +142,18 @@ export class Mesh {
       prev = cur;
     }
     return this;
+  }
+  /** rolled steel section from a to b: web and two flanges; h height, w width, t thickness, up = direction of the web. Its thin edges belong to a smaller class */
+  sec(a, b, h, w, t, up) {
+    const d = norm(sub(b, a)), U = up || (Math.abs(d[2]) > 0.94 ? [1, 0, 0] : [0, 0, 1]), s = norm(cross(d, U)), u = cross(s, d), H = h / 2, W = w / 2, e = t / 2, f = t * 1.4, k = this.k;
+    const q = (p, i, j) => [p[0] + s[0] * i + u[0] * j, p[1] + s[1] * i + u[1] * j, p[2] + s[2] * i + u[2] * j], g = (i0, j0, i1, j1, n) => this.quad(q(a, i0, j0), q(b, i0, j0), q(b, i1, j1), q(a, i1, j1), n), S = mul(s, -1), D = mul(u, -1);
+    g(-W, H, W, H, u); g(-W, -H, W, -H, D); g(-W, H - f, -e, H - f, D); g(e, H - f, W, H - f, D); g(-W, f - H, -e, f - H, u); g(e, f - H, W, f - H, u); g(-e, f - H, -e, H - f, S); g(e, f - H, e, H - f, s);
+    this.k = Math.max(k, 4); g(-W, H - f, -W, H, S); g(W, H - f, W, H, s); g(-W, -H, -W, f - H, S); g(W, -H, W, f - H, s); this.k = k; return this;
+  }
+  /** ring of round bar: centre, axis, radius, bar radius */
+  torus(p, d, R, r, n, seg) {
+    const L = this.ring(p, d, R, n).map((x) => this.ring(x[0], norm(cross(d, x[1])), r, seg || 4).map((y) => this.v(y[0], y[1]))), s = seg || 4;
+    for (let i = 0; i < n; i++) { const A = L[i], B = L[(i + 1) % n]; for (let k = 0; k < s; k++) { const j = (k + 1) % s; this.tri(A[k], B[j], B[k]); this.tri(A[k], A[j], B[j]); } } return this;
   }
   /** extruded convex outline */
   prism(pts, z0, z1, skip) {
@@ -173,6 +186,13 @@ export class Mesh {
       for (let k = 0; k <= n; k++) { const p = add(a, mul(sub(b, a), k / n)); this.line(p, add(p, [0, 0, H]), 90); }
     }
     return this;
+  }
+  /** triangles by object and class, corners in the order of their use: an area in full detail switches between classes all the time */
+  sort() {
+    const T = this.ni / 3, ix = this.ix, key = new Uint32Array(T), n = this.box.length * 16, at = new Uint32Array(n + 1); for (let t = 0; t < T; t++) { const v = ix[t * 3]; key[t] = this.o[v * 2] * 16 + this.c[v * 4 + 3]; at[key[t] + 1]++; } for (let i = 0; i < n; i++) at[i + 1] += at[i];
+    const jx = new Uint32Array(this.ni), to = new Int32Array(this.nv).fill(-1), p = new Float32Array(this.nv * 3), m = new Int8Array(this.nv * 4), c = new Uint8Array(this.nv * 4), o = new Uint16Array(this.nv * 2), seq = new Uint32Array(T); let k = 0; for (let t = 0; t < T; t++) seq[at[key[t]]++] = t;
+    for (let s = 0; s < T; s++) for (let e = 0; e < 3; e++) { const v = ix[seq[s] * 3 + e]; let w = to[v]; if (w < 0) { w = to[v] = k++; for (let i = 0; i < 3; i++) p[w * 3 + i] = this.p[v * 3 + i]; for (let i = 0; i < 4; i++) { m[w * 4 + i] = this.n[v * 4 + i]; c[w * 4 + i] = this.c[v * 4 + i]; } o[w * 2] = this.o[v * 2]; o[w * 2 + 1] = this.o[v * 2 + 1]; } jx[s * 3 + e] = w; }
+    this.ix = jx; this.p = p; this.n = m; this.c = c; this.o = o; this.nv = k; return this;
   }
   done() {
     return { p: this.p.subarray(0, this.nv * 3), n: this.n.subarray(0, this.nv * 4), c: this.c.subarray(0, this.nv * 4), o: this.o.subarray(0, this.nv * 2), ix: this.ix.subarray(0, this.ni),

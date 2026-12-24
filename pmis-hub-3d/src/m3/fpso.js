@@ -2,10 +2,13 @@
    the list of areas, blocks and tags decides what is built and which object belongs to which record.
    Axes: x forward, y port, z up; z = 0 is the water line. Dimensions in metres. */
 import { Mesh } from './geom.js';
+import { area } from './area.js';
+import { hull } from './hull.js';
 import { clamp, rng, sub, cross, norm } from './math.js';
 
 export const MT = { hull: 0, boot: 1, anti: 2, deck: 3, steel: 4, grate: 5, ves: 6, mach: 7, gas: 8, liq: 9, wat: 10, tray: 11, white: 12, glass: 13, org: 14, green: 15, yel: 16, red: 17, dark: 18, chain: 19, rope: 20, soil: 21, conc: 22, alu: 23, encl: 24, inner: 25, pack: 26, buoy: 27, sub: 28, land: 29, bore: 30, tank: 31, cut: 32 };
 const KZ = -19, DZ = 13, HB = 31, A0 = -170, A1 = -126, F0 = 100, F1 = 170, TX = 117, ZB = 20;     // ZB: lower module deck
+const ML = 29, MW = 22.4, IN = 6.6, L2 = 8, L3 = 15.4;                                              // topsides module: length, width, distance to the centre line, upper decks
 export const DIM = { KZ, DZ, HB, A0, F1, TX, ZB };
 
 /* hull form: one outline per level, all levels share the parameter s (nominal x) */
@@ -20,6 +23,8 @@ const Y = (s, z) => {
 };
 
 const HBX = (x, z) => { const s = x > F0 ? F0 + ((x - F0) * (F1 - F0)) / (xf(z) - F0) : x < A1 ? A0 + ((x - xa(z)) * (A1 - A0)) / (A1 - xa(z)) : x; return s > F1 || s < A0 ? 0 : Y(s, z); };
+/** outline of the hull at the water line: first x, step, half breadths */
+DIM.WL = [A0, 2].concat(Array.from({ length: (F1 - A0) / 2 + 1 }, (_, i) => HBX(A0 + i * 2, 0)));
 
 /** kinds of topsides module, recognised by name; rank = order from the turret (process) to the living quarters (safe) */
 export const KIND = [
@@ -28,11 +33,12 @@ export const KIND = [
   ['ehs', /e-?house|ler|switch|electric|control|instrument/i, 12], ['pwr', /power|generat/i, 11], ['utl', /utilit|heating|cooling|nitrogen|air/i, 10], ['oth', /./, 9]];
 export const kindOf = (name) => KIND.find((k) => k[1].test(name || '')) || KIND[KIND.length - 1];
 
+/** sp.only = code of one area: only this area is built, in full detail (see area.js) */
 export function vessel(sp) {
-  const q = sp.q == null ? 1 : sp.q, S = (n) => Math.max(6, Math.round(n * (q ? 1 : 0.66)));
+  const only = sp.only, on = (u) => !only || u === only, q = sp.q == null ? 1 : sp.q, S = (n) => Math.max(6, Math.round(n * (q ? 1 : 0.66)));
   const M = new Mesh(), O = [], m = MT, rnd = rng(sp.seed || 2026);
   /** new object: unit (area code), kind, name, extra fields */
-  const ob = (u, k, n, x) => { const o = Object.assign({ i: O.length, u, k, n }, x); O.push(o); M.obj(o.i); return o; };
+  const ob = (u, k, n, x) => { M.mute = !on(u); const o = Object.assign({ i: M.mute ? 0 : O.length, u, k, n }, x); if (M.mute) return o; O.push(o); M.obj(o.i); return o; };
   const U = (k, d) => (sp.unit && sp.unit[k]) || d || 'F10';
 
   /* ---------------- small parts ---------------- */
@@ -59,8 +65,8 @@ export function vessel(sp) {
   const ladder = (x, y, z0, z1, dx, dy) => { for (const o of [-0.25, 0.25]) M.line([x + dy * o, y + dx * o, z0], [x + dy * o, y + dx * o, z1], 150); for (let z = z0 + 0.4; z < z1; z += 0.6) M.line([x - dy * 0.25, y - dx * 0.25, z], [x + dy * 0.25, y + dx * 0.25, z], 90); };
 
   /* ---------------- equipment (nozzles are collected in N for the piping) ---------------- */
-  let N = [];
-  const E = {
+  let N = []; const C = { ML, MW, IN, L2, L3, ZB, DZ, KZ, HB, TX, A0, A1, F0, F1, hb: HBX, items: (u) => (sp.items ? sp.items(u) : []), decks: [] }, D = only ? area(M, m, !q, ob, C) : null, DH = D ? hull(M, m, !q, ob, C, D) : null;
+  const E = D ? D.E : {
     /** horizontal vessel along x */
     vh(x, y, z, L, r, sv) {
       const c = z + r + 1; M.mat(m.steel, 220, 40); for (const k of [-0.3, 0.3]) { M.cube(x + k * L, y, z, 0.7, r * 1.75, c - z - r * 0.62); }
@@ -123,6 +129,12 @@ export function vessel(sp) {
     sk(x, y, z, l, w) { M.mat(m.steel, 225).cube(x, y, z, l, w, 0.35); M.mat(m.pack, 255, 80).cube(x - l * 0.3, y, z + 0.35, l * 0.24, w * 0.7, 2); M.mat(m.ves, 250, 110).vessel([x + l * 0.05, y - w * 0.2, z + 0.7], [x + l * 0.05, y - w * 0.2, z + 2.7], 0.5, S(12)); M.vessel([x + l * 0.3, y - w * 0.2, z + 0.7], [x + l * 0.3, y - w * 0.2, z + 2.7], 0.5, S(12)); M.mat(m.mach, 245).cyl([x, y + w * 0.25, z + 0.9], [x + l * 0.4, y + w * 0.25, z + 0.9], 0.36, 0.36, S(10), 3); N.push({ p: [x + l * 0.05, y - w * 0.2, z + 2.9], r: 0.14, m: m.wat }); },
     /** bank of small pressure cylinders (hydrocyclones, filters, nitrogen) */
     bk(x, y, z, n, h, r) { M.mat(m.steel, 225).cube(x, y, z, n * r * 2.6, r * 3.2, 0.35); for (let i = 0; i < n; i++) { const a = x + (i - (n - 1) / 2) * r * 2.6; M.mat(m.ves, 250, 120).vessel([a, y, z + 0.8 + r * 0.4], [a, y, z + h - r * 0.5], r, S(12)); } M.mat(m.liq).cyl([x - n * r * 1.3, y, z + h + 0.35], [x + n * r * 1.3, y, z + h + 0.35], 0.16, 0.16, S(8), 3); N.push({ p: [x + n * r * 1.3, y, z + h + 0.35], r: 0.16, m: m.wat }); },
+    /** waste heat recovery unit, heater, transformer, air handling units, electrical building */
+    wh(x, y, z) { M.mat(m.alu, 250, 90).cube(x, y, z + 5.4, 7, 6, 6); M.mat(m.steel, 240); for (const a of [-3, 3]) for (const b of [-2.6, 2.6]) M.beam([x + a, y + b, z], [x + a, y + b, z + 5.4], 0.35, 0.35); M.mat(m.dark, 220).cyl([x, y, z + 11.4], [x, y, z + 16], 1.1, 1, S(16), 2, 80); },
+    ht(x, y, z) { M.mat(m.alu, 245, 90).cube(x, y, z, 8, 5, 5.4); M.mat(m.dark, 220).cyl([x, y, z + 5.4], [x, y, z + 14], 0.9, 0.8, S(14), 2, 80); },
+    tf(x, y) { M.mat(m.pack, 255, 70).cube(x, y, 0, 4, 2.2, 3); M.mat(m.dark, 225); const e = M.edge; M.edge = false; for (let k = -3; k <= 3; k++) M.cube(x + k * 0.5, y + 1.3, 0.5, 0.12, 0.5, 2.2); for (const k of [-1, 0, 1]) M.cyl([x + k, y, 3], [x + k, y, 4], 0.13, 0.13, 8, 2); M.edge = e; },
+    ah(x, y, z) { M.mat(m.alu, 250, 80).cube(x, y, z, 5, 4.4, 2.4); M.mat(m.dark, 200).cyl([x, y, z + 2.4], [x, y, z + 2.7], 1.3, 1.3, S(16), 2); },
+    eb() { for (let f = 0; f < 3; f++) { E.bx(14.5, 9.4, 0.4 + f * 4.6, 27, 16.6, 4.5, m.white); M.mat(m.hull, 255, 50).cube(14.5, 9.4, 0.4 + f * 4.6 + 4.1, 27.12, 16.72, 0.36, 'zZ'); } M.mat(m.grate, 240); for (const z of [5, 9.6]) { plate(1, 17.7, 28, 19.3, z, 0.15, 7); M.rail([[1, 19.3, z], [28, 19.3, z]], 0); } M.rail([[1, 1.1, 14.2], [28, 1.1, 14.2], [28, 17.7, 14.2], [1, 17.7, 14.2]], 1); },
   };
 
   /* ---------------- hull ---------------- */
@@ -147,7 +159,7 @@ export function vessel(sp) {
   /** the eight kinds of hull block in one ring */
   const CELL = [
     ['Bottom port', (a, b, h) => bot(a, b, 1, h)], ['Bottom starboard', (a, b, h) => bot(a, b, -1, h)],
-    ['Transverse bulkhead', (a) => { M.mat(m.inner, 245); const x = X(a, 0) + 0.02, Q = []; for (let i = 0; i <= 5; i++) { const z = DB + ((DZ - 0.05 - DB) * i) / 5, w = Math.max(0, HBX(x, z) - (i ? 0.4 : 1.2)); for (let j = 0; j <= 8; j++) Q.push(M.v([x, w * (j / 4 - 1), z], [1, 0, 0])); } for (let i = 0; i < 5; i++) for (let j = 0; j < 8; j++) { const k = i * 9 + j; M.tri(Q[k], Q[k + 1], Q[k + 10]); M.tri(Q[k], Q[k + 10], Q[k + 9]); } }],
+    ['Transverse bulkhead', (a) => { M.mat(m.inner, 245); const x = X(a, 0) + 0.02, Q = []; for (let i = 0; i <= 5; i++) { const z = DB + ((DZ - 0.05 - DB) * i) / 5, w = Math.max(0, HBX(x, z) - (i ? 0.4 : 1.2)); for (let j = 0; j <= 8; j++) Q.push(M.v([x, w * (j / 4 - 1), z], [1, 0, 0])); } for (let i = 0; i < 5; i++) for (let j = 0; j < 8; j++) { const k = i * 9 + j; if (D && a > A0 + 1 && a < A1 + 5 && i && i < 4 && j && j < 7) continue; M.tri(Q[k], Q[k + 1], Q[k + 10]); M.tri(Q[k], Q[k + 10], Q[k + 9]); } }],
     ['Longitudinal bulkhead', (a, b, h) => { M.mat(m.inner, 235); const p = Math.max(a, -134), q = Math.min(b, 150); if (q - p < 2) return; if (!h) ver([p, 0, 0], [q, 0, 0], DB, DZ - 0.05, [0, 1, 0]); else for (const o of [-1, 1]) ver([p, 14 * o, 0], [q, 14 * o, 0], DB, DZ - 0.05, [0, -o, 0]); }],
     ['Side shell port', (a, b) => side(a, b, 1)], ['Side shell starboard', (a, b) => side(a, b, -1)], ['Main deck port', (a, b, h) => dck(a, b, 1, h)], ['Main deck starboard', (a, b, h) => dck(a, b, -1, h)]];
   const bot = (a, b, d, h) => {
@@ -161,28 +173,30 @@ export function vessel(sp) {
   };
   const dck = (a, b, d, h) => { M.mat(m.deck, 255, 40); hor(a, b, DZ, () => 0, (s) => d * Y(s, DZ), 1, h && 12); M.mat(m.inner, 225); hor(a, b, DZ - 0.12, () => 0, (s) => d * (Y(s, DZ) - 0.05), -1, h && 12); M.line([X(a, DZ), 0, DZ + 0.03], [X(a, DZ), d * Y(a, DZ), DZ + 0.03], 40); };
   /** hull zone: blocks in erection order (bottom, bulkheads, sides, deck, each ring half a step behind the previous one) */
-  const zone = (u, a, b, bl, hole) => {
-    const n = bl && bl.length, r = Math.max(2, n ? Math.ceil(n / 8) : Math.round((b - a) / 22)), C = [], mid = (r - 1) / 2;
-    for (let i = 0; i < r; i++) for (let k = 0; k < 8; k++) C.push({ i, k, o: k + Math.abs(i - mid) * 2.2 + i * 0.01 });
-    C.sort((p, w) => p.o - w.o); const own = {};
-    C.forEach((c, j) => {
+  Object.assign(C, { pos: P, nrm, sta, hor, inb });
+  const zone = (u, a, b, bl, hole, more) => {
+    if (!on(u)) return;
+    const n = bl && bl.length, r = Math.max(2, n ? Math.ceil(n / 8) : Math.round((b - a) / 22)), Q = [], mid = (r - 1) / 2;
+    for (let i = 0; i < r; i++) for (let k = 0; k < 8; k++) Q.push({ i, k, o: k + Math.abs(i - mid) * 2.2 + i * 0.01 });
+    Q.sort((p, w) => p.o - w.o); const own = {};
+    Q.forEach((c, j) => {
       const s0 = a + ((b - a) * c.i) / r, s1 = a + ((b - a) * (c.i + 1)) / r, cut = c.k === 5 || c.k === 7;
-      if (n) { const w = Math.floor((j * n) / C.length); if (!own[w]) own[w] = ob(u, 'blk', bl[w].n || CELL[c.k][0], { block: bl[w].id, cell: CELL[c.k][0], sq: w / n }); else M.obj(own[w].i); if (cut) own[w].cut = 1; M.ord((z) => clamp((z[2] - KZ) / 32, 0, 1) * 0.98 + 0.01); }
+      if (n) { const w = Math.floor((j * n) / Q.length); if (!own[w]) own[w] = ob(u, 'blk', bl[w].n || CELL[c.k][0], { block: bl[w].id, cell: CELL[c.k][0], sq: w / n }); else M.obj(own[w].i); if (cut) own[w].cut = 1; M.ord((z) => clamp((z[2] - KZ) / 32, 0, 1) * 0.98 + 0.01); }
       else { const w = [0, 0, 1, 1, 2, 3, 4, 5][c.k]; if (!own[w]) own[w] = ob(u, 'blk', ['Bottom', 'Bulkheads', 'Side shell port', 'Side shell starboard', 'Main deck port', 'Main deck starboard'][w], { sq: w / 6, sn: 1 / 6, cut: w === 3 || w === 5 }); else M.obj(own[w].i); M.ord((c.i + 0.5) / r); }
       CELL[c.k][1](s0, s1, hole);
-    });
+    }); if (D) more(u, a, b);
   };
   const Z = sp.zones || {}, cg = Z.cargo && Z.cargo.length ? Z.cargo : [{ u: 'F10' }];
-  zone(U('aft'), A0, A1 + 6, Z.aft, 0);
-  cg.forEach((c, i) => { const w = (F0 - A1 - 6) / cg.length; zone(c.u, A1 + 6 + i * w, A1 + 6 + (i + 1) * w, c.blocks, 0); });
-  zone(U('tur'), F0, 134, Z.tur, 1); zone(U('fwd'), 134, F1, Z.fwd, 0);
+  zone(U('aft'), A0, A1 + 6, Z.aft, 0, () => DH.engine(U('aft')));
+  cg.forEach((c, i) => { const w = (F0 - A1 - 6) / cg.length; zone(c.u, A1 + 6 + i * w, A1 + 6 + (i + 1) * w, c.blocks, 0, (u, a, b) => DH.tank(u, a, b, i + 1)); });
+  zone(U('tur'), F0, 134, Z.tur, 1, DH && DH.moon); zone(U('fwd'), 134, F1, Z.fwd, 0, DH && DH.bow);
   // transom
   ob(U('aft'), 'out', 'Transom and offloading station', { d: 'MAR' }); M.ord(0.6); const T = [KZ + 15, -1, 0.5, 5, DZ];
   for (let j = 0; j + 1 < T.length; j++) { M.mat(T[j] < -1 ? m.anti : T[j] < 0.4 ? m.boot : m.hull, 250, 60); M.quad(P(A0, T[j], 1), P(A0, T[j], -1), P(A0, T[j + 1], -1), P(A0, T[j + 1], 1), [-1, 0, 0]); }
   M.mat(m.anti, 245); for (const d of [1, -1]) for (let k = 0; k < 6; k++) { const a = KZ + 0.02 + k * 2.5, b = Math.min(-4, a + 2.5); M.quad([xa(a), 0, a], [xa(a), d * Y(A0, a), a], [xa(b), d * Y(A0, b), b], [xa(b), 0, b], [-0.4, 0, -0.9]); }
   M.mat(m.steel, 240); M.cube(A0 - 1.2, 14, DZ + 0.3, 4.5, 9, 0.4); M.mat(m.org, 250).cyl([A0 - 1, 11, DZ + 2.6], [A0 - 1, 17, DZ + 2.6], 1.5, 1.5, S(18), 3, 80); M.mat(m.dark, 235); for (const y of [10.7, 17.1]) M.cyl([A0 - 1, y, DZ + 2.6], [A0 - 1, y + 0.2, DZ + 2.6], 2.2, 2.2, S(18), 3); M.pipe([[A0 - 2, 14, DZ + 1.4], [A0 - 5, 14, DZ - 2], [A0 - 6, 14, 1.2], [A0 - 16, 13, 0.3], [A0 - 38, 9, 0.35], [A0 - 58, 14, 0.3]], 0.42, S(8), 4);
   // bulwark and foredeck
-  ob(U('fwd'), 'out', 'Foredeck and mooring equipment', { d: 'MAR' }); M.ord(0.5);
+  ob(D ? '' : U('fwd'), 'out', 'Foredeck and mooring equipment', { d: 'MAR' }); M.ord(0.5);
   for (const d of [1, -1]) { M.mat(m.hull, 250, 60); const st = sta(137, F1, 2); for (let i = 0; i + 1 < st.length; i++) { const a = P(st[i], DZ, d), b = P(st[i + 1], DZ, d), n = nrm(st[i], DZ - 1, d); M.quad([a[0], a[1], DZ], [b[0], b[1], DZ], [b[0], b[1], DZ + 1.7], [a[0], a[1], DZ + 1.7], n); } for (const x of [140, 148, 156]) { M.mat(m.mach, 235); M.cyl([x, d * 11, DZ + 1.1], [x, d * 14, DZ + 1.1], 0.8, 0.8, S(14), 3, 70); M.cube(x, d * 12.5, DZ, 2.6, 4, 0.35); } }
   // main deck: rails, module stools, cargo lines
   ob(U('deck'), 'out', 'Main deck piping and outfitting', { d: 'PIP' }); M.ord((p) => (p[0] + 126) / 226);
@@ -193,7 +207,8 @@ export function vessel(sp) {
 
   /* ---------------- living quarters, helideck, funnel, boats, cranes ---------------- */
   const lq = U('lq'), F = 3.5, LX = [-160, -131];
-  ob(lq, 'lq', 'Living quarters', { d: 'STR' }); M.ord((p) => (p[2] - DZ) / 32);
+  if (D && on(lq)) DH.quarters(lq, F);
+  ob(D ? '' : lq, 'lq', 'Living quarters', { d: 'STR' }); M.ord((p) => (p[2] - DZ) / 32);
   for (let f = 0; f < 8; f++) {
     const w = f < 2 ? 23 : f < 7 ? 20 : 13, a = LX[0] + (f > 6 ? 6 : 0), b = LX[1], z = DZ + f * F; M.mat(m.white, 255, 50).block(a, -w, z, b, w, z + F, f ? 'z' : '');
     M.mat(m.glass, 255, 200); const e = M.edge; M.edge = false; for (const d of [1, -1]) M.block(a + 1.4, d * w - 0.06, z + 1.3, b - 1.4, d * w + 0.06, z + 2.3, 'zxX'); M.block(b - 0.06, -w + 1.6, z + 1.3, b + 0.06, w - 1.6, z + 2.3, 'zyY'); M.block(a - 0.06, -w + 1.6, z + 1.3, a + 0.06, w - 1.6, z + 2.3, 'zyY');
@@ -210,12 +225,11 @@ export function vessel(sp) {
   ob(lq, 'lq', 'Lifeboats', { d: 'SAF' }); M.ord(0.5); for (const d of [1, -1]) for (const x of [-154, -145, -136]) { const y = d * 26.4, z = DZ + 6.2; M.mat(m.org, 255, 110).vessel([x - 3, y, z], [x + 3, y, z], 1.45, S(14)); M.cube(x + 1.2, y, z + 0.9, 2.2, 1.5, 1.2); M.mat(m.steel, 240); for (const o of [-3, 3]) { M.beam([x + o, d * 23, z - 2.4], [x + o, d * 23.4, z + 3], 0.3, 0.3); M.beam([x + o, d * 23.4, z + 3], [x + o, d * 26.6, z + 3.4], 0.3, 0.3); M.line([x + o * 0.8, y, z + 3.3], [x + o * 0.8, y, z + 1.3], 180); } }
   ob(U('aft'), 'out', 'Engine casing and funnel', { d: 'MEC' }); M.ord((p) => (p[2] - DZ) / 34); M.mat(m.white, 248).block(-128, -9, DZ, -120, 9, DZ + 16, 'z'); M.mat(m.hull, 255, 80).block(-127, -6, DZ + 16, -121, 6, DZ + 29, 'z'); M.mat(m.org, 255, 60).block(-127.1, -6.1, DZ + 23, -120.9, 6.1, DZ + 25.4, 'zZ'); M.mat(m.dark, 235); for (const y of [-3.6, -1.2, 1.2, 3.6]) M.cyl([-124, y, DZ + 29], [-124, y, DZ + 32], 0.75, 0.75, S(12), 2, 80); M.rail([[-128, -9, DZ + 16], [-120, -9, DZ + 16], [-120, 9, DZ + 16], [-128, 9, DZ + 16]], 1);
   const crane = (n, x, y, a, l) => {
-    ob(U('crane', U('deck')), 'crn', 'Deck crane ' + n, { d: 'MEC' }); M.ord((p) => (p[2] - DZ) / 60); const z = DZ + 33, d = [Math.cos(a), Math.sin(a)]; M.mat(m.yel, 255, 80).cyl([x, y, DZ], [x, y, z], 1.7, 1.5, S(18), 0, 60); M.cyl([x, y, z - 0.4], [x, y, z + 0.6], 2.5, 2.5, S(20), 3, 90); M.frame([x, y, z + 0.6], a);
+    ob(U('crane', U('deck')), 'crn', 'Deck crane ' + n, { d: 'MEC', at: [x, y] }); M.ord((p) => (p[2] - DZ) / 60); const z = DZ + 33, d = [Math.cos(a), Math.sin(a)]; M.mat(m.yel, 255, 80).cyl([x, y, DZ], [x, y, z], 1.7, 1.5, S(18), 0, 60); M.cyl([x, y, z - 0.4], [x, y, z + 0.6], 2.5, 2.5, S(20), 3, 90); M.frame([x, y, z + 0.6], a);
     M.mat(m.white, 255, 60).cube(1.6, -2.4, 0, 2.6, 1.8, 2.6); M.mat(m.glass, 255, 200).cube(2.94, -2.4, 0.9, 0.1, 1.5, 1.3); M.mat(m.yel, 245, 70).cube(-1.4, 0, 0, 5, 3.4, 2.8); M.lattice([-1, 0, 2.8], [-2.4, 0, 9], 2.4, 1, 3, 0.26); M.lattice([1.6, 0, 1.6], [l, 0, l * 0.42], 2, 0.9, Math.round(l / 3.2), 0.24); M.mat(m.dark, 230); M.line([-2.4, 0.4, 9], [l, 0.3, l * 0.42 + 0.5], 220); M.line([-2.4, -0.4, 9], [l, -0.3, l * 0.42 + 0.5], 220); M.line([l, 0, l * 0.42], [l, 0, l * 0.42 - 13], 200); M.mat(m.org, 255).cube(l, 0, l * 0.42 - 14.2, 0.9, 0.7, 1.3); M.frame(null);
   };
 
   /* ---------------- topsides ---------------- */
-  const GP = 6, ML = 29, MW = 22.4, IN = 6.6, L2 = 8, L3 = 15.4;
   /** steel frame of a module; decks: list of [level, x0, y0, x1, y1] */
   const steel = (mo, dk, top) => {
     ob(mo.u, 'str', 'Structure', { d: 'STR' }); M.ord((p) => clamp((p[2] - DZ) / (top + 8.5), 0, 1)); const gx = [0.45, ML / 3, (ML * 2) / 3, ML - 0.45], gy = [0.45, MW / 2, MW - 0.45], e = M.edge; M.mat(m.steel, 255, 45); M.edge = false;
@@ -237,12 +251,11 @@ export function vessel(sp) {
     comp: { t: L3, k: [full(0), [L2, 0, 0, ML, MW], [L3, 0, 0, 12.6, MW]], e: [['KC', 'Compressor train A', () => E.tr(1.2, 6, 0, { up: L3, st: 11 })], ['KC', 'Compressor train B', () => E.tr(1.2, 16.2, 0, { up: L3, st: 11 })], ['VS', 'Suction scrubber 1', () => E.vv(22.6, 4.4, 0, 7.2, 1.2)], ['VS', 'Suction scrubber 2', () => E.vv(26.4, 4.4, 0, 7.2, 1.1)], ['VS', 'Suction scrubber 3', () => E.vv(22.6, 18, 0, 7.2, 1.2)], ['VS', 'Discharge scrubber', () => E.vv(26.4, 18, 0, 7.2, 1.1)], ['E', 'Interstage cooler A', () => E.hx(20.4, 4.6, L2, 12, 0.95, 2)], ['E', 'Interstage cooler B', () => E.hx(20.4, 10.4, L2, 12, 0.95, 2)], ['E', 'After cooler', () => E.hx(20.4, 16.4, L2, 12, 0.95, 2)], ['XP', 'Lube oil and seal gas skid', () => E.sk(26, 11.2, 0, 4.4, 3.8)]] },
     exp: { t: L3, k: [full(0), [L2, 0, 0, ML, MW], [L3, 0, 0, 12.6, MW]], e: [['KC', 'Export compressor A', () => E.tr(1.2, 5, 0, { up: L3, st: 11, lp: [[11.6, 1.4], [15.3, 1.2]] })], ['KC', 'Export compressor B', () => E.tr(1.2, 11.2, 0, { up: L3, st: 11, lp: [[11.6, 1.4], [15.3, 1.2]] })], ['KC', 'Export compressor C', () => E.tr(1.2, 17.4, 0, { up: L3, st: 11, lp: [[11.6, 1.4], [15.3, 1.2]] })], ['VS', 'Export scrubber A', () => E.vv(23.4, 4.6, 0, 7.2, 1.3)], ['VS', 'Export scrubber B', () => E.vv(23.4, 11.2, 0, 7.2, 1.3)], ['VS', 'Export scrubber C', () => E.vv(23.4, 17.8, 0, 7.2, 1.3)], ['E', 'Export gas cooler A', () => E.hx(20.6, 5, L2, 13, 1.05, 2)], ['E', 'Export gas cooler B', () => E.hx(20.6, 11.2, L2, 13, 1.05, 2)], ['E', 'Export gas cooler C', () => E.hx(20.6, 17.4, L2, 13, 1.05, 1)]] },
     meg: { t: L3, k: [full(0), [L2, 17.4, 0, ML, MW], [L3, 17.4, 9, ML, MW]], e: [['TV', 'Rich MEG tank', () => E.tk(5, 5.4, 0, 11.5, 3.7)], ['TV', 'Lean MEG tank', () => E.tk(13, 5.4, 0, 11.5, 3.7)], ['CTV', 'Regeneration column', () => E.vv(25.6, 5, L2, 19, 1.25)], ['VDX', 'Reclaimer flash separator', () => E.vv(22.6, 16.4, 0, 12.5, 2.2)], ['TV', 'Salt slurry drum', () => E.vh(9, 16.4, 0, 9, 1.5)], ['EH', 'Reclaimer heater', () => E.hx(22.4, 17, L3, 9, 0.85, 2)], ['E', 'Lean and rich MEG exchanger', () => E.px(19, 5, L2, 3.4)], ['XF', 'Centrifuge package', () => E.sk(21, 13, L3, 6, 3.6)], ['PG', 'MEG injection pump A', () => E.pm(16.4, 14.4, 0, 1.1)], ['PG', 'MEG injection pump B', () => E.pm(16.4, 18.6, 0, 1.1)], ['PG', 'Reclaimer circulation pump', () => E.pm(24.6, 5, 0, 1.2)]] },
-    pwr: { t: L2, k: [full(0), [L2, 0, 0, 13, MW]], e: [['GTX', 'Turbine generator A', () => E.tr(1.4, 4.4, 0, { gen: 1, up: L2, st: 17 })], ['GTX', 'Turbine generator B', () => E.tr(1.4, 11.2, 0, { gen: 1, up: L2, st: 17 })], ['GTX', 'Turbine generator C', () => E.tr(1.4, 18, 0, { gen: 1, up: L2, st: 17 })], ['HEX', 'Waste heat recovery unit', () => { M.mat(m.alu, 250, 90).cube(19.4, 11.2, 5.4, 7, 6, 6); M.mat(m.steel, 240); for (const a of [-3, 3]) for (const b of [-2.6, 2.6]) M.beam([19.4 + a, 11.2 + b, 0], [19.4 + a, 11.2 + b, 5.4], 0.35, 0.35); M.mat(m.dark, 220).cyl([19.4, 11.2, 11.4], [19.4, 11.2, 16], 1.1, 1, S(16), 2, 80); }], ['FX', 'Fuel gas skid', () => E.sk(24.6, 4.6, 0, 6, 4)], ['VS', 'Fuel gas scrubber', () => E.vv(25.6, 10.6, 0, 7, 0.95)], ['PX', 'Black start generator', () => E.bx(25, 18, 0, 6, 3.4, 3.2, m.pack)]] },
-    utl: { t: L3, k: [full(0), [L2, 0, 0, ML, MW], [L3, 0, 11.2, 15, MW]], e: [['KCX', 'Instrument air package A', () => E.bx(5, 5, 0, 7, 3.6, 3.4, m.pack)], ['KCX', 'Instrument air package B', () => E.bx(14, 5, 0, 7, 3.6, 3.4, m.pack)], ['V', 'Air receiver', () => E.vv(20.6, 5, 0, 7, 1.2, m.wat)], ['XV', 'Nitrogen unit', () => { E.bx(5, 15.4, L2, 5, 4, 5.6, m.white); E.vv(9.6, 15.4, L2, 6.6, 0.8, m.wat); E.vv(11.8, 15.4, L2, 6.6, 0.8, m.wat); }], ['TV', 'Fresh water tank', () => E.tk(25, 16.6, L2, 6.6, 3)], ['E', 'Cooling medium exchanger A', () => E.px(3, 14, 0, 3.8)], ['E', 'Cooling medium exchanger B', () => E.px(9, 14, 0, 3.8)], ['PG', 'Cooling medium pump A', () => E.pm(16, 14, 0, 1.25)], ['PG', 'Cooling medium pump B', () => E.pm(16, 18.6, 0, 1.25)], ['HX', 'Hot oil heater', () => { M.mat(m.alu, 245, 90).cube(18, 5.4, L2, 8, 5, 5.4); M.mat(m.dark, 220).cyl([18, 5.4, L2 + 5.4], [18, 5.4, L2 + 14], 0.9, 0.8, S(14), 2, 80); }], ['X', 'Water maker', () => E.sk(24.6, 14.6, 0, 6, 4)], ['VD', 'Expansion vessel', () => E.vh(7.4, 16.8, L3, 9, 1.4, m.wat)]] },
-    ehs: { t: 0, k: [full(0)], e: [['XEB', 'Electrical and control building', () => { for (let f = 0; f < 3; f++) { E.bx(14.5, 9.4, 0.4 + f * 4.6, 27, 16.6, 4.5, m.white); M.mat(m.hull, 255, 50).cube(14.5, 9.4, 0.4 + f * 4.6 + 4.1, 27.12, 16.72, 0.36, 'zZ'); } M.mat(m.grate, 240); for (const z of [5, 9.6]) { plate(1, 17.7, 28, 19.3, z, 0.15, 7); M.rail([[1, 19.3, z], [28, 19.3, z]], 0); } M.rail([[1, 1.1, 14.2], [28, 1.1, 14.2], [28, 17.7, 14.2], [1, 17.7, 14.2]], 1); }], ['TXE', 'Main transformer A', () => tfo(5, 20.2)], ['TXE', 'Main transformer B', () => tfo(12, 20.2)], ['TXE', 'Main transformer C', () => tfo(19, 20.2)], ['HXA', 'Air handling units', () => { for (const x of [5, 12, 19]) { M.mat(m.alu, 250, 80).cube(x, 6, 14.2, 5, 4.4, 2.4); M.mat(m.dark, 200).cyl([x, 6, 16.6], [x, 6, 16.9], 1.3, 1.3, S(16), 2); } }], ['X', 'Battery and UPS room', () => E.bx(23, 13.4, 14.2, 7, 6, 3, m.white)]] },
+    pwr: { t: L2, k: [full(0), [L2, 0, 0, 13, MW]], e: [['GTX', 'Turbine generator A', () => E.tr(1.4, 4.4, 0, { gen: 1, up: L2, st: 17 })], ['GTX', 'Turbine generator B', () => E.tr(1.4, 11.2, 0, { gen: 1, up: L2, st: 17 })], ['GTX', 'Turbine generator C', () => E.tr(1.4, 18, 0, { gen: 1, up: L2, st: 17 })], ['HEX', 'Waste heat recovery unit', () => E.wh(19.4, 11.2, 0)], ['FX', 'Fuel gas skid', () => E.sk(24.6, 4.6, 0, 6, 4)], ['VS', 'Fuel gas scrubber', () => E.vv(25.6, 10.6, 0, 7, 0.95)], ['PXG', 'Black start generator', () => E.bx(25, 18, 0, 6, 3.4, 3.2, m.pack)]] },
+    utl: { t: L3, k: [full(0), [L2, 0, 0, ML, MW], [L3, 0, 11.2, 15, MW]], e: [['KCX', 'Instrument air package A', () => E.bx(5, 5, 0, 7, 3.6, 3.4, m.pack)], ['KCX', 'Instrument air package B', () => E.bx(14, 5, 0, 7, 3.6, 3.4, m.pack)], ['V', 'Air receiver', () => E.vv(20.6, 5, 0, 7, 1.2, m.wat)], ['XV', 'Nitrogen unit', () => { E.bx(5, 15.4, L2, 5, 4, 5.6, m.white); E.vv(9.6, 15.4, L2, 6.6, 0.8, m.wat); E.vv(11.8, 15.4, L2, 6.6, 0.8, m.wat); }], ['TV', 'Fresh water tank', () => E.tk(25, 16.6, L2, 6.6, 3)], ['E', 'Cooling medium exchanger A', () => E.px(3, 14, 0, 3.8)], ['E', 'Cooling medium exchanger B', () => E.px(9, 14, 0, 3.8)], ['PG', 'Cooling medium pump A', () => E.pm(16, 14, 0, 1.25)], ['PG', 'Cooling medium pump B', () => E.pm(16, 18.6, 0, 1.25)], ['HX', 'Hot oil heater', () => E.ht(18, 5.4, L2)], ['X', 'Water maker', () => E.sk(24.6, 14.6, 0, 6, 4)], ['VD', 'Expansion vessel', () => E.vh(7.4, 16.8, L3, 9, 1.4, m.wat)]] },
+    ehs: { t: 0, k: [full(0)], lv: [[1, 'Floor 1', 1.2], [5.5, 'Floor 2'], [10.1, 'Floor 3'], [14.2, 'Roof']], e: [['XEB', 'Electrical and control building', () => E.eb()], ['TXE', 'Main transformer A', () => E.tf(5, 20.2)], ['TXE', 'Main transformer B', () => E.tf(12, 20.2)], ['TXE', 'Main transformer C', () => E.tf(19, 20.2)], ['HXA', 'Air handling units', () => { for (const x of [5, 12, 19]) E.ah(x, 6, 14.2); }], ['X', 'Battery and UPS room', () => E.bx(23, 13.4, 14.2, 7, 6, 3, m.white)]] },
     oth: { t: L2, k: [full(0), [L2, 0, 0, ML, 11.2]], e: [['XVT', 'Process skid 1', () => E.sk(6, 5, 0, 9, 5)], ['XVT', 'Process skid 2', () => E.sk(17, 5, 0, 9, 5)], ['TV', 'Day tank', () => E.tk(24.6, 15.6, 0, 7, 3)], ['VD', 'Buffer drum', () => E.vh(9, 16, 0, 10, 1.5)], ['PG', 'Transfer pump A', () => E.pm(17, 14.4, 0)], ['PG', 'Transfer pump B', () => E.pm(17, 18.4, 0)], ['E', 'Exchanger', () => E.hx(14, 5, L2, 11, 0.85, 1)], ['XF', 'Injection package', () => E.bk(24, 5, L2, 4, 3.6, 0.5)]] },
   };
-  const tfo = (x, y) => { M.mat(m.pack, 255, 70).cube(x, y, 0, 4, 2.2, 3); M.mat(m.dark, 225); const e = M.edge; M.edge = false; for (let k = -3; k <= 3; k++) M.cube(x + k * 0.5, y + 1.3, 0.5, 0.12, 0.5, 2.2); for (const k of [-1, 0, 1]) M.cyl([x + k, y, 3], [x + k, y, 4], 0.13, 0.13, 8, 2); M.edge = e; };
   /** pipework of a module: every nozzle runs to one of the headers at the rack side, headers tie into the rack */
   const piping = (mo, top) => {
     ob(mo.u, 'pip', 'Piping', { d: 'PIP' }); const lv = [0, L2, L3].filter((z) => z <= top + 0.1), H = {}, W = [[1.1, 0.36, m.gas], [2, 0.27, m.liq], [2.8, 0.22, m.wat]];
@@ -258,10 +271,10 @@ export function vessel(sp) {
     lv.forEach((z, k) => { const y = MW - 1.6, h = z + (z === L3 ? 3.4 : 6.6); M.edge = false; M.mat(m.tray, 255, 60).ord(0.15 + 0.2 * k); M.block(0.6, y, h, ML - 0.6, y + 0.8, h + 0.14); M.block(ML - 2, 0.5, h, ML - 1.3, y, h + 0.14); M.block(0.8, -2.6, h - 0.35, 1.5, y, h - 0.21); for (let x = 2; x < ML - 1; x += 4.5) { M.mat(m.pack, 250).ord(0.5 + 0.4 * (x / ML)); M.cube(x, MW - 0.9, z + 1.1, 0.7, 0.3, 0.9); M.beam([x, MW - 0.9, z], [x, MW - 0.9, z + 1.1], 0.1, 0.1); } M.mat(m.yel, 255).ord(0.95); for (let x = 1; x < ML; x += 9) { M.line([x, MW - 0.3, z], [x, MW - 0.3, z + 3.4], 170); M.cube(x, MW - 0.5, z + 3.4, 0.5, 0.3, 0.2); } }); M.edge = e;
   };
   /** assign the tags of the data to the equipment of the set; the rest stays available in the list */
-  const take = (mo, L) => { const T = mo.tags || []; for (const l of L) { const i = T.findIndex((t) => !t.used && t.l === l); if (i >= 0) { T[i].used = 1; return T[i]; } } return null; };
+  const took = new Set(), take = (mo, L) => { const T = mo.tags || []; for (const l of L) { const t = T.find((t) => !took.has(t) && t.l === l); if (t) { took.add(t); if (!only) t.used = 1; return t; } } return null; };
   const bays = Math.max(5, Math.ceil(sp.modules.filter((x) => x.k !== 'flare' && x.k !== 'rack').length / 2)), RX = [-116, 97], pitch = Math.min(37, (RX[1] - RX[0]) / bays), tops = sp.modules.filter((x) => x.k !== 'flare' && x.k !== 'rack').sort((a, b) => a.r - b.r || (a.u < b.u ? -1 : 1));
   tops.forEach((mo, i) => {
-    const b = i >> 1, d = i % 2 ? -1 : 1, x0 = RX[1] - (b + 1) * pitch + (pitch - ML) / 2, K = SET[mo.k] || SET.oth; mo.x = x0 + ML / 2; mo.y = d * (IN + MW / 2); mo.side = d; mo.bay = b; N = []; M.frame([x0, d * IN, ZB], 0, d); steel(mo, K.k, K.t);
+    const b = i >> 1, d = i % 2 ? -1 : 1, x0 = RX[1] - (b + 1) * pitch + (pitch - ML) / 2, K = SET[mo.k] || SET.oth; mo.x = x0 + ML / 2; mo.y = d * (IN + MW / 2); mo.side = d; mo.bay = b; if (!on(mo.u)) return; N = []; M.frame([x0, d * IN, ZB], 0, d); M.mute = false; if (D) { mo.items = sp.items ? sp.items(mo.u) : []; D.module(mo, K, (L) => take(mo, L)); M.frame(null); return; } steel(mo, K.k, K.t);
     K.e.forEach((e, j) => { const t = take(mo, e[0]); ob(mo.u, 'eq', t ? t.n || e[1] : e[1], { d: 'MEC', tag: t && t.id, cl: e[0][0], sq: j / K.e.length, sn: 1 / K.e.length }); M.ord((p) => clamp((p[2] - ZB) / 34, 0, 1) * 0.9 + 0.05); e[2](); });
     piping(mo, K.t); elec(mo, K.t); M.frame(null);
   });
@@ -270,25 +283,28 @@ export function vessel(sp) {
 
   /* central pipe rack */
   const rk = sp.modules.find((x) => x.k === 'rack') || { u: U('deck') }, RA = RX[0] - 2, RB = RX[1] + 3, RZ = [ZB, ZB + 6, ZB + 11.5, ZB + 17], bx = (p) => clamp((p[0] - RA) / (RB - RA), 0, 1);
-  ob(rk.u, 'str', 'Pipe rack structure', { d: 'STR' }); M.ord(bx); M.mat(m.steel, 255, 45); { const e = M.edge; M.edge = false; for (let x = RA + 1; x <= RB; x += 8.4) { for (const y of [-4.7, 4.7]) M.beam([x, y, DZ], [x, y, RZ[3]], 0.55, 0.55); for (const z of RZ) M.beam([x, -4.7, z], [x, 4.7, z], 0.4, 0.6); } for (const z of RZ) for (const y of [-4.7, 4.7]) M.beam([RA + 1, y, z], [RB - 1, y, z], 0.36, 0.5); for (let x = RA + 1, k = 0; x + 8.4 <= RB; x += 8.4, k++) if (k % 3 === 0) for (const y of [-4.7, 4.7]) for (let j = 0; j < 3; j++) M.beam([x, y, RZ[j]], [x + 8.4, y, RZ[j + 1]], 0.26, 0.26); M.edge = e; }
+  /** lines of the rack: place, radius and service per level */
+  const LN = []; [[[-3.9, 0.5, m.gas], [-2.7, 0.5, m.gas], [-1.5, 0.42, m.gas], [-0.4, 0.36, m.liq], [0.6, 0.36, m.liq], [1.5, 0.3, m.liq], [2.4, 0.24, m.wat]], [[-3.9, 0.42, m.wat], [-2.8, 0.42, m.wat], [-1.8, 0.3, m.liq], [-1, 0.24, m.gas], [-0.2, 0.36, m.gas], [0.9, 0.36, m.gas], [1.9, 0.24, m.wat]], [[-3.8, 0.22, m.wat], [-3.1, 0.22, m.wat], [-2.3, 0.3, m.gas], [-1.4, 0.3, m.gas], [2, 0.36, m.liq], [3, 0.3, m.liq], [3.9, 0.26, m.wat]]].forEach((L, j) => L.forEach(([y, r, c], i) => { const z = RZ[j] + 0.35 + r, a = RA + 1 + (i % 3) * 3, b = RB - 1 - (i % 4) * 4, lp = -20 + i * 1.6; LN.push({ r, c, pts: j === 2 && i < 4 ? [[a, y, z], [lp, y, z], [lp, y, z + 2.2 + i * 0.4], [lp + 10 - i * 2, y, z + 2.2 + i * 0.4], [lp + 10 - i * 2, y, z], [b, y, z]] : [[a, y, z], [b, y, z]] }); }));
+  if (D && on(rk.u)) DH.rack(rk.u, { RA, RB, RZ, ord: bx, lines: LN, tops });
+  const ru = D ? '' : rk.u; ob(ru, 'str', 'Pipe rack structure', { d: 'STR' }); M.ord(bx); M.mat(m.steel, 255, 45); { const e = M.edge; M.edge = false; for (let x = RA + 1; x <= RB; x += 8.4) { for (const y of [-4.7, 4.7]) M.beam([x, y, DZ], [x, y, RZ[3]], 0.55, 0.55); for (const z of RZ) M.beam([x, -4.7, z], [x, 4.7, z], 0.4, 0.6); } for (const z of RZ) for (const y of [-4.7, 4.7]) M.beam([RA + 1, y, z], [RB - 1, y, z], 0.36, 0.5); for (let x = RA + 1, k = 0; x + 8.4 <= RB; x += 8.4, k++) if (k % 3 === 0) for (const y of [-4.7, 4.7]) for (let j = 0; j < 3; j++) M.beam([x, y, RZ[j]], [x + 8.4, y, RZ[j + 1]], 0.26, 0.26); M.edge = e; }
   M.mat(m.grate, 250); plate(RA + 1, 3.1, RB - 1, 4.5, ZB + 6.4, 0.12, 8); plate(RA + 1, -0.8, RB - 1, 0.8, RZ[3] + 0.5, 0.12, 8); M.rail([[RA + 1, 0.8, RZ[3] + 0.5], [RB - 1, 0.8, RZ[3] + 0.5]], 0); M.rail([[RA + 1, -0.8, RZ[3] + 0.5], [RB - 1, -0.8, RZ[3] + 0.5]], 0);
-  ob(rk.u, 'pip', 'Pipe rack piping', { d: 'PIP' }); M.ord(bx); [[[-3.9, 0.5, m.gas], [-2.7, 0.5, m.gas], [-1.5, 0.42, m.gas], [-0.4, 0.36, m.liq], [0.6, 0.36, m.liq], [1.5, 0.3, m.liq], [2.4, 0.24, m.wat]], [[-3.9, 0.42, m.wat], [-2.8, 0.42, m.wat], [-1.8, 0.3, m.liq], [-1, 0.24, m.gas], [-0.2, 0.36, m.gas], [0.9, 0.36, m.gas], [1.9, 0.24, m.wat]], [[-3.8, 0.22, m.wat], [-3.1, 0.22, m.wat], [-2.3, 0.3, m.gas], [-1.4, 0.3, m.gas], [2, 0.36, m.liq], [3, 0.3, m.liq], [3.9, 0.26, m.wat]]].forEach((L, j) => L.forEach(([y, r, c], i) => { M.mat(c, 255, 100); const z = RZ[j] + 0.35 + r, a = RA + 1 + (i % 3) * 3, b = RB - 1 - (i % 4) * 4, lp = -20 + i * 1.6; if (j === 2 && i < 4) M.pipe([[a, y, z], [lp, y, z], [lp, y, z + 2.2 + i * 0.4], [lp + 10 - i * 2, y, z + 2.2 + i * 0.4], [lp + 10 - i * 2, y, z], [b, y, z]], r, S(8)); else M.pipe([[a, y, z], [b, y, z]], r, S(9)); }));
+  ob(ru, 'pip', 'Pipe rack piping', { d: 'PIP' }); M.ord(bx); LN.forEach(({ pts, r, c }) => M.mat(c, 255, 100).pipe(pts, r, S(9)));
   tops.forEach((mo) => { const s = mo.side; for (const [o, z, r, c] of [[-13.7, L2 - 1.8, 0.36, m.gas], [-13, L2 - 1.8, 0.27, m.liq], [13.7, L2 - 2, 0.36, m.gas], [12.8, L2 - 2, 0.27, m.liq]]) { M.mat(c, 255, 100); const x = mo.x + o; M.pipe([[x, s * (IN - 2.4), ZB + z], [x, s * 3.4, ZB + z], [x, s * 3.4, RZ[0] + 1.2], [x, s * 1.4, RZ[0] + 1.2]], r, S(8)); } });
-  ob(rk.u, 'ei', 'Pipe rack cable trays', { d: 'ELE' }); M.ord(bx); { const e = M.edge; M.edge = false; M.mat(m.tray, 255, 60); for (const y of [-4, -3, -2, 2, 3, 4]) M.block(RA + 1, y - 0.4, RZ[3] + 0.5, RB - 1, y + 0.4, RZ[3] + 0.66); M.edge = e; }
+  ob(ru, 'ei', 'Pipe rack cable trays', { d: 'ELE' }); M.ord(bx); { const e = M.edge; M.edge = false; M.mat(m.tray, 255, 60); for (const y of [-4, -3, -2, 2, 3, 4]) M.block(RA + 1, y - 0.4, RZ[3] + 0.5, RB - 1, y + 0.4, RZ[3] + 0.66); M.edge = e; }
 
   /* flare boom at the bow */
-  const fl = sp.modules.find((x) => x.k === 'flare'); { const u = fl ? fl.u : U('fwd'), a = [143, 0, DZ + 1], b = [188, 0, 116]; ob(u, 'str', 'Flare boom', { d: 'STR' }); M.ord((p) => (p[2] - DZ) / 105); M.mat(m.steel, 255, 45).lattice(a, b, 9, 3, 15, 0.62, [0, 1, 0]); M.mat(m.grate, 250); for (const t of [0.34, 0.68, 0.97]) { const c = [a[0] + (b[0] - a[0]) * t, 0, a[2] + (b[2] - a[2]) * t], w = 5.4 - 3 * t; plate(c[0] - w, -w, c[0] + w, w, c[2], 0.2, 6); M.rail([[c[0] - w, -w, c[2]], [c[0] + w, -w, c[2]], [c[0] + w, w, c[2]], [c[0] - w, w, c[2]]], 1); }
+  const fl = sp.modules.find((x) => x.k === 'flare'); if (D) { if (fl && on(fl.u)) DH.flare(fl.u, { fl, RB, RZ, take }); } else { const u = fl ? fl.u : U('fwd'), a = [143, 0, DZ + 1], b = [188, 0, 116]; ob(u, 'str', 'Flare boom', { d: 'STR' }); M.ord((p) => (p[2] - DZ) / 105); M.mat(m.steel, 255, 45).lattice(a, b, 9, 3, 15, 0.62, [0, 1, 0]); M.mat(m.grate, 250); for (const t of [0.34, 0.68, 0.97]) { const c = [a[0] + (b[0] - a[0]) * t, 0, a[2] + (b[2] - a[2]) * t], w = 5.4 - 3 * t; plate(c[0] - w, -w, c[0] + w, w, c[2], 0.2, 6); M.rail([[c[0] - w, -w, c[2]], [c[0] + w, -w, c[2]], [c[0] + w, w, c[2]], [c[0] - w, w, c[2]]], 1); }
     ob(u, 'eq', 'Flare tips', { d: 'MEC', cl: 'F', tag: (take(fl || {}, 'FXA') || {}).id }); M.ord(0.9); M.mat(m.dark, 235, 60).cyl([188.4, -1, 116], [190.6, -1, 122], 0.7, 1, S(14), 2, 80); M.cyl([188.4, 1.2, 116], [189.8, 1.2, 120], 0.4, 0.55, S(12), 2, 80);
     ob(u, 'eq', 'High pressure flare drum', { d: 'MEC', cl: 'V', tag: (take(fl || {}, 'VD') || {}).id }); M.ord(0.5); N = []; M.frame([0, 0, DZ]); E.vh(139, 15.5, 0, 11, 1.9, m.gas); ob(u, 'eq', 'Low pressure flare drum', { d: 'MEC', cl: 'V', tag: (take(fl || {}, 'VD') || {}).id }); E.vh(139, -15.5, 0, 9, 1.5, m.gas); M.frame(null);
     ob(u, 'pip', 'Flare headers', { d: 'PIP' }); M.ord((p) => (p[2] - DZ) / 105); for (const [y, r] of [[-1, 0.55], [1.2, 0.36]]) M.mat(m.gas, 255, 100).pipe([[RB - 2, y * 3, RZ[2] + 1], [RB + 2, y * 3 + 9 * Math.sign(y), RZ[2] + 1], [RB + 2, 16.5 * Math.sign(y), RZ[2] + 1], [136, 16.5 * Math.sign(y), RZ[2] + 1], [136, 15.5 * Math.sign(y), DZ + 5], [142, 15.5 * Math.sign(y), DZ + 5], [142, y, DZ + 5], [144.5, y, DZ + 6], [188, y, 115.6]], r, S(9), 1.6); }
 
   /* turret: moonpool, chain table, manifold decks, swivel stack */
-  { const u = U('trt'), t = sp.turret || {}; ob(u, 'str', 'Turret structure', { d: 'STR' }); M.ord((p) => clamp((p[2] + 26) / 62, 0, 1)); M.mat(m.steel, 235, 50).cyl([TX, 0, KZ - 1], [TX, 0, DZ + 2.4], 9.6, 9.6, S(40), 0, 60); M.mat(m.anti, 240).cyl([TX, 0, KZ - 5.5], [TX, 0, KZ - 1], 11.6, 11.6, S(40), 3, 100); M.mat(m.steel, 245).cyl([TX, 0, DZ], [TX, 0, DZ + 0.5], 14.6, 14.6, S(44), 2, 90); for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.2832 + 0.13; M.mat(m.chain, 240).cyl([TX + 11 * Math.cos(a), 11 * Math.sin(a), KZ - 6], [TX + 11.4 * Math.cos(a), 11.4 * Math.sin(a), KZ - 3], 0.8, 0.8, 8, 3); }
+  if (D) { if (on(U('trt'))) DH.turret(U('trt'), { t: sp.turret || {}, RB, RZ }); } else { const u = U('trt'), t = sp.turret || {}; ob(u, 'str', 'Turret structure', { d: 'STR', tag: t.body }); M.ord((p) => clamp((p[2] + 26) / 62, 0, 1)); M.mat(m.steel, 235, 50).cyl([TX, 0, KZ - 1], [TX, 0, DZ + 2.4], 9.6, 9.6, S(40), 0, 60); M.mat(m.anti, 240).cyl([TX, 0, KZ - 5.5], [TX, 0, KZ - 1], 11.6, 11.6, S(40), 3, 100); M.mat(m.steel, 245).cyl([TX, 0, DZ], [TX, 0, DZ + 0.5], 14.6, 14.6, S(44), 2, 90); for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.2832 + 0.13; M.mat(m.chain, 240).cyl([TX + 11 * Math.cos(a), 11 * Math.sin(a), KZ - 6], [TX + 11.4 * Math.cos(a), 11.4 * Math.sin(a), KZ - 3], 0.8, 0.8, 8, 3); }
     const dk = [DZ + 4.5, DZ + 11, DZ + 17.5]; dk.forEach((z, k) => { const w = 12 - k * 1.6, R = M.ring([TX, 0, z], [0, 0, 1], w, 12).map((v) => v[0]); M.mat(m.grate, 250).cyl([TX, 0, z - 0.25], [TX, 0, z], w, w, 12, 3); M.rail(R, 1); M.mat(m.steel, 250); for (let i = 0; i < 6; i++) { const a = i * 1.0472; M.beam([TX + (w - 1) * Math.cos(a), (w - 1) * Math.sin(a), k ? dk[k - 1] : DZ + 0.5], [TX + (w - 1) * Math.cos(a), (w - 1) * Math.sin(a), z - 0.2], 0.55, 0.55); } });
     ob(u, 'pip', 'Turret manifold', { d: 'PIP' }); M.ord((p) => clamp((p[2] - DZ) / 20, 0, 1)); for (let k = 0; k < 8; k++) { const a = k * 0.7854 + 0.3, c = Math.cos(a), s = Math.sin(a), g = k % 3 ? m.gas : m.liq; M.mat(g, 255, 100).pipe([[TX + 7.4 * c, 7.4 * s, DZ + 0.5], [TX + 7.4 * c, 7.4 * s, dk[0] + 2.6], [TX + 4.4 * c, 4.4 * s, dk[0] + 2.6], [TX + 4.4 * c, 4.4 * s, dk[1] + 2.2], [TX + 2 * c, 2 * s, dk[1] + 2.2], [TX + 2 * c, 2 * s, dk[2]]], 0.34, S(8)); valve([TX + 7.4 * c, 7.4 * s, dk[0] + 1.4], 2, 0.34); }
     ob(u, 'eq', 'Swivel stack', { d: 'MEC', cl: 'X', tag: t.swivel }); M.ord((p) => clamp((p[2] - DZ - 17) / 18, 0, 1)); let z = dk[2]; for (const [h, r, c] of [[1.6, 2.7, m.mach], [2.2, 2.3, m.pack], [0.7, 2.8, m.dark], [2.2, 2.1, m.pack], [0.7, 2.6, m.dark], [1.8, 1.8, m.pack], [1.4, 1.5, m.mach], [1.8, 1.1, m.yel], [1.4, 0.8, m.white]]) { M.mat(c, 255, 110).cyl([TX, 0, z], [TX, 0, z + h], r, r, S(24), 3, 110); z += h; }
     ob(u, 'str', 'Swivel access tower', { d: 'STR' }); M.ord((p) => clamp((p[2] - DZ) / 34, 0, 1)); M.mat(m.steel, 255, 45); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) M.beam([TX + a * 13, b * 13, DZ + 0.3], [TX + a * 6.4, b * 6.4, DZ + 34], 0.7, 0.7); for (const f of [0.36, 0.62, 0.99]) { const w = 13 - 6.6 * f, zz = DZ + 34 * f, c = [[TX - w, -w, zz], [TX + w, -w, zz], [TX + w, w, zz], [TX - w, w, zz]]; for (let i = 0; i < 4; i++) M.beam(c[i], c[(i + 1) % 4], 0.45, 0.6); if (f > 0.5) { M.rail(c, 1); } } M.mat(m.grate, 250); plate(RB - 2, -1.4, TX - 8, 1.4, RZ[3] + 0.5, 0.25, 6); M.rail([[RB - 2, 1.4, RZ[3] + 0.5], [TX - 8, 1.4, RZ[3] + 0.5]], 0); M.rail([[RB - 2, -1.4, RZ[3] + 0.5], [TX - 8, -1.4, RZ[3] + 0.5]], 0);
     for (const [y, r, c] of [[-0.9, 0.42, m.gas], [0, 0.42, m.gas], [0.9, 0.34, m.liq]]) M.mat(c, 255, 100).pipe([[TX, y * 1.4, DZ + 25 + y], [TX - 7, y * 1.4, DZ + 25 + y], [TX - 7, y * 1.4, RZ[2] + 1.6], [RB - 4, y * 1.4, RZ[2] + 1.6]], r, S(9)); }
   const gap = (b) => RX[1] - b * pitch; crane(1, RA - 1.2, -26, -2.1, 40); crane(2, gap(Math.max(2, bays >> 1)), 30.2, 2.5, 44); crane(3, gap(1), -30.2, -0.6, 44);
-  return { M, O, ob, E, S, U, m, plate, valve, stair, resetN: () => { N = []; }, nozzles: () => N, tops, bays, pitch, RX, sp };
+  return { M, O, ob, E, S, U, m, plate, valve, stair, resetN: () => { N = []; }, nozzles: () => N, tops, bays, pitch, RX, sp, decks: C.decks };
 }
