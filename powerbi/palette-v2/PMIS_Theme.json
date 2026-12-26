@@ -135,7 +135,7 @@
             },
             "fontFamily": "Segoe UI Semibold",
             "textSize": 8,
-            "outline": "None"
+            "outlineStyle": 0
           }
         ],
         "items": [
@@ -152,7 +152,7 @@
                 "color": "#FFFFFF"
               }
             },
-            "outline": "None"
+            "outlineStyle": 0
           }
         ],
         "background": [
