@@ -1,0 +1,134 @@
+EVM Status HTML = 
+/* =========================================================
+   EVM STATUS CARD
+   Canvas 1600 x 900. Visual: X 493, Y 80, width 261, height 230.
+   Visual settings: padding 0, title off, background off.
+   Uses [CPI.] [SPI.] [CV%] [SV%]. Status rules and texts are unchanged.
+   ========================================================= */
+
+VAR CPIv = COALESCE ( [CPI.], 0 )
+VAR SPIv = COALESCE ( [SPI.], 0 )
+VAR CVPct = COALESCE ( [CV%], 0 )
+VAR SVPct = COALESCE ( [SV%], 0 )
+
+/* ---------- Status. The second value of each pair is the colour class ---------- */
+VAR HealthText =
+    SWITCH (
+        TRUE (),
+        CPIv >= 1 && SPIv >= 1, "Healthy",
+        CPIv >= 0.95 && SPIv >= 0.95, "Watch",
+        "At risk"
+    )
+VAR HealthClass = SWITCH ( HealthText, "Healthy", "good", "Watch", "warn", "bad" )
+VAR CPIClass = SWITCH ( TRUE (), CPIv >= 1, "good", CPIv >= 0.95, "warn", "bad" )
+VAR SPIClass = SWITCH ( TRUE (), SPIv >= 1, "good", SPIv >= 0.95, "warn", "bad" )
+VAR CVClass = IF ( CVPct >= 0, "good", "bad" )
+VAR SVClass = IF ( SVPct >= 0, "good", "bad" )
+
+/* ---------- Executive summary ---------- */
+VAR SummaryText =
+    SWITCH (
+        TRUE (),
+        CPIv < 0.95 && SPIv < 0.95,
+            "The project is underperforming in both cost and schedule. A CPI of "
+                & FORMAT ( CPIv, "0.00" )
+                & " indicates cost inefficiency, while an SPI of "
+                & FORMAT ( SPIv, "0.00" )
+                & " confirms that progress remains behind the approved plan. Immediate recovery and corrective actions are recommended.",
+        CPIv < 0.95,
+            "Cost performance remains below target, with a CPI of "
+                & FORMAT ( CPIv, "0.00" )
+                & ". Cost-control measures should be strengthened to prevent further budget deterioration.",
+        SPIv < 0.95,
+            "Schedule performance remains below plan, with an SPI of "
+                & FORMAT ( SPIv, "0.00" )
+                & ". Schedule acceleration and recovery measures should be considered.",
+        CPIv >= 1 && SPIv >= 1,
+            "The project is performing above target in both cost and schedule. Current indicators reflect healthy project execution and effective performance control.",
+        "The project remains generally stable, but continued monitoring is required to maintain performance and prevent further deterioration."
+    )
+
+RETURN
+"
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
+.kc,.kc *{margin:0;padding:0}
+.kc{position:relative;width:100%;height:100vh;overflow:hidden;background:#FFFFFF;border:1px solid #E1E8EE;border-radius:16px;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:12px;line-height:16px;color:#55677A}
+.fc{display:flex;flex-direction:column;height:100%;padding:15px 16px 7px}
+
+/* title, status and link */
+.hd,.sb{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.hd{height:24px}
+.sb{height:20px;margin-top:2px}
+.tl{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:22px;font-weight:600;color:#16324F}
+.pl{display:flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 10px;border-radius:12px;font-weight:600}
+.pl i{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* status colours */
+.pl.good{background:#E2F3EF;color:#0B6E5D}.pl.warn{background:#FDF0DC;color:#8A5200}.pl.bad{background:#FBE9E9;color:#B23434}.pl.info{background:#E4F1F8;color:#005F8A}
+
+/* two main figures, the dot after the label is the status */
+.mx{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:auto 0}
+.mt{min-width:0;white-space:nowrap}
+.lb{display:flex;align-items:center;gap:6px}
+.lb i{width:7px;height:7px;border-radius:50%}
+.good .lb i{background:#0F8F78}.warn .lb i{background:#E39016}.bad .lb i{background:#D94A4A}
+.vl{height:36px;font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.02em;color:#16324F}
+.vl em{margin-left:4px;font-size:14px;line-height:1;font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
+
+/* rows */
+.rw{display:flex;align-items:center;justify-content:space-between;gap:8px;height:29px;border-top:1px solid #EDF1F5;white-space:nowrap}
+.rw span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rw b{font-size:14px;line-height:18px;font-weight:600;color:#16324F}
+.rw b.good{color:#0B6E5D}.rw b.warn{color:#8A5200}.rw b.bad{color:#C23636}
+
+/* summary side */
+.ac{flex:none;height:20px;margin-right:-6px;padding:0 6px;border-radius:7px;font-weight:600;color:#0073A5;cursor:pointer}
+.ac:hover{background:#F2F5F8}
+.in{display:none;align-items:center;gap:2px;line-height:20px}
+.ac svg{display:block;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tx{margin-top:10px;font-size:12px;line-height:17px;color:#3B4F63}
+.bk{display:none}
+#flipEVM{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#flipEVM~.kc .in{display:flex}
+#flipEVM:checked~.kc .ft{display:none}
+#flipEVM:checked~.kc .bk{display:flex}
+#flipEVM:focus-visible~.kc .ac{outline:2px solid #0073A5}
+
+/* full names when there is room, tighter when the visual keeps its own padding */
+.w{display:none}
+@media(min-width:300px){.w{display:inline}.fc{padding-left:20px;padding-right:20px}}
+@media(max-width:255px){.u{display:none}.hd{gap:6px}.tl{font-size:14px}.pl{padding:0 8px;gap:5px}.fc{padding-left:14px;padding-right:14px}}
+</style>
+
+<input type='checkbox' id='flipEVM'>
+<div class='kc'>
+
+  <div class='fc ft'>
+    <div class='hd'><div class='tl'>Performance index</div><div class='pl " & HealthClass & "'><i></i>" & HealthText & "</div></div>
+    <div class='sb'><span>Earned value<span class='u'> management</span></span><label class='ac' for='flipEVM'><span class='in'>Summary<svg viewBox='0 0 24 24'><path d='M9 18l6-6-6-6'/></svg></span></label></div>
+    <div class='mx'>
+      <div class='mt " & CPIClass & "' title='Cost Performance Index'>
+        <div class='lb'>CPI<i></i></div>
+        <div class='vl'>" & FORMAT ( CPIv, "0.00" ) & "</div>
+        <div>Cost<span class='w'> performance</span></div>
+      </div>
+      <div class='mt " & SPIClass & "' title='Schedule Performance Index'>
+        <div class='lb'>SPI<i></i></div>
+        <div class='vl'>" & FORMAT ( SPIv, "0.00" ) & "</div>
+        <div>Schedule<span class='w'> performance</span></div>
+      </div>
+    </div>
+    <div class='rw' title='Cost Variance, percent'><span>Cost variance (CV)</span><b class='" & CVClass & "'>" & SUBSTITUTE ( FORMAT ( CVPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "</b></div>
+    <div class='rw' title='Schedule Variance, percent'><span>Schedule variance (SV)</span><b class='" & SVClass & "'>" & SUBSTITUTE ( FORMAT ( SVPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "</b></div>
+  </div>
+
+  <div class='fc bk'>
+    <div class='hd'><div class='tl'>EVM summary</div><div class='pl " & HealthClass & "'><i></i>" & HealthText & "</div></div>
+    <div class='sb'><span>Management insight</span><label class='ac' for='flipEVM'><span class='in'><svg viewBox='0 0 24 24'><path d='M15 18l-6-6 6-6'/></svg>Back</span></label></div>
+    <div class='tx'>" & SummaryText & "</div>
+  </div>
+
+</div>
+"

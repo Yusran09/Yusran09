@@ -1,0 +1,279 @@
+Engineering S-Curve Trend = 
+/* =========================================================
+   S-CURVE
+   Canvas 1600 x 900. Visual: X 216, Y 326, width 1368, height 558.
+   Visual settings: padding 0, title off, background off.
+   Uses [PMIS Cut-Off Date] [ENG Periodic Plan] [ENG Periodic Actual]
+   and 'S-Curve Engineering'[Date]. The calculation is unchanged.
+   For procurement or construction: change _Title, the two measures
+   and the date table.
+   ========================================================= */
+
+-- 1. CONFIG
+VAR _Title     = "Engineering S-curve"
+VAR _Normalize = TRUE ()        -- TRUE: % of the filtered scope, FALSE: weighted to the overall project
+VAR _CutOff    = [PMIS Cut-Off Date]
+VAR _VarWatch  = -0.02          -- variance below this is At risk (fraction)
+VAR _Subtitle  =
+    IF ( _Normalize,
+        "Cumulative physical progress, % of selected scope",
+        "Cumulative physical progress, weighted to overall project" )
+
+-- 2. DATA
+-- Every date is evaluated with Area / Discipline / WP filters kept, date filter replaced
+VAR _Visible =
+    FILTER ( VALUES ( 'S-Curve Engineering'[Date] ), NOT ISBLANK ( 'S-Curve Engineering'[Date] ) )
+VAR _All =
+    ADDCOLUMNS (
+        FILTER ( ALL ( 'S-Curve Engineering'[Date] ), NOT ISBLANK ( 'S-Curve Engineering'[Date] ) ),
+        "@PP", [ENG Periodic Plan],
+        "@AP", [ENG Periodic Actual]
+    )
+VAR _Data =
+    FILTER (
+        _All,
+        'S-Curve Engineering'[Date] IN _Visible
+            && NOT ( ISBLANK ( [@PP] ) && ISBLANK ( [@AP] ) )
+    )
+VAR _Count = COUNTROWS ( _Data )
+VAR _First = MINX ( _Data, 'S-Curve Engineering'[Date] )
+VAR _Open  = FILTER ( _All, 'S-Curve Engineering'[Date] < _First )   -- progress before a date-slicer window
+
+-- 3. SCALE
+VAR _TotPP  = SUMX ( _All, [@PP] )                                     -- scope BAC (plan weight)
+VAR _ProjPP =
+    CALCULATE (
+        SUMX ( FILTER ( VALUES ( 'S-Curve Engineering'[Date] ), NOT ISBLANK ( 'S-Curve Engineering'[Date] ) ), [ENG Periodic Plan] ),
+        REMOVEFILTERS ()
+    )                                                                   -- project BAC
+-- JS receives integers = % x 10,000 (locale-safe, no decimal separator)
+VAR _Scale =
+    IF ( _Normalize,
+        DIVIDE ( 1000000, _TotPP ),
+        IF ( _ProjPP > 1.5, 10000, 1000000 ) )                          -- percent vs fraction units
+VAR _Wt = FORMAT ( COALESCE ( ROUND ( DIVIDE ( _TotPP, _ProjPP ) * 1000, 0 ), 1000 ), "0" )
+
+-- 4. SERIALISE TO JS ARRAYS
+VAR _D  = CONCATENATEX ( _Data, FORMAT ( YEAR ( 'S-Curve Engineering'[Date] ) * 10000 + MONTH ( 'S-Curve Engineering'[Date] ) * 100 + DAY ( 'S-Curve Engineering'[Date] ), "0" ), ",", 'S-Curve Engineering'[Date], ASC )
+VAR _PP = CONCATENATEX ( _Data, FORMAT ( COALESCE ( ROUND ( [@PP] * _Scale, 0 ), 0 ), "0" ), ",", 'S-Curve Engineering'[Date], ASC )
+VAR _AP = CONCATENATEX ( _Data, FORMAT ( COALESCE ( ROUND ( [@AP] * _Scale, 0 ), 0 ), "0" ), ",", 'S-Curve Engineering'[Date], ASC )
+VAR _O  =
+    FORMAT ( COALESCE ( ROUND ( SUMX ( _Open, [@PP] ) * _Scale, 0 ), 0 ), "0" ) & ","
+        & FORMAT ( COALESCE ( ROUND ( SUMX ( _Open, [@AP] ) * _Scale, 0 ), 0 ), "0" )
+
+VAR _CO = FORMAT ( YEAR ( _CutOff ) * 10000 + MONTH ( _CutOff ) * 100 + DAY ( _CutOff ), "0" )
+VAR _VW = FORMAT ( _VarWatch * 10000, "0" )     -- pts x 100, locale-safe
+
+-- 5. HTML
+VAR _Css = "
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
+.tc,.tc *{margin:0;padding:0}
+.tc{display:flex;flex-direction:column;width:100%;height:100vh;overflow:hidden;padding:17px 20px 12px;background:#FFFFFF;border:1px solid #E1E8EE;border-radius:16px;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:12px;line-height:16px;color:#55677A}
+.hd{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;flex:none}
+h2{font-size:16px;line-height:24px;font-weight:600;color:#16324F}
+.st{display:flex;align-items:flex-start;gap:22px;white-space:nowrap}
+.st b{display:block;height:22px;font-size:16px;line-height:22px;font-weight:600;color:#16324F}
+.st b em{font-size:12px;line-height:1;font-weight:400;font-style:normal;color:#55677A}
+.st b.g{color:#0B6E5D}.st b.a{color:#8A5200}.st b.n{color:#C23636}
+.pl{display:flex;align-items:center;gap:6px;height:24px;margin-top:7px;padding:0 10px;border-radius:12px;font-weight:600;background:#EDF1F5;color:#55677A}
+.pl i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pl.g{background:#E2F3EF;color:#0B6E5D}.pl.a{background:#FDF0DC;color:#8A5200}.pl.n{background:#FBE9E9;color:#B23434}
+.ch{position:relative;flex:1 1 auto;min-height:0;margin-top:12px}
+.ch svg{position:absolute;left:0;top:0;display:block;width:100%;height:100%;font-size:12px}
+.ch text{fill:#55677A}
+.ch .k{fill:#16324F;font-weight:600}
+.ch .w{fill:#FFFFFF;font-weight:600}
+.ch .hl{paint-order:stroke;stroke:#FFFFFF;stroke-width:4px;stroke-linejoin:round}
+.fd{opacity:0;animation:fd .4s ease .8s forwards}
+@keyframes fd{to{opacity:1}}
+#tip{position:absolute;z-index:5;min-width:206px;padding:10px 12px;border:1px solid #CFD9E2;border-radius:12px;background:#FFFFFF;pointer-events:none;opacity:0}
+#tip h3{font-size:13px;line-height:18px;font-weight:600;color:#16324F}
+#tip p{margin-bottom:4px}
+#tip div{display:flex;align-items:center;gap:8px;height:20px}
+#tip b{margin-left:auto;padding-left:14px;font-weight:600;color:#16324F}
+#tip b.g{color:#0B6E5D}#tip b.a{color:#8A5200}#tip b.n{color:#C23636}
+#tip i{width:12px;height:3px;border-radius:2px;background:#16324F}
+#tip i.p{background:#0073A5}#tip i.q{width:8px;height:10px;margin:0 2px;border-radius:2px}#tip i.r{width:8px;height:10px;margin:0 2px;border-radius:2px;background:#70BBFF}
+#tip div.ln{height:9px;border-top:1px solid #EDF1F5;margin-top:4px}
+.no{margin:auto}
+@media(max-width:760px){.st{gap:14px}}
+@media print{.fd{opacity:1;animation:none}}
+</style>
+"
+VAR _Html = _Css & "
+<div class='tc'>
+  <div class='hd'>
+    <div><h2>" & _Title & "</h2><div>" & _Subtitle & "<span id='hR'></span></div></div>
+    <div class='st'>
+      <div><span id='lA'>Actual</span><b id='hA'>&ndash;</b></div>
+      <div><span>Plan at cut-off</span><b id='hP'>&ndash;</b></div>
+      <div><span>Variance</span><b id='hV'>&ndash;</b></div>
+      <div><span>SPI</span><b id='hI'>&ndash;</b></div>
+      <div><span>Last period</span><b><span id='hL'>&ndash;</span><em id='hM'></em></b></div>
+      <div class='pl' id='hPl'><i></i><span id='hS'></span></div>
+    </div>
+  </div>
+  <div class='ch' id='ch' role='img'><p id='ns'>This chart needs the HTML Content visual that runs scripts. The lite version does not.</p><div id='tip'></div></div>
+</div>
+<script>
+(function(){
+var rd=[" & _D & "],rpp=[" & _PP & "],rap=[" & _AP & "],op=[" & _O & "],wt=" & _Wt & ",co=" & _CO & ",vw=" & _VW & "/100;
+var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],NS='http://www.w3.org/2000/svg';
+var id=function(k){return document.getElementById(k)},el=id('ch'),tip=id('tip'),n=rd.length,i;id('ns').textContent='';
+if(n<2){el.innerHTML='Not enough S-curve data for the selected scope.';return}
+function toT(c){return Date.UTC(Math.floor(c/10000),Math.floor(c/100)%100-1,c%100)}
+function D(ms){return new Date(ms)}
+function mon(ms){return MN[D(ms).getUTCMonth()]}
+function yr(ms){return D(ms).getUTCFullYear()}
+function dLbl(ms){return D(ms).getUTCDate()+' '+mon(ms)+' '+yr(ms)}
+function mLbl(ms){return mon(ms)+' '+yr(ms)}
+function num(v){return (v<0?'\u2212':'')+Math.abs(v).toFixed(1)}
+function pct(v){return v===null||v===undefined||isNaN(v)?'\u2013':num(v)+'%'}
+function pts(v){return (v>=0?'+':'')+num(v)+' pts'}
+function nz(v){return v===null?0:v}
+
+/* ---------- PERIODS. CUMULATIVE = OPENING + RUNNING SUM OF PERIODIC ---------- */
+var t=[],pp=[],ap=[],pc=[],ac=[],dd=-1;
+for(i=0;i<n;i++){t.push(toT(rd[i]));pp.push(rpp[i]/10000);ap.push(rap[i]/10000)}
+co=toT(co);for(i=0;i<n;i++){if(t[i]<=co)dd=i}
+var P0=op[0]/10000,A0=op[1]/10000,cP=P0,cA=A0;
+for(i=0;i<n;i++){cP+=pp[i];pc.push(cP);if(i<=dd){cA+=ap[i];ac.push(cA)}else{ap[i]=null;ac.push(null)}}
+var gs=[];for(i=1;i<n;i++)gs.push(t[i]-t[i-1]);gs.sort(function(a,b){return a-b});
+var gap=gs[Math.floor(gs.length/2)]||2629800000,t0=Math.min(t[0]-gap,co),tEnd=Math.max(t[n-1],co)+gap*0.5;
+/* plan curve interpolated at any date (PV at status date) */
+function planAtT(ms){if(ms<=t0)return P0;if(ms>=t[n-1])return pc[n-1];var pt=t0,pv=P0;for(var j=0;j<n;j++){if(ms<=t[j])return pv+(pc[j]-pv)*(ms-pt)/(t[j]-pt);pt=t[j];pv=pc[j]}return pc[n-1]}
+
+/* ---------- KPI AT CUT-OFF ---------- */
+var A=dd>=0?ac[dd]:null,P=planAtT(co),V=A!==null?A-P:null,SPI=(A!==null&&P>0)?A/P:null;
+function cls(v){return v>=0?'g':v>=vw?'a':'n'}
+var st=V===null?'':cls(V),ST=V===null?'No actual':st==='g'?'On plan':st==='a'?'Monitor':'At risk';
+id('hS').textContent=ST;id('hPl').className='pl '+st;
+id('hA').textContent=pct(A);id('hP').textContent=pct(P);
+id('hV').textContent=V===null?'\u2013':pts(V);id('hV').className=st;
+id('hI').textContent=SPI===null?'\u2013':SPI.toFixed(2);
+if(dd>=0){id('hL').textContent=pct(ap[dd]);id('hM').textContent=' of '+pct(pp[dd])+' plan';if(t[dd]<co)id('lA').textContent='Actual at '+D(t[dd]).getUTCDate()+' '+mon(t[dd])}
+id('hR').textContent='. '+mLbl(t[0])+' to '+mLbl(t[n-1])+(wt<995?', scope '+(wt/10).toFixed(1)+'% of project':'');
+el.setAttribute('aria-label','Actual '+pct(A)+', plan '+pct(P)+' at '+dLbl(co)+'. Status: '+ST);
+
+/* ---------- PEAK PERIOD AND LARGEST SLIP (actual periods only) ---------- */
+var pkI=-1,slI=-1,pkV=-1e9,slV=1e9;
+for(i=0;i<=dd;i++){if(ap[i]>pkV){pkV=ap[i];pkI=i}var sv=ap[i]-pp[i];if(sv<slV){slV=sv;slI=i}}
+if(slV>=0)slI=-1;if(slI===pkI)slI=-1;
+
+/* ---------- MONOTONE CUBIC PATH (no overshoot) ---------- */
+function mono(p){var k=p.length;if(k<2)return'';var f=function(v){return v.toFixed(1)};if(k===2)return 'M'+f(p[0].x)+','+f(p[0].y)+'L'+f(p[1].x)+','+f(p[1].y);
+var dx=[],m=[],tg=[],j;for(j=0;j<k-1;j++){dx[j]=p[j+1].x-p[j].x;m[j]=(p[j+1].y-p[j].y)/dx[j]}
+tg[0]=m[0];tg[k-1]=m[k-2];for(j=1;j<k-1;j++){if(m[j-1]*m[j]<=0){tg[j]=0}else{var w1=2*dx[j]+dx[j-1],w2=dx[j]+2*dx[j-1];tg[j]=(w1+w2)/(w1/m[j-1]+w2/m[j])}}
+var d='M'+f(p[0].x)+','+f(p[0].y);for(j=0;j<k-1;j++){var h=dx[j]/3;d+='C'+f(p[j].x+h)+','+f(p[j].y+tg[j]*h)+' '+f(p[j+1].x-h)+','+f(p[j+1].y-tg[j+1]*h)+' '+f(p[j+1].x)+','+f(p[j+1].y)}return d}
+
+function E(tag,at,par){var e=document.createElementNS(NS,tag);for(var a in at)e.setAttribute(a,at[a]);if(par)par.appendChild(e);return e}
+function T(txt,x,y,an,c,par){var e=E('text',{x:x,y:y,'text-anchor':an,'class':c||''},par);e.textContent=txt;return e}
+function len(e){return e.getComputedTextLength?e.getComputedTextLength():e.textContent.length*6.5}
+var first=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function draw(){
+ var old=el.querySelector('svg');if(old)el.removeChild(old);tip.style.opacity=0;
+ var W=el.clientWidth||900,H=el.clientHeight||400,L=32,R=10,top=50,ax=38;if(W<240||H<190)return;
+ /* two plots on one time axis: cumulative above, per period below */
+ var b2=H-ax,h2=Math.max(26,Math.min(96,(H-top-ax)*0.22)),b1=b2-h2-42,h1=b1-top,cw=W-L-R;
+ function X(ms){return L+(ms-t0)/(tEnd-t0)*cw}
+ var xs=t.map(X),x0=X(t0),xco=X(co),inside=xco>L&&xco<W-R;
+ var cMax=100;for(i=0;i<n;i++){cMax=Math.max(cMax,pc[i],nz(ac[i]))}
+ var bMax=0;for(i=0;i<n;i++){bMax=Math.max(bMax,pp[i],nz(ap[i]))}
+ bMax=bMax*1.05;bMax=bMax>=2?Math.ceil(bMax):(Math.ceil(bMax*10)/10||1);
+ function yC(v){return b1-v/cMax*h1}
+ function yB(v){return b2-Math.max(0,v)/bMax*h2}
+ var svg=E('svg',{viewBox:'0 0 '+W+' '+H,'aria-hidden':'true'}),cp=E('clipPath',{id:'cp'},E('defs',{},svg)),cr=E('rect',{x:0,y:0,width:first?0:W,height:H},cp);
+ if(first)E('animate',{attributeName:'width',from:0,to:W,dur:'1.1s',fill:'freeze',calcMode:'spline',keySplines:'0.4 0 0.2 1',keyTimes:'0;1'},cr);
+
+ /* captions with their own legend */
+ function cap(y,txt,bar){var x=len(T(txt,0,y,'start','k',svg))+18;
+  [['Actual','#16324F'],['Plan',bar?'#70BBFF':'#0073A5']].forEach(function(q,k){
+   if(bar)E('rect',{x:x+3,y:y-9,width:8,height:10,rx:2,fill:q[1]},svg);else E('line',{x1:x,x2:x+16,y1:y-4,y2:y-4,stroke:q[1],'stroke-width':k?2:2.6,'stroke-dasharray':k?'5 3.5':'none'},svg);
+   x+=(bar?17:22);x+=len(T(q[0],x,y,'start','',svg))+16});return x}
+ el.insertBefore(svg,tip);
+ cap(11,'Cumulative %',0);var ce=cap(b1+24,'Per period %',1);
+
+ /* time after the cut-off, grid and scales */
+ if(inside)E('rect',{x:xco,y:top,width:W-R-xco,height:h1,fill:'#F6F8FA'},svg);
+ for(var y=yr(t0)+1;y<=yr(tEnd);y++){var xj=X(Date.UTC(y,0,1));if(xj>L&&xj<xs[n-1]){E('line',{x1:xj,x2:xj,y1:top,y2:b1,stroke:'#E1E8EE'},svg);E('line',{x1:xj,x2:xj,y1:b2-h2,y2:b2+34,stroke:'#E1E8EE'},svg)}}
+ for(var g=0;g<=4;g++){var v=cMax*g/4,gy=yC(v);E('line',{x1:L,x2:W-R,y1:gy,y2:gy,stroke:g?'#EDF1F5':'#B9C7D4'},svg);T(Math.round(v),L-8,gy+4,'end','',svg)}
+ E('line',{x1:L,x2:W-R,y1:b2,y2:b2,stroke:'#B9C7D4'},svg);T('0',L-8,b2+4,'end','',svg);T(bMax%1?bMax.toFixed(1):bMax,L-8,yB(bMax)+4,'end','',svg);
+
+ /* months, thinned by space, and years */
+ var lx=-1e9,lm=-1;
+ for(i=0;i<n;i++){var mk=yr(t[i])*12+D(t[i]).getUTCMonth();if(xs[i]-lx>=34&&mk!==lm){T(mon(t[i]),xs[i],b2+16,'middle',i===dd?'k':'',svg);lx=xs[i];lm=mk}}
+ var ys=0,ly=-1e9;for(i=1;i<=n;i++){if(i===n||yr(t[i])!==yr(t[ys])){var xm=(xs[ys]+xs[i-1])/2;if(xm-ly>=36){T(yr(t[ys]),xm,b2+33,'middle','k',svg);ly=xm}ys=i}}
+
+ /* bars: width follows the period spacing */
+ var gp=[];for(i=0;i<n;i++){var gL=xs[i]-(i?xs[i-1]:x0),gR=i<n-1?xs[i+1]-xs[i]:gL;gp.push(Math.min(gL,gR))}
+ var sg=gp.slice().sort(function(a,b){return a-b}),mg=sg[Math.floor(n/2)],bg=E('g',{'clip-path':'url(#cp)'},svg);
+ for(i=0;i<n;i++){var gw=Math.max(4,Math.min(30,Math.min(gp[i],mg*1.2)*0.6)),bw=gw/2-1,rx=Math.min(3,bw/3);
+  if(pp[i]>0)E('rect',{x:xs[i]-bw-1,y:yB(pp[i]),width:bw,height:b2-yB(pp[i]),rx:rx,fill:'#70BBFF'},bg);
+  if(ap[i]!==null&&ap[i]>0)E('rect',{x:xs[i]+1,y:yB(ap[i]),width:bw,height:b2-yB(ap[i]),rx:rx,fill:'#16324F'},bg)}
+
+ /* curves, from the opening balance at period zero */
+ var pP=[{x:x0,y:yC(P0)}],aP=[{x:x0,y:yC(A0)}];
+ for(i=0;i<n;i++)pP.push({x:xs[i],y:yC(pc[i])});for(i=0;i<=dd;i++)aP.push({x:xs[i],y:yC(ac[i])});
+ var lg=E('g',{'clip-path':'url(#cp)',fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},svg),la=aP[aP.length-1];
+ if(aP.length>1)E('path',{d:mono(aP)+'L'+la.x+','+b1+'L'+aP[0].x+','+b1+'Z',fill:'#E4F1F8','fill-opacity':0.7},lg);
+ E('path',{d:mono(pP),stroke:'#0073A5','stroke-width':2,'stroke-dasharray':'6 5'},lg);
+ if(aP.length>1)E('path',{d:mono(aP),stroke:'#16324F','stroke-width':3},lg);
+ if(dd>=0&&xco>xs[dd]+2)E('line',{x1:xs[dd],x2:xco,y1:yC(A),y2:yC(A),stroke:'#16324F','stroke-width':2,'stroke-dasharray':'2 5'},lg);
+
+ /* cut-off line and tag */
+ if(inside){(xco<ce?[[top-6,b1],[b2-h2,b2]]:[[top-6,b2]]).forEach(function(q){E('line',{x1:xco,x2:xco,y1:q[0],y2:q[1],stroke:'#16324F','stroke-width':1.5},svg)});
+  var tg=E('rect',{y:top-30,height:24,rx:12,fill:'#16324F'},svg),tt=T('Cut-off '+dLbl(co),0,top-14,'middle','w',svg),hw=len(tt)/2+12,cx=Math.max(hw,Math.min(W-hw,xco));
+  tg.setAttribute('x',cx-hw);tg.setAttribute('width',2*hw);tt.setAttribute('x',cx)}
+
+ var f=E('g',{'class':first?'fd':''},svg),last=n-1,room=W-R-xco;
+ if(inside&&room>90)T('Forecast',xco+12,Math.max(P,nz(A))<cMax*0.3?top+20:b1-10,'start','',f);
+ /* peak period and largest slip: beside the cut-off line, never on it */
+ function mark(k,txt){if(k<0)return null;var e=T(txt,0,Math.min(yB(pp[k]),yB(nz(ap[k])))-7,'start','k hl',f),w=len(e),x=xs[k]-w/2;
+  if(inside&&x<xco+8&&x+w>xco-8)x=(xs[k]>=xco-1||k===dd)&&room>w+16?xco+8:xco-8-w;return {e:e,x:x,w:w}}
+ var m1=mark(pkI,'Peak '+num(pkV)+'%'),m2=mark(slI,'Slip '+num(slV)+' pts');
+ if(m1&&m2){var lft=m1.x<m2.x?m1:m2,rgt=lft===m1?m2:m1,ov=lft.x+lft.w+12-rgt.x;if(ov>0){if(rgt.x>=xco)lft.x-=ov;else{lft.x-=ov/2;rgt.x+=ov/2;if(inside&&xs[slI]<xco&&rgt.x+rgt.w>xco-8){var d=rgt.x+rgt.w-xco+8;rgt.x-=d;lft.x-=d}}}}
+ [m1,m2].forEach(function(m){if(m)m.e.setAttribute('x',Math.max(L+2,Math.min(W-R-m.w,m.x)))});
+ /* plan finish */
+ if(last!==dd){E('circle',{cx:xs[last],cy:yC(pc[last]),r:4,fill:'#FFFFFF',stroke:'#0073A5','stroke-width':2},f);
+  if(dd<0||xs[last]-xco>170)T('Plan finish '+pct(pc[last])+', '+mLbl(t[last]),xs[last]+4,yC(pc[last])+22,'end','k hl',f)}
+ /* actual and plan at the cut-off */
+ if(dd>=0){var ay=yC(A),py=yC(P),beh=A<P,uy=Math.min(ay,py),dy=Math.max(ay,py);
+  E('circle',{cx:xco,cy:py,r:5,fill:'#0073A5',stroke:'#FFFFFF','stroke-width':2},f);E('circle',{cx:xco,cy:ay,r:6,fill:'#16324F',stroke:'#FFFFFF','stroke-width':2},f);
+  var up=(beh?'Plan ':'Actual ')+pct(beh?P:A),lo=(beh?'Actual ':'Plan ')+pct(beh?A:P),lf=xco-L>104,rt=room>104;
+  if(uy-9<top+12){var sx=xco+(rt?12:-12),sa=rt?'start':'end';T(up,sx,dy+(rt?20:30),sa,'k hl',f);T(lo,sx,dy+(rt?38:48),sa,'k hl',f)}
+  else{T(up,xco+(lf?-12:12),uy-9,lf?'end':'start','k hl',f);T(lo,xco+(rt?12:-12),Math.min(b1-26,dy+(rt?19:32)),rt?'start':'end','k hl',f)}}
+
+ /* hover: one zone per reporting date */
+ var gl=E('line',{y1:top,y2:b2,stroke:'#55677A','stroke-dasharray':'3 3',opacity:0},svg),hA=E('circle',{r:5,fill:'#16324F',stroke:'#FFFFFF','stroke-width':2,opacity:0},svg),hP=E('circle',{r:4.5,fill:'#0073A5',stroke:'#FFFFFF','stroke-width':2,opacity:0},svg);
+ function off(){gl.setAttribute('opacity',0);hA.setAttribute('opacity',0);hP.setAttribute('opacity',0);tip.style.opacity=0}
+ function row(c,txt,val,k){return '<div>'+(c===null?'':'<i class='+(c||'z')+'></i>')+txt+'<b class='+(k||'z')+'>'+val+'</b></div>'}
+ for(i=0;i<n;i++){(function(k){var zl=k?(xs[k-1]+xs[k])/2:L,zr=k<n-1?(xs[k]+xs[k+1])/2:W-R,hz=E('rect',{x:zl,y:top,width:Math.max(1,zr-zl),height:b2-top,fill:'transparent'},svg);
+  hz.addEventListener('mouseenter',function(){var hx=xs[k];gl.setAttribute('x1',hx);gl.setAttribute('x2',hx);gl.setAttribute('opacity',1);
+   if(ac[k]!==null){hA.setAttribute('cx',hx);hA.setAttribute('cy',yC(ac[k]));hA.setAttribute('opacity',1)}else hA.setAttribute('opacity',0);
+   hP.setAttribute('cx',hx);hP.setAttribute('cy',yC(pc[k]));hP.setAttribute('opacity',1);
+   var note=k===dd?'Last measurement':k>dd?'Forecast, plan only':k===pkI?'Peak period progress':k===slI?'Largest period slip':k?'Period from '+dLbl(t[k-1]):'First reporting period';
+   var h='<h3>'+dLbl(t[k])+'</h3><p>'+note+'</p>'+row('','Actual cumulative',pct(ac[k]))+row('p','Plan cumulative',pct(pc[k]));
+   if(ac[k]!==null){var dv=ac[k]-pc[k];h+=row(null,'Variance',pts(dv),cls(dv))+(pc[k]>0?row(null,'SPI',(ac[k]/pc[k]).toFixed(2)):'')}
+   h+='<div class=ln></div>'+row('q','Actual in period',pct(ap[k]))+row('r','Plan in period',pct(pp[k]));
+   tip.innerHTML=h;tip.style.opacity=1;
+   var tw=tip.offsetWidth,th=tip.offsetHeight,tx=hx+16,ty=(ac[k]!==null?Math.min(yC(ac[k]),yC(pc[k])):yC(pc[k]))-th/2;if(tx+tw>W)tx=hx-tw-16;
+   tip.style.left=Math.max(0,tx)+'px';tip.style.top=Math.max(0,Math.min(H-th,ty))+'px'});
+  hz.addEventListener('mouseleave',off)})(i)}
+ first=false;
+}
+draw();
+var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(draw,120)});
+})();
+</script>
+"
+
+-- 6. OUTPUT
+RETURN
+    IF (
+        _Count < 2 || ( _Normalize && NOT ( _TotPP > 0 ) ),
+        _Css & "<div class='tc'><div class='no'>Not enough S-curve data for the selected scope.</div></div>",
+        _Html
+    )

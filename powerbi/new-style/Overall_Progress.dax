@@ -1,0 +1,126 @@
+Overall Progress HTML = 
+/* =========================================================
+   OVERALL PROGRESS CARD
+   Canvas 1600 x 900. Visual: X 216, Y 80, width 261, height 230.
+   Visual settings: padding 0, title off, background off.
+   Uses [Overall Earned %] [Overall Planned %] [Engineering Earned %]
+   [Procurement Earned %] [Construction Earned %].
+   Status rules are unchanged. The blue tick on the bar is the plan.
+   ========================================================= */
+
+VAR O_EV = COALESCE ( [Overall Earned %], 0 )
+VAR O_PV = COALESCE ( [Overall Planned %], 0 )
+VAR E_EV = COALESCE ( [Engineering Earned %], 0 )
+VAR P_EV = COALESCE ( [Procurement Earned %], 0 )
+VAR C_EV = COALESCE ( [Construction Earned %], 0 )
+VAR O_DevPct = ( O_EV - O_PV ) * 100
+
+/* ---------- Bar widths, kept between 0 and 100 and with a decimal point ---------- */
+VAR O_Bar = SUBSTITUTE ( FORMAT ( MIN ( 100, MAX ( 0, O_EV * 100 ) ), "0.0" ), ",", "." )
+VAR O_Plan = SUBSTITUTE ( FORMAT ( MIN ( 99.5, MAX ( 0, O_PV * 100 ) ), "0.0" ), ",", "." )
+VAR E_Bar = SUBSTITUTE ( FORMAT ( MIN ( 100, MAX ( 0, E_EV * 100 ) ), "0.0" ), ",", "." )
+VAR P_Bar = SUBSTITUTE ( FORMAT ( MIN ( 100, MAX ( 0, P_EV * 100 ) ), "0.0" ), ",", "." )
+VAR C_Bar = SUBSTITUTE ( FORMAT ( MIN ( 100, MAX ( 0, C_EV * 100 ) ), "0.0" ), ",", "." )
+
+/* ---------- Status ---------- */
+VAR StatusText = SWITCH ( TRUE (), O_EV > O_PV, "Ahead", O_EV < O_PV, "Behind", "On track" )
+VAR StatusClass = SWITCH ( TRUE (), O_EV > O_PV, "good", O_EV < O_PV, "bad", "info" )
+VAR DevClass = IF ( O_DevPct >= 0, "good", "bad" )
+
+RETURN
+"
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
+.kc,.kc *{margin:0;padding:0}
+.kc{position:relative;width:100%;height:100vh;overflow:hidden;background:#FFFFFF;border:1px solid #E1E8EE;border-radius:16px;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:12px;line-height:16px;color:#55677A}
+.fc{display:flex;flex-direction:column;height:100%;padding:15px 16px 7px}
+
+/* title, status and link */
+.hd,.sb{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.hd{height:24px}
+.sb{height:20px;margin-top:2px}
+.tl{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:22px;font-weight:600;color:#16324F}
+.pl{display:flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 10px;border-radius:12px;font-weight:600}
+.pl i{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* status colours */
+.pl.good{background:#E2F3EF;color:#0B6E5D}.pl.warn{background:#FDF0DC;color:#8A5200}.pl.bad{background:#FBE9E9;color:#B23434}.pl.info{background:#E4F1F8;color:#005F8A}
+
+/* rows */
+.rw{display:flex;align-items:center;justify-content:space-between;gap:8px;height:29px;border-top:1px solid #EDF1F5;white-space:nowrap}
+.rw span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rw b{font-size:14px;line-height:18px;font-weight:600;color:#16324F}
+.rw b.good{color:#0B6E5D}.rw b.warn{color:#8A5200}.rw b.bad{color:#C23636}
+
+/* tabs */
+.tb~.kc .sg{display:grid}
+.sg{display:none;grid-template-columns:1.25fr 1fr 1fr 1.1fr;gap:2px;height:30px;margin-top:10px;padding:3px;border-radius:9px;background:#F2F5F8}
+.sg label{display:flex;align-items:center;justify-content:center;border-radius:7px;font-weight:600;color:#55677A;cursor:pointer}
+.sg label:hover{color:#16324F}
+.tb{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#overall:checked~.kc .sg label[for='overall'],#engineering:checked~.kc .sg label[for='engineering'],#procurement:checked~.kc .sg label[for='procurement'],#construction:checked~.kc .sg label[for='construction']{background:#16324F;color:#FFFFFF}
+#overall:focus-visible~.kc .sg label[for='overall'],#engineering:focus-visible~.kc .sg label[for='engineering'],#procurement:focus-visible~.kc .sg label[for='procurement'],#construction:focus-visible~.kc .sg label[for='construction']{outline:2px solid #0073A5}
+.pn,.hd{display:none}
+.pn.overall,.hd.overall{display:flex}
+#engineering:checked~.kc .overall,#procurement:checked~.kc .overall,#construction:checked~.kc .overall{display:none}
+#engineering:checked~.kc .pn.engineering,#engineering:checked~.kc .hd.engineering,#procurement:checked~.kc .pn.procurement,#procurement:checked~.kc .hd.procurement,#construction:checked~.kc .pn.construction,#construction:checked~.kc .hd.construction{display:flex}
+.pn{flex:1 1 auto;flex-direction:column}
+
+/* figure and bar */
+.fg{display:flex;align-items:baseline;justify-content:space-between;margin:auto 0 0;white-space:nowrap}
+.vl{font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.02em;color:#16324F}
+.vl em{margin-left:2px;font-size:16px;font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
+.br{position:relative;height:8px;margin:6px 0 auto;border-radius:4px;background:#E4EAF0}
+.br i{position:absolute;left:0;top:0;height:8px;border-radius:4px;background:#16324F}
+.br u{position:absolute;top:-4px;width:3px;height:16px;margin-left:-1px;border-radius:2px;background:#0073A5;outline:2px solid #FFFFFF}
+
+/* full names when there is room, tighter when the visual keeps its own padding */
+.w{display:none}
+@media(min-width:300px){.w{display:inline}.fc{padding-left:20px;padding-right:20px}}
+@media(max-width:255px){.u{display:none}.hd{gap:6px}.tl{font-size:14px}.pl{padding:0 8px;gap:5px}.fc{padding-left:14px;padding-right:14px}}
+</style>
+
+<input class='tb' type='radio' id='overall' name='progress-tab' checked>
+<input class='tb' type='radio' id='engineering' name='progress-tab'>
+<input class='tb' type='radio' id='procurement' name='progress-tab'>
+<input class='tb' type='radio' id='construction' name='progress-tab'>
+<div class='kc'><div class='fc'>
+
+  <div class='hd overall'><div class='tl'>Overall progress</div><div class='pl " & StatusClass & "'><i></i>" & StatusText & "</div></div>
+  <div class='hd engineering'><div class='tl'>Engineering progress</div></div>
+  <div class='hd procurement'><div class='tl'>Procurement progress</div></div>
+  <div class='hd construction'><div class='tl'>Construction progress</div></div>
+
+  <div class='sg'><label for='overall'>Overall</label><label for='engineering'>ENG</label><label for='procurement'>PROC</label><label for='construction'>CONST</label></div>
+
+  <div class='pn overall'>
+    <div class='fg'><div class='vl'>" & FORMAT ( O_EV * 100, "0.00" ) & "<em>%</em></div><span>Earned progress</span></div>
+    <div class='br'><i style='width:" & O_Bar & "%'></i><u style='left:" & O_Plan & "%'></u></div>
+    <div class='rw'><span>Planned</span><b>" & FORMAT ( O_PV * 100, "0.00" ) & "%</b></div>
+    <div class='rw'><span>Deviation</span><b class='" & DevClass & "'>" & SUBSTITUTE ( FORMAT ( O_DevPct, "+0.00;-0.00;0.00" ), "-", "&minus;" ) & "%</b></div>
+  </div>
+
+  <div class='pn engineering'>
+    <div class='fg'><div class='vl'>" & FORMAT ( E_EV * 100, "0.00" ) & "<em>%</em></div><span>Earned progress</span></div>
+    <div class='br'><i style='width:" & E_Bar & "%'></i></div>
+    <div class='rw'><span>Discipline</span><b>Engineering</b></div>
+    <div class='rw'><span>Overall progress</span><b>" & FORMAT ( O_EV * 100, "0.00" ) & "%</b></div>
+  </div>
+
+  <div class='pn procurement'>
+    <div class='fg'><div class='vl'>" & FORMAT ( P_EV * 100, "0.00" ) & "<em>%</em></div><span>Earned progress</span></div>
+    <div class='br'><i style='width:" & P_Bar & "%'></i></div>
+    <div class='rw'><span>Discipline</span><b>Procurement</b></div>
+    <div class='rw'><span>Overall progress</span><b>" & FORMAT ( O_EV * 100, "0.00" ) & "%</b></div>
+  </div>
+
+  <div class='pn construction'>
+    <div class='fg'><div class='vl'>" & FORMAT ( C_EV * 100, "0.00" ) & "<em>%</em></div><span>Earned progress</span></div>
+    <div class='br'><i style='width:" & C_Bar & "%'></i></div>
+    <div class='rw'><span>Discipline</span><b>Construction</b></div>
+    <div class='rw'><span>Overall progress</span><b>" & FORMAT ( O_EV * 100, "0.00" ) & "%</b></div>
+  </div>
+
+</div></div>
+"

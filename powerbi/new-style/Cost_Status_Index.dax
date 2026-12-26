@@ -1,0 +1,138 @@
+Cost Forecast HTML = 
+/* =========================================================
+   COST STATUS CARD
+   Canvas 1600 x 900. Visual: X 770, Y 80, width 261, height 230.
+   Visual settings: padding 0, title off, background off.
+   Uses [BAC] [EAC] [VAC] [TCPI]. Status rules and texts are unchanged.
+   Values are shown in billions (B).
+   ========================================================= */
+
+VAR BACv = COALESCE ( [BAC], 0 )
+VAR EACv = COALESCE ( [EAC], 0 )
+VAR VACv = COALESCE ( [VAC], 0 )
+VAR TCPIv = COALESCE ( [TCPI], 0 )
+
+VAR BAC_B = DIVIDE ( BACv, 1000000000 )
+VAR EAC_B = DIVIDE ( EACv, 1000000000 )
+VAR VAC_B = DIVIDE ( VACv, 1000000000 )
+VAR OverrunPct = DIVIDE ( EACv - BACv, BACv, 0 )
+
+/* ---------- Status. The colour class follows the same limits as before ---------- */
+VAR StatusText = SWITCH ( TRUE (), VACv < 0, "Overrun", VACv > 0, "Saving", "On budget" )
+VAR StatusClass = SWITCH ( TRUE (), VACv < 0, "bad", VACv > 0, "good", "warn" )
+VAR EACClass = SWITCH ( TRUE (), EACv <= BACv, "good", EACv <= BACv * 1.05, "warn", "bad" )
+VAR TCPIClass = SWITCH ( TRUE (), TCPIv <= 1, "good", TCPIv <= 1.10, "warn", "bad" )
+
+/* ---------- Figure size: smaller when the numbers are long ---------- */
+VAR Digits = MAX ( LEN ( FORMAT ( BAC_B, "0.00" ) ), LEN ( FORMAT ( EAC_B, "0.00" ) ) )
+VAR FigureSize = SWITCH ( TRUE (), Digits > 7, "17", Digits > 5, "22", "30" )
+VAR VACLabel = IF ( Digits > 5, "Variance (VAC)", "Variance<span class='u'> at completion</span> (VAC)" )
+
+/* ---------- Executive summary ---------- */
+VAR SummaryText =
+    SWITCH (
+        TRUE (),
+        VACv < 0 && TCPIv > 1.10,
+            "The project is forecast to exceed the approved budget by "
+                & FORMAT ( ABS ( VAC_B ), "0.00" )
+                & " B. A TCPI of "
+                & FORMAT ( TCPIv, "0.00" )
+                & " indicates that significant improvement in future cost efficiency is required to recover the approved BAC.",
+        VACv < 0,
+            "The project is forecast to exceed the approved budget by "
+                & FORMAT ( ABS ( VAC_B ), "0.00" )
+                & " B, equivalent to "
+                & FORMAT ( ABS ( OverrunPct ), "0.0%" )
+                & ". Recovery remains possible, but stronger cost control and improved future performance are required.",
+        VACv > 0,
+            "The current forecast indicates a potential cost saving of "
+                & FORMAT ( ABS ( VAC_B ), "0.00" )
+                & " B against the approved BAC. Cost performance should continue to be monitored to preserve this favorable forecast.",
+        "The project is currently forecast to complete in line with the approved budget. Continued monitoring is required to maintain cost performance."
+    )
+
+RETURN
+"
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
+.kc,.kc *{margin:0;padding:0}
+.kc{position:relative;width:100%;height:100vh;overflow:hidden;background:#FFFFFF;border:1px solid #E1E8EE;border-radius:16px;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:12px;line-height:16px;color:#55677A}
+.fc{display:flex;flex-direction:column;height:100%;padding:15px 16px 7px}
+
+/* title, status and link */
+.hd,.sb{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.hd{height:24px}
+.sb{height:20px;margin-top:2px}
+.tl{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:22px;font-weight:600;color:#16324F}
+.pl{display:flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 10px;border-radius:12px;font-weight:600}
+.pl i{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* status colours */
+.pl.good{background:#E2F3EF;color:#0B6E5D}.pl.warn{background:#FDF0DC;color:#8A5200}.pl.bad{background:#FBE9E9;color:#B23434}.pl.info{background:#E4F1F8;color:#005F8A}
+
+/* two main figures, the dot after the label is the status */
+.mx{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:auto 0}
+.mt{min-width:0;white-space:nowrap}
+.lb{display:flex;align-items:center;gap:6px}
+.lb i{width:7px;height:7px;border-radius:50%}
+.good .lb i{background:#0F8F78}.warn .lb i{background:#E39016}.bad .lb i{background:#D94A4A}
+.vl{height:36px;font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.02em;color:#16324F}
+.vl em{margin-left:4px;font-size:14px;line-height:1;font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
+
+/* rows */
+.rw{display:flex;align-items:center;justify-content:space-between;gap:8px;height:29px;border-top:1px solid #EDF1F5;white-space:nowrap}
+.rw span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rw b{font-size:14px;line-height:18px;font-weight:600;color:#16324F}
+.rw b.good{color:#0B6E5D}.rw b.warn{color:#8A5200}.rw b.bad{color:#C23636}
+
+/* summary side */
+.ac{flex:none;height:20px;margin-right:-6px;padding:0 6px;border-radius:7px;font-weight:600;color:#0073A5;cursor:pointer}
+.ac:hover{background:#F2F5F8}
+.in{display:none;align-items:center;gap:2px;line-height:20px}
+.ac svg{display:block;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tx{margin-top:10px;font-size:12px;line-height:17px;color:#3B4F63}
+.bk{display:none}
+#flipCostForecast{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#flipCostForecast~.kc .in{display:flex}
+#flipCostForecast:checked~.kc .ft{display:none}
+#flipCostForecast:checked~.kc .bk{display:flex}
+#flipCostForecast:focus-visible~.kc .ac{outline:2px solid #0073A5}
+
+/* full names when there is room, tighter when the visual keeps its own padding */
+.w{display:none}
+@media(min-width:300px){.w{display:inline}.fc{padding-left:20px;padding-right:20px}}
+@media(max-width:255px){.u{display:none}.hd{gap:6px}.tl{font-size:14px}.pl{padding:0 8px;gap:5px}.fc{padding-left:14px;padding-right:14px}}
+</style>
+
+<input type='checkbox' id='flipCostForecast'>
+<div class='kc'>
+
+  <div class='fc ft'>
+    <div class='hd'><div class='tl'>Cost status index</div><div class='pl " & StatusClass & "'><i></i>" & StatusText & "</div></div>
+    <div class='sb'><span>Cost forecast</span><label class='ac' for='flipCostForecast'><span class='in'>Summary<svg viewBox='0 0 24 24'><path d='M9 18l6-6-6-6'/></svg></span></label></div>
+    <div class='mx'>
+      <div class='mt' title='Budget at Completion'>
+        <div class='lb'>BAC</div>
+        <div class='vl' style='font-size:" & FigureSize & "px'>" & FORMAT ( BAC_B, "0.00" ) & "<em>B</em></div>
+        <div>Budget<span class='w'> at completion</span></div>
+      </div>
+      <div class='mt " & EACClass & "' title='Estimate at Completion'>
+        <div class='lb'>EAC<i></i></div>
+        <div class='vl' style='font-size:" & FigureSize & "px'>" & FORMAT ( EAC_B, "0.00" ) & "<em>B</em></div>
+        <div>Estimate<span class='w'> at completion</span></div>
+      </div>
+    </div>
+    <div class='rw' title='Variance at Completion'><span>" & VACLabel & "</span><b class='" & StatusClass & "'>" & SUBSTITUTE ( FORMAT ( VAC_B, "+0.00;-0.00;0.00" ), "-", "&minus;" ) & " B</b></div>
+    <div class='rw' title='To-Complete Performance Index'><span>Required cost efficiency (TCPI)</span><b class='" & TCPIClass & "'>" & FORMAT ( TCPIv, "0.00" ) & "</b></div>
+  </div>
+
+  <div class='fc bk'>
+    <div class='hd'><div class='tl'>Cost summary</div><div class='pl " & StatusClass & "'><i></i>" & StatusText & "</div></div>
+    <div class='sb'><span>Management insight</span><label class='ac' for='flipCostForecast'><span class='in'><svg viewBox='0 0 24 24'><path d='M15 18l-6-6 6-6'/></svg>Back</span></label></div>
+    <div class='tx'>" & SummaryText & "</div>
+    <div class='rw' style='margin-top:auto'><span>Forecast variance</span><b class='" & StatusClass & "'>" & SUBSTITUTE ( FORMAT ( OverrunPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "</b></div>
+  </div>
+
+</div>
+"
