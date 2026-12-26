@@ -15,9 +15,11 @@ self-contained measure: it uses no table and no other measure.
 ## Apply
 
 1. Format page > Canvas settings > Custom: width 1600, height 900.
+   Canvas background: `#F2F5F8`, transparency 0.
 2. Navigator and header: open the existing measure, delete all of it, paste the whole file.
    Facility panel: New measure, paste the whole file, put it in an HTML Content visual.
-3. Format visual > General > Properties: enter the size and position from the table.
+3. Format visual > General > Properties: enter the size and position from the table, padding 0.
+   Under General, turn off the title and the background.
 
 ## Notes
 
@@ -26,5 +28,6 @@ self-contained measure: it uses no table and no other measure.
 - Header: "Current page" is now the title. Room is left for two slicers, positions in the comment.
 - Facility panel: replace the sample numbers at the top with your own measures (0 to 100).
 
-Tested in the HTML Content visual (four builds) and with Arial in place of Segoe UI.
+Tested in the HTML Content visual (four builds), with Arial in place of Segoe UI, and with a
+visual padding of 0 to 10 px.
 Not tested in Power BI Desktop.

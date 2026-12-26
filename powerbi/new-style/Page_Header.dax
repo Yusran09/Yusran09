@@ -2,6 +2,7 @@ Page_Header_HTML =
 /* =========================================================
    PAGE HEADER
    Canvas 1600 x 900. Visual: X 200, Y 0, width 1400, height 64.
+   Visual settings: padding 0, title off, background off.
 
    Room for two slicers: X 1064 and X 1236, Y 6, width 160, height 52.
    Quick insight button: X 1416, Y 10, width 168, height 44.

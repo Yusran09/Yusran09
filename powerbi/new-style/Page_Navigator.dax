@@ -2,6 +2,8 @@ Page_Navigator_HTML =
 /* =========================================================
    PAGE NAVIGATOR
    Canvas 1600 x 900. Visual: X 0, Y 0, width 200, height 900.
+   Visual settings: padding 0, title off, background off.
+
    For another page, copy this measure and change _Active only.
    Keys: SUMMARY, ENG, PROC, CONST, SCHED, CPM, MILE, DELAY,
          WLA, EVM, CHANGE, RISK
@@ -68,6 +70,13 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 .lb i{display:block;width:4px;height:14px;border-radius:2px;background:#0073A5;transform-origin:bottom;animation:wave 1.6s ease-in-out infinite}
 .lb i:nth-child(2){animation-delay:.2s}
 .lb i:nth-child(3){animation-delay:.4s}
+
+/* if the visual keeps a padding of its own (up to 10 px), every label still fits */
+@media(max-width:198px){.br{padding:0 0 0 3px}.mn{padding:0 3px}.dv{margin-left:3px;margin-right:3px}}
+@media(max-width:186px){.br{gap:7px;padding-left:1px}.it{gap:7px;padding:0 2px 0 8px}}
+@media(min-height:878px) and (max-height:899px){.br{flex-basis:calc(100vh - 836px)}}
+@media(max-height:829px){.mn{padding-right:2px}.it{gap:8px;padding-right:0}}
+
 @keyframes wave{0%,100%{transform:scaleY(.35);opacity:.45}50%{transform:scaleY(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.lb i{animation:none}}
 </style>

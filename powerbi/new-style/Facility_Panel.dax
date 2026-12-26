@@ -2,6 +2,8 @@ Facility_Panel_HTML =
 /* =========================================================
    FACILITY PANEL: ONSHORE OIL AND GAS
    Canvas 1600 x 900. Visual: X 1081, Y 244, width 503, height 640.
+   Visual settings: padding 0, title off, background off.
+
    The numbers below are samples. Replace each one with your
    own measure (0 to 100).
    Colour: white = 90 and up, blue = 50 to 89, dashed = below 50.
@@ -57,7 +59,7 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 .tl{display:flex;align-items:baseline;gap:10px;margin-top:8px;font-size:26px;line-height:34px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
 .tl b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .tl span{flex:none;font-weight:400;color:#C7D6E4}
-.fac{position:absolute;left:0;top:92px;display:block;overflow:visible}
+.fac{position:absolute;left:0;top:92px;display:block;width:100%;height:auto;overflow:visible}
 .ld{fill:none;stroke:#9DB9D2;stroke-width:9}
 .pt{fill:#FFFFFF;stroke:#16324F;stroke-width:14}
 .pt.hot{fill:#FF8A8A;stroke:#FFFFFF;stroke-width:14}
