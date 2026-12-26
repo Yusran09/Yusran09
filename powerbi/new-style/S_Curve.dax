@@ -78,7 +78,9 @@ h2{font-size:16px;line-height:24px;font-weight:600;color:#16324F}
 .st b em{font-size:12px;line-height:1;font-weight:400;font-style:normal;color:#55677A}
 .st b.g{color:#0B6E5D}.st b.a{color:#8A5200}.st b.n{color:#C23636}
 .pl{display:flex;align-items:center;gap:6px;height:24px;margin-top:7px;padding:0 10px;border-radius:12px;font-weight:600;background:#EDF1F5;color:#55677A}
-.pl i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pl i{position:relative;width:6px;height:6px;border-radius:50%;background:currentColor}
+.pl i::after{content:'';position:absolute;inset:0;border-radius:50%;background:currentColor;animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.5}75%,100%{transform:scale(3.4);opacity:0}}
 .pl.g{background:#E2F3EF;color:#0B6E5D}.pl.a{background:#FDF0DC;color:#8A5200}.pl.n{background:#FBE9E9;color:#B23434}
 .ch{position:relative;flex:1 1 auto;min-height:0;margin-top:12px}
 .ch svg{position:absolute;left:0;top:0;display:block;width:100%;height:100%;font-size:12px}
@@ -88,6 +90,11 @@ h2{font-size:16px;line-height:24px;font-weight:600;color:#16324F}
 .ch .hl{paint-order:stroke;stroke:#FFFFFF;stroke-width:4px;stroke-linejoin:round}
 .fd{opacity:0;animation:fd .4s ease .8s forwards}
 @keyframes fd{to{opacity:1}}
+/* the cut-off point pulses; a light runs along the actual line (script) */
+.pg{fill:#0073A5;transform-box:fill-box;transform-origin:center;opacity:0;animation:echo 2.4s ease-out 1.2s infinite}
+@keyframes echo{0%{transform:scale(1);opacity:.45}100%{transform:scale(3.6);opacity:0}}
+@media print,(prefers-reduced-motion:reduce){.pg,.pl i::after{animation:none}}
+@media print{.rn{display:none}}
 #tip{position:absolute;z-index:5;min-width:206px;padding:10px 12px;border:1px solid #CFD9E2;border-radius:12px;background:#FFFFFF;pointer-events:none;opacity:0}
 #tip h3{font-size:13px;line-height:18px;font-weight:600;color:#16324F}
 #tip p{margin-bottom:4px}
@@ -171,7 +178,7 @@ var d='M'+f(p[0].x)+','+f(p[0].y);for(j=0;j<k-1;j++){var h=dx[j]/3;d+='C'+f(p[j]
 function E(tag,at,par){var e=document.createElementNS(NS,tag);for(var a in at)e.setAttribute(a,at[a]);if(par)par.appendChild(e);return e}
 function T(txt,x,y,an,c,par){var e=E('text',{x:x,y:y,'text-anchor':an,'class':c||''},par);e.textContent=txt;return e}
 function len(e){return e.getComputedTextLength?e.getComputedTextLength():e.textContent.length*6.5}
-var first=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+var first=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),move=first;
 
 function draw(){
  var old=el.querySelector('svg');if(old)el.removeChild(old);tip.style.opacity=0;
@@ -185,7 +192,8 @@ function draw(){
  bMax=bMax*1.05;bMax=bMax>=2?Math.ceil(bMax):(Math.ceil(bMax*10)/10||1);
  function yC(v){return b1-v/cMax*h1}
  function yB(v){return b2-Math.max(0,v)/bMax*h2}
- var svg=E('svg',{viewBox:'0 0 '+W+' '+H,'aria-hidden':'true'}),cp=E('clipPath',{id:'cp'},E('defs',{},svg)),cr=E('rect',{x:0,y:0,width:first?0:W,height:H},cp);
+ var svg=E('svg',{viewBox:'0 0 '+W+' '+H,'aria-hidden':'true'}),df=E('defs',{},svg),ga=E('linearGradient',{id:'ga',x1:0,y1:0,x2:0,y2:1},df),cp=E('clipPath',{id:'cp'},df),cr=E('rect',{x:0,y:0,width:first?0:W,height:H},cp);
+ E('stop',{offset:0,'stop-color':'#70BBFF','stop-opacity':0.42},ga);E('stop',{offset:1,'stop-color':'#70BBFF','stop-opacity':0.04},ga);
  if(first)E('animate',{attributeName:'width',from:0,to:W,dur:'1.1s',fill:'freeze',calcMode:'spline',keySplines:'0.4 0 0.2 1',keyTimes:'0;1'},cr);
 
  /* captions with their own legend */
@@ -218,9 +226,11 @@ function draw(){
  var pP=[{x:x0,y:yC(P0)}],aP=[{x:x0,y:yC(A0)}];
  for(i=0;i<n;i++)pP.push({x:xs[i],y:yC(pc[i])});for(i=0;i<=dd;i++)aP.push({x:xs[i],y:yC(ac[i])});
  var lg=E('g',{'clip-path':'url(#cp)',fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},svg),la=aP[aP.length-1];
- if(aP.length>1)E('path',{d:mono(aP)+'L'+la.x+','+b1+'L'+aP[0].x+','+b1+'Z',fill:'#E4F1F8','fill-opacity':0.7},lg);
+ if(aP.length>1)E('path',{d:mono(aP)+'L'+la.x+','+b1+'L'+aP[0].x+','+b1+'Z',fill:'url(#ga)'},lg);
  E('path',{d:mono(pP),stroke:'#0073A5','stroke-width':2,'stroke-dasharray':'6 5'},lg);
- if(aP.length>1)E('path',{d:mono(aP),stroke:'#16324F','stroke-width':3},lg);
+ if(aP.length>1){var ln=E('path',{d:mono(aP),stroke:'#16324F','stroke-width':3},lg);if(move&&dd>0&&ln.animate&&ln.getPointAtLength){var rn=E('g',{'class':'rn',opacity:0},svg),kf=[],tl=ln.getTotalLength();E('circle',{r:8,fill:'#70BBFF','fill-opacity':0.3},rn);E('circle',{r:3.5,fill:'#CFE8FF',stroke:'#0073A5','stroke-width':1.5},rn);
+  for(var q=0;q<=40;q++){var pt=ln.getPointAtLength(tl*q/40);kf.push({transform:'translate('+pt.x.toFixed(1)+'px,'+pt.y.toFixed(1)+'px)',opacity:q<5?q/5:q>36?(40-q)/4:1})}
+  rn.animate(kf,{duration:4800,delay:1200,iterations:Infinity,easing:'cubic-bezier(.45,.1,.5,1)'})}}
  if(dd>=0&&xco>xs[dd]+2)E('line',{x1:xs[dd],x2:xco,y1:yC(A),y2:yC(A),stroke:'#16324F','stroke-width':2,'stroke-dasharray':'2 5'},lg);
 
  /* cut-off line and tag */
@@ -241,7 +251,7 @@ function draw(){
   if(dd<0||xs[last]-xco>170)T('Plan finish '+pct(pc[last])+', '+mLbl(t[last]),xs[last]+4,yC(pc[last])+22,'end','k hl',f)}
  /* actual and plan at the cut-off */
  if(dd>=0){var ay=yC(A),py=yC(P),beh=A<P,uy=Math.min(ay,py),dy=Math.max(ay,py);
-  E('circle',{cx:xco,cy:py,r:5,fill:'#0073A5',stroke:'#FFFFFF','stroke-width':2},f);E('circle',{cx:xco,cy:ay,r:6,fill:'#16324F',stroke:'#FFFFFF','stroke-width':2},f);
+  E('circle',{cx:xco,cy:py,r:5,fill:'#0073A5',stroke:'#FFFFFF','stroke-width':2},f);E('circle',{'class':'pg',cx:xco,cy:ay,r:6},f);E('circle',{cx:xco,cy:ay,r:6,fill:'#16324F',stroke:'#FFFFFF','stroke-width':2},f);
   var up=(beh?'Plan ':'Actual ')+pct(beh?P:A),lo=(beh?'Actual ':'Plan ')+pct(beh?A:P),lf=xco-L>104,rt=room>104;
   if(uy-9<top+12){var sx=xco+(rt?12:-12),sa=rt?'start':'end';T(up,sx,dy+(rt?20:30),sa,'k hl',f);T(lo,sx,dy+(rt?38:48),sa,'k hl',f)}
   else{T(up,xco+(lf?-12:12),uy-9,lf?'end':'start','k hl',f);T(lo,xco+(rt?12:-12),Math.min(b1-26,dy+(rt?19:32)),rt?'start':'end','k hl',f)}}
