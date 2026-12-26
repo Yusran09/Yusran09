@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     def dialog(areas=None, parts=None, open=True):
         if open: act('#hubPrint') if not mob else js("document.querySelector('#hubPrint').click()"); page.wait_for_selector('.m3-bkd [data-bg]'); until('(() => { const f = HUB.out.model.B.fnd; return f && !f.wait ? 1 : 0 })()', 20000); wait(120)
         js("([A, P]) => { const set = (c, v) => { if (c.checked !== v) c.click(); }; if (A) document.querySelectorAll('.m3-bkd [data-bu]').forEach((c) => set(c, A.includes(c.dataset.bu))); if (P) document.querySelectorAll('.m3-bkd [data-bp]').forEach((c) => set(c, P.includes(c.dataset.bp))); }", [areas, parts]); wait(150)
-    def make(name, ms=60000):
+    def make(name, ms=150000):
         t = js('performance.now()')
         with page.expect_download(timeout=ms) as d: act('.m3-bkd [data-bg]')
         p = OUT / (name + '_' + SC + '.pdf'); d.value.save_as(p); page.wait_for_selector('.m3-bkd', state='detached', timeout=9000); return p, d.value.suggested_filename, js('performance.now()') - t
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     elif part == 'modes':
         u = PICK[0]; one = PICK[1]
         def turn(name, start, end=None):
-            js("location.hash = '#/model'"); wait(400); start(); rest(); wait(500); until('!HUB.out.model.E.busy()', 20000); a = st(); dialog([one], []); want = int(txt('.m3-bk__n').split()[0]); p, f, ms = make('mode'); P = pdfplumber.open(p).pages; rest(); wait(500); until('!HUB.out.model.E.busy()', 20000); wait(200); b = st(); d = same(a, b); ok('from %s: the file is made, and the page is as before' % name, len(P) == want and not d, [len(P), want, d] if d or len(P) != want else ''); end and end(); wait(300)
+            js("location.hash = '#/model'"); wait(400); start(); rest(); wait(500); until('!HUB.out.model.E.busy()', 20000); a = st(); dialog([one], []); want = int(txt('.m3-bk__n').split()[0]); p, f, ms = make('mode'); P = pdfplumber.open(p).pages; rest(); wait(500); until('HUB.out.model.E.done()', 30000); wait(200); b = st(); d = same(a, b); ok('from %s: the file is made, and the page is as before' % name, len(P) == want and not d, [len(P), want, d] if d or len(P) != want else ''); end and end(); wait(300)
         near = lambda: SC in ('ALL', 'K1') and (until("(HUB.out.model.F || {}).u === '%s'" % u, 20000), wait(600))
         turn('site', lambda: (js("(u) => { location.hash = '#/model/' + u + '?show=site' }", u), wait(900), rest(), near()), lambda: act('[data-site="0"]'))
         turn('the Exposure with a phase', lambda: (act('[data-x=expo]'), wait(500), has('.m3-say [data-y=close]') and act('.m3-say [data-y=close]'), act('[data-xk=area]'), wait(200), act('.m3-ph [data-xh]:nth-of-type(3)'), wait(300)), lambda: act('[data-x=expo]'))

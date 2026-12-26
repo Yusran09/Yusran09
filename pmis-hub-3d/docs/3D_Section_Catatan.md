@@ -95,6 +95,25 @@ Tombol print di halaman 3D membuka pilihan: tampilan ini, laporan mingguan satu 
 - Label nama di model tidak pernah saling menimpa, dan garis penunjuk tidak memotong label lain. Kalau tempatnya sempit, yang tampil adalah area yang paling perlu dilihat: paling lama terlambat, temuannya paling berat, atau paling jauh dari rencana.
 - HP dengan layar pendek: kolom alat tidak lagi menutupi angka di garis waktu. Open hull, Section, dan Go inside pindah ke menu View, dan semua menu bisa digulir sampai isi terakhir.
 
+## Hasil uji 1.13
+
+Diuji di file final, dengan data uji dan suara simulasi:
+
+| Yang diuji | Hasil |
+|---|---|
+| Cause: fase yang menahan setiap area, section, disiplin, dan item, hari per fase | Sama dengan hitungan terpisah langsung dari tabel, untuk semua kontrak dan setiap kontrak |
+| Site: status terhadap rencana, tempat setiap blok, modul, dan equipment, dan semua temuan | Sama dengan hitungan terpisah, untuk semua kontrak dan setiap kontrak |
+| Laporan detail: angka di setiap lembar, jumlah halaman, margin, tautan, gambar, tidak ada teks bertumpuk | Semua lolos, dari satu lembar sampai laporan penuh 50 halaman |
+| Waktu membuat laporan detail | Sekitar 2 sampai 3 detik per halaman; dengan empat browser yang bekerja bersamaan sampai 3,7 detik |
+| Proyek yang tidak punya keterlambatan, dan tabel instalasi yang masih kosong | Semua tampilan dan kedua laporan tetap jalan dan mengatakannya |
+| Label nama di enam ukuran layar, dan alat serta menu di layar HP yang pendek | Tidak ada label bertumpuk, tidak ada garis yang memotong label, semua alat dan menu terjangkau |
+| Kelas warna di tema terang dan gelap, juga untuk pembaca buta warna | Kelas delay dan penyebab di atas ambang; hijau dan merah di mode Construction juga dibedakan dengan arsiran dan kata |
+| 238 contoh kalimat, Indonesia dan Inggris | Semua sampai ke pertanyaan, perintah, area, atau nomor tag yang benar |
+| 22 halaman lain dibandingkan dengan rilis 1.12 | Tidak ada perbedaan |
+| Uji 1.9 sampai 1.12 | Diulang, semua lolos |
+
+Yang tidak bisa diuji di sini: layanan suara Google yang sebenarnya, suara dan mic asli di laptop dan HP Anda, serta data asli di Google Sheets.
+
 # Catatan rilis 1.12: rapat mingguan di model 3D, simulasi recovery, laporan PDF, dan suara studio
 
 Dasar: hub 1.11. Angka, rumus, dan koneksi ke Web App tidak berubah.
