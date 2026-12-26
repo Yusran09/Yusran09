@@ -1,11 +1,11 @@
 Page_Header_HTML = 
 /* =========================================================
    PAGE HEADER
-   Canvas 1600 x 900. Visual: X 200, Y 0, width 1400, height 64.
+   Canvas 1280 x 720 (16:9). Visual: X 176, Y 0, width 1104, height 52.
    Visual settings: padding 0, title off, background off.
 
-   Room for two slicers: X 1064 and X 1236, Y 6, width 160, height 52.
-   Quick insight button: X 1416, Y 10, width 168, height 44.
+   Room for two slicers: X 844 and X 984, Y 4, width 130, height 44.
+   Quick insight button: X 1128, Y 8, width 140, height 36.
    ========================================================= */
 
 VAR CutOffDate = DATE ( 2025, 4, 20 )
@@ -24,30 +24,28 @@ RETURN
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
 .hr,.hr *{margin:0;padding:0}
-.hr{display:flex;align-items:center;width:100%;height:100vh;padding:0 16px 0 20px;overflow:hidden;background:#FFFFFF;border-bottom:1px solid #E1E8EE;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;line-height:1.3;color:#16324F}
-.hr svg{display:block;flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* --u is one design pixel. The content follows the size of the visual */
+.hr{--u:min(100vw/1104,100vh/52);display:flex;align-items:center;width:100%;height:100vh;padding:0 calc(12*var(--u)) 0 calc(16*var(--u));overflow:hidden;background:#FFFFFF;border-bottom:1px solid #E1E8EE;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;line-height:1.3;color:#16324F}
+.hr svg{display:block;flex:none;width:calc(15*var(--u));height:calc(15*var(--u));fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* title */
 .tt{min-width:0}
-.pt{font-size:22px;line-height:27px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sy{font-size:12px;line-height:16px;color:#55677A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt{font-size:calc(18*var(--u));line-height:calc(22*var(--u));font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sy{font-size:calc(10.5*var(--u));line-height:calc(13*var(--u));color:#55677A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* dates */
-.dv{flex:none;width:1px;height:34px;margin:0 24px;background:#E1E8EE}
+.dv{flex:none;width:1px;height:calc(28*var(--u));margin:0 calc(18*var(--u));background:#E1E8EE}
 .in{flex:none;white-space:nowrap}
-.il{font-size:12px;line-height:16px;color:#55677A}
-.iv{height:19px;margin-top:1px;font-size:14px;line-height:19px;font-weight:600}
-.iv span{margin-left:7px;font-size:13px;font-weight:400;color:#55677A}
+.il{font-size:calc(10.5*var(--u));line-height:calc(13*var(--u));color:#55677A}
+.iv{height:calc(16*var(--u));margin-top:calc(1*var(--u));font-size:calc(12.5*var(--u));line-height:calc(16*var(--u));font-weight:600}
+.iv span{margin-left:calc(6*var(--u));font-size:calc(11*var(--u));font-weight:400;color:#55677A}
 
 /* quick insight */
-.qi{display:flex;align-items:center;gap:11px;flex:none;height:44px;margin-left:auto;padding:0 14px 0 18px;border-radius:22px;background:#16324F;color:#FFFFFF;white-space:nowrap;cursor:pointer;transition:background .15s ease}
+.qi{display:flex;align-items:center;gap:calc(9*var(--u));flex:none;width:calc(140*var(--u));height:calc(36*var(--u));margin-left:auto;padding:0 calc(10*var(--u)) 0 calc(14*var(--u));border-radius:calc(18*var(--u));background:#16324F;color:#FFFFFF;white-space:nowrap;cursor:pointer;transition:background .15s ease}
 .qi:hover{background:#0073A5}
-.ql{font-size:13px;line-height:16px;font-weight:600}
-.qs{font-size:12px;line-height:15px;color:#D3E0EB}
-.qi .ar{width:14px;height:14px;margin-left:3px}
-
-@media(max-width:1000px){.pt{font-size:19px}.dv{margin:0 14px}.iv span{display:none}}
-@media(max-width:760px){.td{display:none}}
+.ql{font-size:calc(11.5*var(--u));line-height:calc(14*var(--u));font-weight:600}
+.qs{font-size:calc(10.5*var(--u));line-height:calc(12*var(--u));color:#D3E0EB}
+.qi .ar{width:calc(12*var(--u));height:calc(12*var(--u));margin-left:auto}
 </style>
 
 <div class='hr'>

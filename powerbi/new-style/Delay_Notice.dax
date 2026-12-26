@@ -1,7 +1,7 @@
 Delay Notice HTML = 
 /* =========================================================
    DELAY NOTICE CARD
-   Canvas 1600 x 900. Visual: X 1047, Y 80, width 261, height 230.
+   Canvas 1280 x 720 (16:9). Visual: X 872, Y 64, width 216, height 184.
    Visual settings: padding 0, title off, background off.
    Uses [Critical Path Delay Days] [Open Delay Events]
    [Total Cost Impact Delay] [Total Delay Days].
@@ -38,11 +38,12 @@ VAR SummaryText =
         "The project schedule remains controlled, with no material delay currently affecting the critical path. Continued monitoring is required to preserve schedule performance."
     )
 
-/* ---------- Milestone: 34 px are 30 days. Long numbers get a smaller size ---------- */
+/* ---------- Milestone: 34 units are 30 days. Long numbers get a smaller size ---------- */
 VAR SlipPx = MIN ( 37, MAX ( 0, CriticalDelay / 30 * 34 ) )
 VAR Slip = SUBSTITUTE ( FORMAT ( SlipPx, "0.0" ), ",", "." )
 VAR EndX = SUBSTITUTE ( FORMAT ( 60 + SlipPx, "0.0" ), ",", "." )
-VAR StripSize = IF ( LEN ( FORMAT ( TotalDelay, "#,0" ) ) + LEN ( FORMAT ( CostImpact_B, "0.00" ) ) > 8, "12", "14" )
+VAR StripDigits = LEN ( FORMAT ( OpenEvents, "#,0" ) ) + LEN ( FORMAT ( CostImpact_B, "0.00" ) ) + LEN ( FORMAT ( TotalDelay, "#,0" ) )
+VAR StripSize = SWITCH ( TRUE (), StripDigits > 13, "9.5", StripDigits > 9, "11", "12.5" )
 
 RETURN
 "
@@ -50,59 +51,59 @@ RETURN
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
 .kc,.kc *{margin:0;padding:0}
-.kc{position:relative;width:100%;height:100vh;perspective:2000px;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:12px;line-height:16px;color:#55677A}
-.fc{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px 15px 12px;overflow:hidden;border:1px solid #E1E8EE;border-radius:16px;background:radial-gradient(150px 128px at 75% 36%,var(--w),rgba(255,255,255,0)),#FFFFFF;white-space:nowrap}
-.fc::after{content:'';position:absolute;inset:0;border-radius:15px;box-shadow:inset 0 0 0 1px var(--h);opacity:0;transition:opacity .3s;pointer-events:none}
+/* --u is one design pixel. The content follows the size of the visual */
+.kc{--u:min(100vw/216,100vh/184);position:relative;width:100%;height:100vh;perspective:calc(1600*var(--u));font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:calc(11*var(--u));line-height:calc(14*var(--u));color:#55677A}
+.fc{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(11*var(--u)) calc(12*var(--u));overflow:hidden;border:1px solid #E1E8EE;border-radius:calc(13*var(--u));background:radial-gradient(calc(112*var(--u)) calc(96*var(--u)) at 78% 42%,var(--w),rgba(255,255,255,0)),#FFFFFF;white-space:nowrap}
+.fc::after{content:'';position:absolute;inset:0;border-radius:calc(12*var(--u));box-shadow:inset 0 0 0 1px var(--h);opacity:0;transition:opacity .3s;pointer-events:none}
 .kc:hover .fc::after{opacity:1}
-.tl{font-size:15px;line-height:22px;font-weight:600;color:#16324F}
+.tl{font-size:calc(13.5*var(--u));line-height:calc(18*var(--u));font-weight:600;color:#16324F}
 
 /* status */
-.pl{align-self:flex-start;display:flex;align-items:center;gap:7px;height:22px;margin-top:5px;padding:0 10px;border-radius:11px;font-weight:600}
-.pl i,.lb i{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
+.pl{align-self:flex-start;display:flex;align-items:center;gap:calc(5*var(--u));height:calc(18*var(--u));margin-top:calc(4*var(--u));padding:0 calc(8*var(--u));border-radius:calc(9*var(--u));font-weight:600}
+.pl i,.lb i{flex:none;width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background:currentColor}
 .pl.good{background:#E2F3EF;color:#0B6E5D}.pl.warn{background:#FDF0DC;color:#8A5200}.pl.bad{background:#FBE9E9;color:#B23434}.pl.info{background:#E4F1F8;color:#005F8A}
-.up,.dn{display:inline-block;width:0;height:0;margin-left:5px;border:4px solid transparent;border-top:0;border-bottom:6px solid currentColor;vertical-align:1px}
+.up,.dn{display:inline-block;width:0;height:0;margin-left:calc(4*var(--u));border:calc(3.5*var(--u)) solid transparent;border-top:0;border-bottom:calc(5*var(--u)) solid currentColor;vertical-align:calc(1*var(--u))}
 .dn{transform:rotate(180deg)}
 
 /* main figure */
 .fg{margin:auto 0}
-.lb{display:flex;align-items:center;gap:6px}
-.lb i{width:7px;height:7px;color:#9DB0C1}
+.lb{display:flex;align-items:center;gap:calc(5*var(--u))}
+.lb i{width:calc(6*var(--u));height:calc(6*var(--u));color:#9DB0C1}
 .good .lb i{color:#0F8F78}.warn .lb i{color:#E39016}.bad .lb i{color:#D94A4A}
-.vl{font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.02em;color:#16324F}
-.vl em{margin-left:3px;font-size:15px;font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
+.vl{font-size:calc(27*var(--u));line-height:calc(32*var(--u));font-weight:600;letter-spacing:-.02em;color:#16324F}
+.vl em{margin-left:calc(2*var(--u));font-size:calc(12.5*var(--u));font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
 
 /* strip with the supporting figures */
-.st{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 11px;border-radius:12px;background:#F2F6FA}
-.st b{display:block;font-size:14px;line-height:18px;font-weight:600;color:#16324F}
+.st{display:flex;align-items:center;justify-content:space-between;height:calc(39*var(--u));padding:0 calc(9*var(--u));border-radius:calc(9*var(--u));background:#F2F6FA}
+.st b{display:block;font-size:calc(12.5*var(--u));line-height:calc(15*var(--u));font-weight:600;color:#16324F}
+.st b em{margin-left:calc(3*var(--u));font-size:.88em;font-weight:400;font-style:normal}
 .st b.good{color:#0B6E5D}.st b.warn{color:#8A5200}.st b.bad{color:#C23636}
 
-/* the dark mark is the reference: plan or budget */
-.ky{display:inline-block;width:3px;height:10px;margin-right:5px;border-radius:2px;background:#16324F;vertical-align:-1px}
+/* key of a line in the picture */
+.ky{display:inline-block;width:calc(2.5*var(--u));height:calc(9*var(--u));margin-right:calc(4*var(--u));border-radius:calc(2*var(--u));background:#16324F;vertical-align:calc(-1*var(--u))}
 
-/* picture */
-.ob{position:absolute;right:13px;top:40px;width:106px;height:106px;transition:transform .4s cubic-bezier(.3,.8,.3,1)}
-.kc:hover .ob{transform:translateY(-2px)}
+/* picture: 30% of the card */
+.ob{position:absolute;right:calc(12*var(--u));top:calc(50% - calc(44*var(--u)));width:calc(64*var(--u));height:calc(64*var(--u));transition:transform .4s cubic-bezier(.3,.8,.3,1)}
+.kc:hover .ob{transform:translateY(calc(-1.5*var(--u)))}
 .ob svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-.ob text{font-size:11.5px;font-weight:600;fill:#55677A;text-anchor:middle}
+.ob text{font-size:17px;font-weight:600;fill:#55677A;text-anchor:middle}
 /* the only movement that repeats: a slow pulse when the status needs attention. Good status: no pulse */
 @keyframes glow{50%{opacity:1}}
 .kc{--w:#FCE7E3;--h:#EC8E86}
-
-/* schedule: the last bar and its milestone move by the critical path delay */
-.ob::before{content:'';position:absolute;left:5%;top:10%;width:90%;height:84%;border-radius:14px;box-shadow:0 10px 18px -5px rgba(140,45,40,.34)}
+/* schedule: dark line is the planned finish, red line is 30 days later, the milestone is where the critical path ends now */
 .sx{color:#0F8F78}.sx.warn{color:#E39016}.sx.bad{color:#D94A4A}
 .ba{transform-box:fill-box;transform-origin:left;transition:transform .5s cubic-bezier(.3,.8,.3,1)}
-.ln{transition:opacity .3s .7s}
 .b2{transition-delay:.25s}.b3{transition-delay:.5s}
-.ex{transition:transform .8s cubic-bezier(.4,.1,.3,1) .85s}
+.ln{transition:opacity .3s .7s}
+.ex{transition:transform .8s cubic-bezier(.4,.1,.3,1) .9s}
 @starting-style{.ba{transform:scaleX(0)}.ln{opacity:0}.ex{transform:translateX(-" & Slip & "px)}}
 .kc:hover .ex{animation:slip 1s cubic-bezier(.4,.1,.3,1)}
 @keyframes slip{from{transform:translateX(-" & Slip & "px)}}
 .gh{opacity:0;animation:glow 3.6s ease-in-out 1.8s infinite}
 .sx.good .gh{animation:none}
+.ob::before{content:'';position:absolute;left:5%;right:5%;top:14%;bottom:8%;border-radius:calc(8*var(--u));box-shadow:0 calc(6*var(--u)) calc(11*var(--u)) calc(-4*var(--u)) rgba(140,45,40,.3)}
 
-/* summary side: the card turns over */
-/* the side that comes up shows at once, the other one leaves when the turn is done */
+/* summary side: the card turns over. The side that comes up shows at once, the other one leaves when the turn is done */
 .fc{-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .7s cubic-bezier(.35,.1,.2,1),visibility 0s}
 .bk,#flipDelayNotice:checked~.kc .ft{transition-delay:0s,.7s}
 #flipDelayNotice:checked~.kc .bk{transition-delay:0s}
@@ -112,28 +113,26 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 #flipDelayNotice:checked~.kc .bk{visibility:visible;transform:rotateY(0)}
 #flipDelayNotice:focus-visible~.kc .go{outline:2px solid #0073A5;outline-offset:2px}
 .hit{position:absolute;inset:0;z-index:2;cursor:pointer}
-.go{display:none;position:absolute;right:11px;top:11px;width:23px;height:23px;align-items:center;justify-content:flex-end;overflow:hidden;padding-right:6px;border-radius:11.5px;background:#16324F;color:#FFFFFF;font-weight:600;transition:width .35s cubic-bezier(.3,.9,.3,1)}
+.go{display:none;position:absolute;right:calc(9*var(--u));top:calc(9*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));align-items:center;justify-content:flex-end;overflow:hidden;padding-right:calc(5*var(--u));border-radius:calc(10*var(--u));background:#16324F;color:#FFFFFF;font-weight:600;transition:width .35s cubic-bezier(.3,.9,.3,1)}
 #flipDelayNotice~.kc .go{display:flex}
-.go span{margin-right:4px;opacity:0;transition:opacity .25s}
-.kc:hover .go{width:84px}
-.kc:hover .bk .go{width:64px}
+.go span{margin-right:calc(3*var(--u));font-size:calc(10*var(--u));opacity:0;transition:opacity .25s}
+.kc:hover .go{width:calc(67*var(--u))}
+.kc:hover .bk .go{width:calc(48*var(--u))}
 .kc:hover .go span{opacity:1}
 .st{position:relative;z-index:3}
-.go svg{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.go svg{flex:none;width:calc(10*var(--u));height:calc(10*var(--u));fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .bk::after{display:none}
 .bk .tl{color:#FFFFFF}
-.bk .go{justify-content:flex-start;padding:0 0 0 6px;background:#FFFFFF;color:#16324F}
-.bk .go span{margin:0 0 0 4px}
-.bk p{position:relative;margin:10px 0 auto;font-size:12px;line-height:17px;color:#DCE7F1}
-.bk .rw{position:relative;display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid rgba(255,255,255,.16)}
-.bk .rw b{font-size:14px;line-height:18px;font-weight:600;color:#FFFFFF}
-.sea{position:absolute;left:0;right:0;bottom:0;width:100%;height:54px}
+.bk .go{justify-content:flex-start;padding:0 0 0 calc(5*var(--u));background:#FFFFFF;color:#16324F}
+.bk .go span{margin:0 0 0 calc(3*var(--u))}
+.bk p{position:relative;margin:calc(7*var(--u)) 0 auto;font-size:calc(10.5*var(--u));line-height:calc(14*var(--u));color:#DCE7F1}
+.bk .rw{position:relative;display:flex;align-items:center;justify-content:space-between;padding-top:calc(4*var(--u));border-top:1px solid rgba(255,255,255,.16)}
+.bk .rw b{font-size:calc(12.5*var(--u));line-height:calc(15*var(--u));font-weight:600;color:#FFFFFF}
+.sea{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(40*var(--u))}
 .sea path{fill:none;stroke:#FFFFFF;stroke-opacity:.05}
 .sea .f{fill:#FFFFFF;fill-opacity:.035;stroke:none}
-.sea .l{stroke:#70BBFF;stroke-opacity:.26;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.sea .l{stroke:#70BBFF;stroke-opacity:.26;stroke-width:1.4;vector-effect:non-scaling-stroke}
 
-@media(max-width:255px){.fc{padding:9px 12px 9px}.ob{right:9px;top:27px;width:104px;height:104px}.go{right:9px;top:9px}.vl{line-height:36px;letter-spacing:-.04em}.st{padding:0 7px}.st>div{letter-spacing:-.01em}.tn b{letter-spacing:-.02em}}
-@media(min-width:300px){.fc{padding:16px 20px 16px}.ob{right:22px;top:34px;width:118px;height:118px}.go{right:14px;top:14px}.st{padding:0 16px}}
 /* print and reduced motion: the final state, nothing moves */
 @media print,(prefers-reduced-motion:reduce){.kc *,.kc *::after{animation:none !important;transition:none !important}}
 </style>
@@ -145,25 +144,23 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
     <div class='tl'>Delay notice</div>
     <div class='pl " & DelayClass & "'><i></i>" & DelayStatus & "</div>
     <div class='fg'><div class='" & DelayClass & "' title='Delay on the critical path'><div class='lb'>Critical path<i></i></div><div class='vl'>" & FORMAT ( CriticalDelay, "#,0" ) & "<em>days</em></div><div><i class='ky' style='background:#D94A4A'></i>Critical at 30 days</div></div></div>
-    <div class='st'><div title='Active delay notices'>Open events<b class='" & EventClass & "' style='font-size:" & StripSize & "px'>" & FORMAT ( OpenEvents, "#,0" ) & "</b></div><div title='Delay cost exposure'>Cost impact<b class='" & ImpactClass & "' style='font-size:" & StripSize & "px'>" & FORMAT ( CostImpact_B, "0.00" ) & " B</b></div><div title='Recorded delay duration'>Total delay<b class='" & TotalClass & "' style='font-size:" & StripSize & "px'>" & FORMAT ( TotalDelay, "#,0" ) & " days</b></div></div>
+    <div class='st'><div title='Open delay events'>Events<b class='" & EventClass & "' style='font-size:calc(" & StripSize & "*var(--u))'>" & FORMAT ( OpenEvents, "#,0" ) & "<em>open</em></b></div><div title='Delay cost exposure'>Cost impact<b class='" & ImpactClass & "' style='font-size:calc(" & StripSize & "*var(--u))'>" & FORMAT ( CostImpact_B, "0.00" ) & " B</b></div><div title='Recorded delay duration'>Total delay<b class='" & TotalClass & "' style='font-size:calc(" & StripSize & "*var(--u))'>" & FORMAT ( TotalDelay, "#,0" ) & " days</b></div></div>
     <div class='ob'>
 <svg viewBox='0 0 112 112'>
 <defs>
 <linearGradient id='d1' x1='0' y1='0' x2='.3' y2='1'><stop offset='0' stop-color='#35648F'/><stop offset='1' stop-color='#16324F'/></linearGradient>
 <linearGradient id='d2' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#8CCBFF'/><stop offset='1' stop-color='#3E9FDE'/></linearGradient>
-<clipPath id='dc'><path d='M60 60h60v32H60z'/></clipPath>
+<clipPath id='dc'><path d='M60 60h60v40H60z'/></clipPath>
 </defs>
-<rect x='5' y='14' width='102' height='92' rx='13' fill='#D5E0EA'/><rect x='5' y='10' width='102' height='92' rx='13' fill='#FFFFFF'/>
-<path d='M5 31V23a13 13 0 0 1 13-13h76a13 13 0 0 1 13 13v8z' fill='url(#d1)'/>
-<path d='M42 21h7M53 21h7M64 21h7' stroke='#FFFFFF' stroke-opacity='.5' stroke-width='2.4' stroke-linecap='round'/>
-<g fill='#0E2439' fill-opacity='.5'><circle cx='28' cy='19' r='4'/><circle cx='84' cy='19' r='4'/></g><g fill='#EAF1F7' stroke='#A9C1D6' stroke-width='.8'><rect x='25.500' y='4' width='5' height='15' rx='2.500'/><rect x='81.500' y='4' width='5' height='15' rx='2.500'/></g>
-<path d='M22 36v60M41 36v60M79 36v60' stroke='#EDF2F7' stroke-width='1.4'/>
-<path class='ln' d='M31 45.500h5.500V54M47 60.500h4.500V69' fill='none' stroke='#A9BBCB' stroke-width='1.500'/>
-<rect class='ba' x='12' y='41' width='21' height='9' rx='4.500' fill='url(#d2)'/><rect class='ba b2' x='30' y='56' width='20' height='9' rx='4.500' fill='url(#d2)'/>
-<path d='M60 36v61' stroke='#16324F' stroke-width='1.500' stroke-dasharray='3 2.600'/><path d='M94 36v61' stroke='#D94A4A' stroke-width='1.500' stroke-dasharray='3 2.600'/>
-<g class='sx " & DelayClass & "'><g clip-path='url(#dc)'><g class='ex'><path d='M0 72h" & EndX & "v11H0z' fill='currentColor'/><path class='gh' d='M0 72h" & EndX & "v11H0z' fill='#FFFFFF' fill-opacity='.3'/></g></g>
-<path class='ba b3' d='M49.500 72H60v11H49.500a5.500 5.500 0 0 1 0-11z' fill='#16324F'/>
-<g class='ex'><path d='M" & EndX & " 68l9.500 9.500-9.500 9.500-9.500-9.500z' fill='currentColor' stroke='#FFFFFF' stroke-width='2.200' stroke-linejoin='round'/></g></g>
+<rect x='4' y='15' width='104' height='93' rx='14' fill='#D5E0EA'/><rect x='4' y='10' width='104' height='93' rx='14' fill='#FFFFFF'/>
+<path d='M4 32V24a14 14 0 0 1 14-14h76a14 14 0 0 1 14 14v8z' fill='url(#d1)'/>
+<g fill='#FFFFFF' stroke='#8FA9BF' stroke-width='1.5'><rect x='25' y='3.5' width='6.5' height='15' rx='3.25'/><rect x='80.5' y='3.5' width='6.5' height='15' rx='3.25'/></g>
+<path class='ln' d='M32 47h5.5V54.5M49 63h4.5V70' fill='none' stroke='#A9BBCB' stroke-width='2'/>
+<rect class='ba' x='11' y='41.5' width='23' height='11' rx='5.5' fill='url(#d2)'/><rect class='ba b2' x='28' y='57.5' width='23' height='11' rx='5.5' fill='url(#d2)'/>
+<path d='M60 37v61' stroke='#16324F' stroke-width='2.2' stroke-dasharray='4 3'/><path d='M94 37v61' stroke='#D94A4A' stroke-width='2.2' stroke-dasharray='4 3'/>
+<g class='sx " & DelayClass & "'><g clip-path='url(#dc)'><g class='ex'><path d='M0 75h" & EndX & "v13H0z' fill='currentColor'/><path class='gh' d='M0 75h" & EndX & "v13H0z' fill='#FFFFFF' fill-opacity='.3'/></g></g>
+<path class='ba b3' d='M50.5 75H60v13H50.5a6.5 6.5 0 0 1 0-13z' fill='#16324F'/>
+<g class='ex'><path d='M" & EndX & " 70.5l11 11-11 11-11-11z' fill='currentColor' stroke='#FFFFFF' stroke-width='2.8' stroke-linejoin='round'/></g></g>
 </svg>
     </div>
     <div class='go'><span>Summary</span><svg viewBox='0 0 24 24'><path d='M9 18l6-6-6-6'/></svg></div>

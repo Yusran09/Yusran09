@@ -1,7 +1,7 @@
 Engineering S-Curve Trend = 
 /* =========================================================
    S-CURVE
-   Canvas 1600 x 900. Visual: X 216, Y 326, width 1368, height 558.
+   Canvas 1280 x 720 (16:9). Visual: X 188, Y 260, width 1080, height 448.
    Visual settings: padding 0, title off, background off.
    Uses [PMIS Cut-Off Date] [ENG Periodic Plan] [ENG Periodic Actual]
    and 'S-Curve Engineering'[Date]. The calculation is unchanged.
@@ -70,18 +70,19 @@ VAR _Css = "
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
 .tc,.tc *{margin:0;padding:0}
-.tc{display:flex;flex-direction:column;width:100%;height:100vh;overflow:hidden;padding:17px 20px 12px;background:#FFFFFF;border:1px solid #E1E8EE;border-radius:16px;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:12px;line-height:16px;color:#55677A}
-.hd{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;flex:none}
-h2{font-size:16px;line-height:24px;font-weight:600;color:#16324F}
-.st{display:flex;align-items:flex-start;gap:22px;white-space:nowrap}
-.st b{display:block;height:22px;font-size:16px;line-height:22px;font-weight:600;color:#16324F}
-.st b em{font-size:12px;line-height:1;font-weight:400;font-style:normal;color:#55677A}
+/* --u is one design pixel: on a larger canvas the chart grows with it */
+.tc{--u:max(1px,min(100vw/1080,100vh/448));display:flex;flex-direction:column;width:100%;height:100vh;overflow:hidden;padding:calc(13*var(--u)) calc(16*var(--u)) calc(9*var(--u));background:#FFFFFF;border:1px solid #E1E8EE;border-radius:calc(13*var(--u));font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:calc(11*var(--u));line-height:calc(15*var(--u));color:#55677A}
+.hd{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:calc(6*var(--u)) calc(18*var(--u));flex:none}
+h2{font-size:calc(14.5*var(--u));line-height:calc(20*var(--u));font-weight:600;color:#16324F}
+.st{display:flex;align-items:flex-start;gap:calc(20*var(--u));white-space:nowrap}
+.st b{display:block;height:calc(19*var(--u));font-size:calc(14.5*var(--u));line-height:calc(19*var(--u));font-weight:600;color:#16324F}
+.st b em{font-size:calc(11*var(--u));line-height:1;font-weight:400;font-style:normal;color:#55677A}
 .st b.g{color:#0B6E5D}.st b.a{color:#8A5200}.st b.n{color:#C23636}
-.pl{display:flex;align-items:center;gap:6px;height:24px;margin-top:7px;padding:0 10px;border-radius:12px;font-weight:600;background:#EDF1F5;color:#55677A}
-.pl i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pl{display:flex;align-items:center;gap:calc(5*var(--u));height:calc(20*var(--u));margin-top:calc(7*var(--u));padding:0 calc(9*var(--u));border-radius:calc(10*var(--u));font-weight:600;background:#EDF1F5;color:#55677A}
+.pl i{width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background:currentColor}
 .pl.g{background:#E2F3EF;color:#0B6E5D}.pl.a{background:#FDF0DC;color:#8A5200}.pl.n{background:#FBE9E9;color:#B23434}
-.ch{position:relative;flex:1 1 auto;min-height:0;margin-top:12px}
-.ch svg{position:absolute;left:0;top:0;display:block;width:100%;height:100%;font-size:12px}
+.ch{position:relative;flex:1 1 auto;min-height:0;margin-top:calc(9*var(--u))}
+.ch svg{position:absolute;left:0;top:0;display:block;width:100%;height:100%;font-size:11px}
 .ch text{fill:#55677A}
 .ch .k{fill:#16324F;font-weight:600}
 .ch .w{fill:#FFFFFF;font-weight:600}
@@ -92,17 +93,18 @@ h2{font-size:16px;line-height:24px;font-weight:600;color:#16324F}
 .pg{fill:#0073A5;transform-box:fill-box;transform-origin:center;opacity:0;animation:echo 3.6s ease-out 1.4s infinite}
 @keyframes echo{0%{transform:scale(1);opacity:.4}60%,100%{transform:scale(3);opacity:0}}
 @media print,(prefers-reduced-motion:reduce){.pg{animation:none}}
-#tip{position:absolute;z-index:5;min-width:206px;padding:10px 12px;border:1px solid #CFD9E2;border-radius:12px;background:#FFFFFF;pointer-events:none;opacity:0}
-#tip h3{font-size:13px;line-height:18px;font-weight:600;color:#16324F}
-#tip p{margin-bottom:4px}
-#tip div{display:flex;align-items:center;gap:8px;height:20px}
-#tip b{margin-left:auto;padding-left:14px;font-weight:600;color:#16324F}
+#tip{position:absolute;z-index:5;min-width:calc(186*var(--u));padding:calc(9*var(--u)) calc(11*var(--u));border:1px solid #CFD9E2;border-radius:calc(10*var(--u));background:#FFFFFF;pointer-events:none;opacity:0}
+#tip h3{font-size:calc(12*var(--u));line-height:calc(16*var(--u));font-weight:600;color:#16324F}
+#tip p{margin-bottom:calc(3*var(--u))}
+#tip div{display:flex;align-items:center;gap:calc(7*var(--u));height:calc(18*var(--u))}
+#tip b{margin-left:auto;padding-left:calc(12*var(--u));font-weight:600;color:#16324F}
 #tip b.g{color:#0B6E5D}#tip b.a{color:#8A5200}#tip b.n{color:#C23636}
-#tip i{width:12px;height:3px;border-radius:2px;background:#16324F}
-#tip i.p{background:#0073A5}#tip i.q{width:8px;height:10px;margin:0 2px;border-radius:2px}#tip i.r{width:8px;height:10px;margin:0 2px;border-radius:2px;background:#70BBFF}
-#tip div.ln{height:9px;border-top:1px solid #EDF1F5;margin-top:4px}
+#tip i{width:calc(11*var(--u));height:calc(3*var(--u));border-radius:calc(2*var(--u));background:#16324F}
+#tip i.p{background:#0073A5}#tip i.q{width:calc(7*var(--u));height:calc(9*var(--u));margin:0 calc(2*var(--u));border-radius:calc(2*var(--u))}#tip i.r{width:calc(7*var(--u));height:calc(9*var(--u));margin:0 calc(2*var(--u));border-radius:calc(2*var(--u));background:#70BBFF}
+#tip div.ln{height:calc(8*var(--u));border-top:1px solid #EDF1F5;margin-top:calc(4*var(--u))}
 .no{margin:auto}
-@media(max-width:760px){.st{gap:14px}}
+@media(max-width:760px){.st{gap:calc(13*var(--u))}}
+@media(max-width:460px){.st{gap:calc(7*var(--u))}}
 @media print{.fd{opacity:1;animation:none}}
 </style>
 "
@@ -179,7 +181,8 @@ var first=!(window.matchMedia&&(matchMedia('(prefers-reduced-motion: reduce)').m
 
 function draw(){
  var old=el.querySelector('svg');if(old)el.removeChild(old);tip.style.opacity=0;
- var W=el.clientWidth||900,H=el.clientHeight||400,L=32,R=10,top=50,ax=38;if(W<240||H<190)return;
+ /* one design pixel, as in the style: drawn at 1080 x 448, larger on a larger canvas */
+ var kz=Math.max(1,Math.min(innerWidth/1080,innerHeight/448)),W=(el.clientWidth||900)/kz,H=(el.clientHeight||400)/kz,L=30,R=8,top=46,ax=36;if(W<240||H<190)return;
  /* two plots on one time axis: cumulative above, per period below */
  var b2=H-ax,h2=Math.max(26,Math.min(96,(H-top-ax)*0.22)),b1=b2-h2-42,h1=b1-top,cw=W-L-R;
  function X(ms){return L+(ms-t0)/(tEnd-t0)*cw}
@@ -234,7 +237,7 @@ function draw(){
   tg.setAttribute('x',cx-hw);tg.setAttribute('width',2*hw);tt.setAttribute('x',cx)}
 
  var f=E('g',{'class':first?'fd':''},svg),last=n-1,room=W-R-xco;
- if(inside&&room>90)T('Forecast',xco+12,Math.max(P,nz(A))<cMax*0.3?top+20:b1-10,'start','',f);
+ if(inside&&room>90&&h1>70)T('Forecast',xco+12,Math.max(P,nz(A))<cMax*0.3?top+20:b1-10,'start','',f);
  /* peak period and largest slip: beside the cut-off line, never on it */
  function mark(k,txt){if(k<0)return null;var e=T(txt,0,Math.min(yB(pp[k]),yB(nz(ap[k])))-7,'start','k hl',f),w=len(e),x=xs[k]-w/2;
   if(inside&&x<xco+8&&x+w>xco-8)x=(xs[k]>=xco-1||k===dd)&&room>w+16?xco+8:xco-8-w;return {e:e,x:x,w:w}}
@@ -243,7 +246,7 @@ function draw(){
  [m1,m2].forEach(function(m){if(m)m.e.setAttribute('x',Math.max(L+2,Math.min(W-R-m.w,m.x)))});
  /* plan finish */
  if(last!==dd){E('circle',{cx:xs[last],cy:yC(pc[last]),r:4,fill:'#FFFFFF',stroke:'#0073A5','stroke-width':2},f);
-  if(dd<0||xs[last]-xco>170)T('Plan finish '+pct(pc[last])+', '+mLbl(t[last]),xs[last]+4,yC(pc[last])+22,'end','k hl',f)}
+  if(dd<0||xs[last]-xco>190)T('Plan finish '+pct(pc[last])+', '+mLbl(t[last]),xs[last]+4,yC(pc[last])+22,'end','k hl',f)}
  /* actual and plan at the cut-off */
  if(dd>=0){var ay=yC(A),py=yC(P),beh=A<P,uy=Math.min(ay,py),dy=Math.max(ay,py);
   E('circle',{cx:xco,cy:py,r:5,fill:'#0073A5',stroke:'#FFFFFF','stroke-width':2},f);if(beh)E('circle',{'class':'pg',cx:xco,cy:ay,r:6},f);E('circle',{cx:xco,cy:ay,r:6,fill:'#16324F',stroke:'#FFFFFF','stroke-width':2},f);
@@ -264,8 +267,8 @@ function draw(){
    if(ac[k]!==null){var dv=ac[k]-pc[k];h+=row(null,'Variance',pts(dv),cls(dv))+(pc[k]>0?row(null,'SPI',(ac[k]/pc[k]).toFixed(2)):'')}
    h+='<div class=ln></div>'+row('q','Actual in period',pct(ap[k]))+row('r','Plan in period',pct(pp[k]));
    tip.innerHTML=h;tip.style.opacity=1;
-   var tw=tip.offsetWidth,th=tip.offsetHeight,tx=hx+16,ty=(ac[k]!==null?Math.min(yC(ac[k]),yC(pc[k])):yC(pc[k]))-th/2;if(tx+tw>W)tx=hx-tw-16;
-   tip.style.left=Math.max(0,tx)+'px';tip.style.top=Math.max(0,Math.min(H-th,ty))+'px'});
+   var tw=tip.offsetWidth/kz,th=tip.offsetHeight/kz,tx=hx+16,ty=(ac[k]!==null?Math.min(yC(ac[k]),yC(pc[k])):yC(pc[k]))-th/2;if(tx+tw>W)tx=hx-tw-16;
+   tip.style.left=Math.max(0,tx)*kz+'px';tip.style.top=Math.max(0,Math.min(H-th,ty))*kz+'px'});
   hz.addEventListener('mouseleave',off)})(i)}
  first=false;
 }

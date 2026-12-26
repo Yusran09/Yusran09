@@ -1,7 +1,7 @@
 Cost Forecast HTML = 
 /* =========================================================
    COST STATUS CARD
-   Canvas 1600 x 900. Visual: X 770, Y 80, width 261, height 230.
+   Canvas 1280 x 720 (16:9). Visual: X 644, Y 64, width 216, height 184.
    Visual settings: padding 0, title off, background off.
    Uses [BAC] [EAC] [VAC] [TCPI]. Status rules and texts are unchanged.
    Values are shown in billions (B). Columns: same scale from
@@ -26,8 +26,8 @@ VAR TCPIClass = SWITCH ( TRUE (), TCPIv <= 1, "good", TCPIv <= 1.10, "warn", "ba
 
 /* ---------- Figure size: smaller when the numbers are long ---------- */
 VAR Digits = MAX ( LEN ( FORMAT ( BAC_B, "0.00" ) ), LEN ( FORMAT ( EAC_B, "0.00" ) ) )
-VAR FigureSize = SWITCH ( TRUE (), Digits > 7, "20", Digits > 5, "26", "34" )
-VAR StripSize = SWITCH ( TRUE (), Digits > 5, "12", "14" )
+VAR FigureSize = SWITCH ( TRUE (), Digits > 7, "18", Digits > 5, "22", "27" )
+VAR StripSize = IF ( Digits > 5, "10.5", "12.5" )
 
 /* ---------- Executive summary ---------- */
 VAR SummaryText =
@@ -52,10 +52,10 @@ VAR SummaryText =
         "The project is currently forecast to complete in line with the approved budget. Continued monitoring is required to maintain cost performance."
     )
 
-/* ---------- Columns: both on one scale from zero, the highest one is 74 px ---------- */
+/* ---------- Columns: both on one scale from zero, the highest one is 68 units ---------- */
 VAR ScaleMax = MAX ( BACv, EACv )
-VAR BacTop = 92 - 74 * MAX ( 0, DIVIDE ( BACv, ScaleMax, 0 ) )
-VAR EacTop = 92 - 74 * MAX ( 0, DIVIDE ( EACv, ScaleMax, 0 ) )
+VAR BacTop = 86 - 68 * MAX ( 0, DIVIDE ( BACv, ScaleMax, 0 ) )
+VAR EacTop = 86 - 68 * MAX ( 0, DIVIDE ( EACv, ScaleMax, 0 ) )
 VAR BacY = SUBSTITUTE ( FORMAT ( BacTop, "0.0" ), ",", "." )
 VAR CapY = SUBSTITUTE ( FORMAT ( MIN ( BacTop, EacTop ), "0.0" ), ",", "." )
 VAR GoldY = SUBSTITUTE ( FORMAT ( MAX ( BacTop, EacTop ), "0.0" ), ",", "." )
@@ -68,61 +68,61 @@ RETURN
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
 .kc,.kc *{margin:0;padding:0}
-.kc{position:relative;width:100%;height:100vh;perspective:2000px;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:12px;line-height:16px;color:#55677A}
-.fc{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px 15px 12px;overflow:hidden;border:1px solid #E1E8EE;border-radius:16px;background:radial-gradient(150px 128px at 75% 36%,var(--w),rgba(255,255,255,0)),#FFFFFF;white-space:nowrap}
-.fc::after{content:'';position:absolute;inset:0;border-radius:15px;box-shadow:inset 0 0 0 1px var(--h);opacity:0;transition:opacity .3s;pointer-events:none}
+/* --u is one design pixel. The content follows the size of the visual */
+.kc{--u:min(100vw/216,100vh/184);position:relative;width:100%;height:100vh;perspective:calc(1600*var(--u));font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:calc(11*var(--u));line-height:calc(14*var(--u));color:#55677A}
+.fc{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(11*var(--u)) calc(12*var(--u));overflow:hidden;border:1px solid #E1E8EE;border-radius:calc(13*var(--u));background:radial-gradient(calc(112*var(--u)) calc(96*var(--u)) at 78% 42%,var(--w),rgba(255,255,255,0)),#FFFFFF;white-space:nowrap}
+.fc::after{content:'';position:absolute;inset:0;border-radius:calc(12*var(--u));box-shadow:inset 0 0 0 1px var(--h);opacity:0;transition:opacity .3s;pointer-events:none}
 .kc:hover .fc::after{opacity:1}
-.tl{font-size:15px;line-height:22px;font-weight:600;color:#16324F}
+.tl{font-size:calc(13.5*var(--u));line-height:calc(18*var(--u));font-weight:600;color:#16324F}
 
 /* status */
-.pl{align-self:flex-start;display:flex;align-items:center;gap:7px;height:22px;margin-top:5px;padding:0 10px;border-radius:11px;font-weight:600}
-.pl i,.lb i{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
+.pl{align-self:flex-start;display:flex;align-items:center;gap:calc(5*var(--u));height:calc(18*var(--u));margin-top:calc(4*var(--u));padding:0 calc(8*var(--u));border-radius:calc(9*var(--u));font-weight:600}
+.pl i,.lb i{flex:none;width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background:currentColor}
 .pl.good{background:#E2F3EF;color:#0B6E5D}.pl.warn{background:#FDF0DC;color:#8A5200}.pl.bad{background:#FBE9E9;color:#B23434}.pl.info{background:#E4F1F8;color:#005F8A}
-.up,.dn{display:inline-block;width:0;height:0;margin-left:5px;border:4px solid transparent;border-top:0;border-bottom:6px solid currentColor;vertical-align:1px}
+.up,.dn{display:inline-block;width:0;height:0;margin-left:calc(4*var(--u));border:calc(3.5*var(--u)) solid transparent;border-top:0;border-bottom:calc(5*var(--u)) solid currentColor;vertical-align:calc(1*var(--u))}
 .dn{transform:rotate(180deg)}
 
 /* main figure */
 .fg{margin:auto 0}
-.lb{display:flex;align-items:center;gap:6px}
-.lb i{width:7px;height:7px;color:#9DB0C1}
+.lb{display:flex;align-items:center;gap:calc(5*var(--u))}
+.lb i{width:calc(6*var(--u));height:calc(6*var(--u));color:#9DB0C1}
 .good .lb i{color:#0F8F78}.warn .lb i{color:#E39016}.bad .lb i{color:#D94A4A}
-.vl{font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.02em;color:#16324F}
-.vl em{margin-left:3px;font-size:15px;font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
+.vl{font-size:calc(27*var(--u));line-height:calc(32*var(--u));font-weight:600;letter-spacing:-.02em;color:#16324F}
+.vl em{margin-left:calc(2*var(--u));font-size:calc(12.5*var(--u));font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
 
 /* strip with the supporting figures */
-.st{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 11px;border-radius:12px;background:#F2F6FA}
-.st b{display:block;font-size:14px;line-height:18px;font-weight:600;color:#16324F}
+.st{display:flex;align-items:center;justify-content:space-between;height:calc(39*var(--u));padding:0 calc(9*var(--u));border-radius:calc(9*var(--u));background:#F2F6FA}
+.st b{display:block;font-size:calc(12.5*var(--u));line-height:calc(15*var(--u));font-weight:600;color:#16324F}
+.st b em{margin-left:calc(3*var(--u));font-size:.88em;font-weight:400;font-style:normal}
 .st b.good{color:#0B6E5D}.st b.warn{color:#8A5200}.st b.bad{color:#C23636}
 
-/* the dark mark is the reference: plan or budget */
-.ky{display:inline-block;width:3px;height:10px;margin-right:5px;border-radius:2px;background:#16324F;vertical-align:-1px}
+/* key of a line in the picture */
+.ky{display:inline-block;width:calc(2.5*var(--u));height:calc(9*var(--u));margin-right:calc(4*var(--u));border-radius:calc(2*var(--u));background:#16324F;vertical-align:calc(-1*var(--u))}
 
-/* picture */
-.ob{position:absolute;right:13px;top:40px;width:106px;height:106px;transition:transform .4s cubic-bezier(.3,.8,.3,1)}
-.kc:hover .ob{transform:translateY(-2px)}
+/* picture: 30% of the card */
+.ob{position:absolute;right:calc(12*var(--u));top:calc(50% - calc(44*var(--u)));width:calc(64*var(--u));height:calc(64*var(--u));transition:transform .4s cubic-bezier(.3,.8,.3,1)}
+.kc:hover .ob{transform:translateY(calc(-1.5*var(--u)))}
 .ob svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-.ob text{font-size:11.5px;font-weight:600;fill:#55677A;text-anchor:middle}
+.ob text{font-size:17px;font-weight:600;fill:#55677A;text-anchor:middle}
 /* the only movement that repeats: a slow pulse when the status needs attention. Good status: no pulse */
 @keyframes glow{50%{opacity:1}}
 .kc{--w:#FDF0D5;--h:#EDB04A}
-
-/* columns: same scale, from zero. Red is EAC above BAC, green is what is left below BAC */
+/* columns: they rise from the base. Red is EAC above BAC, green is what is left below BAC */
 .co{transition:transform 1s cubic-bezier(.3,.8,.3,1)}
 .c2{transition-delay:.25s}
-@starting-style{.co{transform:translateY(100px)}.lv{opacity:0}}
+@starting-style{.co{transform:translateY(96px)}.lv{opacity:0}}
 .lv{transition:opacity .4s .9s}
 .kc:hover .lv{animation:seen .4s .7s both}
 @keyframes seen{from{opacity:0}}
 .kc:hover .c2{animation:rise .9s cubic-bezier(.3,.8,.3,1)}
-@keyframes rise{from{transform:translateY(100px)}}
+@keyframes rise{from{transform:translateY(96px)}}
 .gh{opacity:0;animation:glow 3.6s ease-in-out 1.4s infinite}
 .gh.save{display:none}
 .over .f{fill:#D94A4A}.over .s{fill:#B23434}.over .t{fill:#F6AAA4}
 .save path{fill:#0F8F78;fill-opacity:.34;stroke:#0F8F78;stroke-opacity:.55;stroke-width:.8;stroke-linejoin:round}.save .s{fill-opacity:.5}.save .t{fill-opacity:.18}
 .same{display:none}
 
-/* summary side: the card turns over */
-/* the side that comes up shows at once, the other one leaves when the turn is done */
+/* summary side: the card turns over. The side that comes up shows at once, the other one leaves when the turn is done */
 .fc{-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .7s cubic-bezier(.35,.1,.2,1),visibility 0s}
 .bk,#flipCostForecast:checked~.kc .ft{transition-delay:0s,.7s}
 #flipCostForecast:checked~.kc .bk{transition-delay:0s}
@@ -132,28 +132,26 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 #flipCostForecast:checked~.kc .bk{visibility:visible;transform:rotateY(0)}
 #flipCostForecast:focus-visible~.kc .go{outline:2px solid #0073A5;outline-offset:2px}
 .hit{position:absolute;inset:0;z-index:2;cursor:pointer}
-.go{display:none;position:absolute;right:11px;top:11px;width:23px;height:23px;align-items:center;justify-content:flex-end;overflow:hidden;padding-right:6px;border-radius:11.5px;background:#16324F;color:#FFFFFF;font-weight:600;transition:width .35s cubic-bezier(.3,.9,.3,1)}
+.go{display:none;position:absolute;right:calc(9*var(--u));top:calc(9*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));align-items:center;justify-content:flex-end;overflow:hidden;padding-right:calc(5*var(--u));border-radius:calc(10*var(--u));background:#16324F;color:#FFFFFF;font-weight:600;transition:width .35s cubic-bezier(.3,.9,.3,1)}
 #flipCostForecast~.kc .go{display:flex}
-.go span{margin-right:4px;opacity:0;transition:opacity .25s}
-.kc:hover .go{width:84px}
-.kc:hover .bk .go{width:64px}
+.go span{margin-right:calc(3*var(--u));font-size:calc(10*var(--u));opacity:0;transition:opacity .25s}
+.kc:hover .go{width:calc(67*var(--u))}
+.kc:hover .bk .go{width:calc(48*var(--u))}
 .kc:hover .go span{opacity:1}
 .st{position:relative;z-index:3}
-.go svg{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.go svg{flex:none;width:calc(10*var(--u));height:calc(10*var(--u));fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .bk::after{display:none}
 .bk .tl{color:#FFFFFF}
-.bk .go{justify-content:flex-start;padding:0 0 0 6px;background:#FFFFFF;color:#16324F}
-.bk .go span{margin:0 0 0 4px}
-.bk p{position:relative;margin:10px 0 auto;font-size:12px;line-height:17px;color:#DCE7F1}
-.bk .rw{position:relative;display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid rgba(255,255,255,.16)}
-.bk .rw b{font-size:14px;line-height:18px;font-weight:600;color:#FFFFFF}
-.sea{position:absolute;left:0;right:0;bottom:0;width:100%;height:54px}
+.bk .go{justify-content:flex-start;padding:0 0 0 calc(5*var(--u));background:#FFFFFF;color:#16324F}
+.bk .go span{margin:0 0 0 calc(3*var(--u))}
+.bk p{position:relative;margin:calc(7*var(--u)) 0 auto;font-size:calc(10.5*var(--u));line-height:calc(14*var(--u));color:#DCE7F1}
+.bk .rw{position:relative;display:flex;align-items:center;justify-content:space-between;padding-top:calc(4*var(--u));border-top:1px solid rgba(255,255,255,.16)}
+.bk .rw b{font-size:calc(12.5*var(--u));line-height:calc(15*var(--u));font-weight:600;color:#FFFFFF}
+.sea{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(40*var(--u))}
 .sea path{fill:none;stroke:#FFFFFF;stroke-opacity:.05}
 .sea .f{fill:#FFFFFF;fill-opacity:.035;stroke:none}
-.sea .l{stroke:#70BBFF;stroke-opacity:.26;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.sea .l{stroke:#70BBFF;stroke-opacity:.26;stroke-width:1.4;vector-effect:non-scaling-stroke}
 
-@media(max-width:255px){.fc{padding:9px 12px 9px}.ob{right:9px;top:27px;width:104px;height:104px}.go{right:9px;top:9px}.vl{line-height:36px;letter-spacing:-.04em}.st{padding:0 7px}.st>div{letter-spacing:-.01em}.tn b{letter-spacing:-.02em}}
-@media(min-width:300px){.fc{padding:16px 20px 16px}.ob{right:22px;top:34px;width:118px;height:118px}.go{right:14px;top:14px}.st{padding:0 16px}}
 /* print and reduced motion: the final state, nothing moves */
 @media print,(prefers-reduced-motion:reduce){.kc *,.kc *::after{animation:none !important;transition:none !important}}
 </style>
@@ -164,24 +162,24 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
   <div class='fc ft'>
     <div class='tl'>Cost status index</div>
     <div class='pl " & StatusClass & "'><i></i>" & StatusText & "</div>
-    <div class='fg'><div class='" & EACClass & "' title='Estimate at Completion'><div class='lb'>EAC<i></i></div><div class='vl' style='font-size:" & FigureSize & "px'>" & FORMAT ( EAC_B, "0.00" ) & "<em>B</em></div><div>Estimate at completion</div></div></div>
-    <div class='st'><div title='Budget at Completion'>BAC<b class='' style='font-size:" & StripSize & "px'>" & FORMAT ( BAC_B, "0.00" ) & " B</b></div><div title='Variance at Completion'>VAC<b class='" & StatusClass & "' style='font-size:" & StripSize & "px'>" & SUBSTITUTE ( FORMAT ( VAC_B, "+0.00;-0.00;0.00" ), "-", "&minus;" ) & " B</b></div><div title='To-Complete Performance Index'>TCPI<b class='" & TCPIClass & "'>" & FORMAT ( TCPIv, "0.00" ) & "</b></div></div>
+    <div class='fg'><div class='" & EACClass & "' title='Estimate at Completion'><div class='lb'>EAC<i></i></div><div class='vl' style='font-size:calc(" & FigureSize & "*var(--u))'>" & FORMAT ( EAC_B, "0.00" ) & "<em>B</em></div><div>Estimate at completion</div></div></div>
+    <div class='st'><div title='Budget at Completion'>BAC<b style='font-size:calc(" & StripSize & "*var(--u))'>" & FORMAT ( BAC_B, "0.00" ) & " B</b></div><div title='Variance at Completion'>VAC<b class='" & StatusClass & "' style='font-size:calc(" & StripSize & "*var(--u))'>" & SUBSTITUTE ( FORMAT ( VAC_B, "+0.00;-0.00;0.00" ), "-", "&minus;" ) & " B</b></div><div title='To-Complete Performance Index'>TCPI<b class='" & TCPIClass & "'>" & FORMAT ( TCPIv, "0.00" ) & "</b></div></div>
     <div class='ob'>
 <svg viewBox='0 0 112 112'>
 <defs>
 <linearGradient id='k1' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFD268'/><stop offset='.6' stop-color='#EFA32C'/></linearGradient>
 <linearGradient id='k2' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#4E83B0'/><stop offset='.6' stop-color='#1F476C'/></linearGradient>
 <radialGradient id='k3'><stop offset='0' stop-color='#965F0A' stop-opacity='.2'/><stop offset='1' stop-color='#965F0A' stop-opacity='0'/></radialGradient>
-<clipPath id='kb'><path d='M0-30H112V85.500H50L41 92H0z'/></clipPath><clipPath id='ke'><path d='M0-30H112V85.500H96L87 92H0z'/></clipPath>
+<clipPath id='kb'><path d='M0-30H112V79H51L41 86H0z'/></clipPath><clipPath id='ke'><path d='M0-30H112V79H97L87 86H0z'/></clipPath>
 </defs>
-<ellipse cx='58' cy='101' rx='55' ry='7' fill='url(#k3)'/>
-<path d='M8 95L20 84.500h88L96 95z' fill='#FFFFFF'/><path d='M8 95h88v4.500H10A2 2 0 0 1 8 97.500z' fill='#EADFC9'/><path d='M96 95l12-10.500v4L96 99.500z' fill='#D9CBAE'/>
-<g clip-path='url(#kb)'><g class='co'><g transform='translate(16 " & BacY & ")'><path d='M0 0h25v110H0z' fill='url(#k2)'/><path d='M25 0l9-6.500v110l-9 6.500z' fill='#16324F'/><path d='M0 0l9-6.500h25L25 0z' fill='#8DB3D3'/><path d='M.700 110V.700h23.800' fill='none' stroke='#FFFFFF' stroke-opacity='.32' stroke-width='1.400'/></g></g></g>
-<g clip-path='url(#ke)'><g class='co c2'><g transform='translate(62 " & GoldY & ")'><path d='M0 0h25v110H0z' fill='url(#k1)'/><path d='M25 0l9-6.500v110l-9 6.500z' fill='#CC8318'/><path d='M0 0l9-6.500h25L25 0z' fill='#FFE9AE'/><path d='M.700 110V.700h23.800' fill='none' stroke='#FFFFFF' stroke-opacity='.32' stroke-width='1.400'/></g>
-<g class='" & CapClass & "'><path class='f' d='M62 " & CapY & "h25v" & CapH & "h-25z'/><path class='s' d='M87 " & CapY & "l9-6.500v" & CapH & "l-9 6.500z'/><path class='t' d='M62 " & CapY & "l9-6.500h25l-9 6.500z'/></g>
-<path class='gh " & CapClass & "' d='M62 " & CapY & "h25v" & CapH & "h-25z' fill='#FFFFFF' fill-opacity='.32'/></g></g>
-<path class='lv' d='M52 " & BacY & "h35' stroke='#16324F' stroke-width='1.600' stroke-dasharray='3 2.600'/>
-<text x='29' y='110.500'>BAC</text><text x='75' y='110.500'>EAC</text>
+<ellipse cx='56' cy='95' rx='56' ry='7' fill='url(#k3)'/>
+<path d='M4 89L17 77.5h95L99 89z' fill='#FFFFFF'/><path d='M4 89h95v5H6.5A2.5 2.5 0 0 1 4 91.5z' fill='#EADFC9'/><path d='M99 89l13-11.5v4.5L99 94z' fill='#D9CBAE'/>
+<g clip-path='url(#kb)'><g class='co'><g transform='translate(14 " & BacY & ")'><path d='M0 0h27v110H0z' fill='url(#k2)'/><path d='M27 0l10-7v110l-10 7z' fill='#16324F'/><path d='M0 0l10-7h27L27 0z' fill='#8DB3D3'/><path d='M.9 110V.9h25.2' fill='none' stroke='#FFFFFF' stroke-opacity='.32' stroke-width='1.8'/></g></g></g>
+<g clip-path='url(#ke)'><g class='co c2'><g transform='translate(60 " & GoldY & ")'><path d='M0 0h27v110H0z' fill='url(#k1)'/><path d='M27 0l10-7v110l-10 7z' fill='#CC8318'/><path d='M0 0l10-7h27L27 0z' fill='#FFE9AE'/><path d='M.9 110V.9h25.2' fill='none' stroke='#FFFFFF' stroke-opacity='.32' stroke-width='1.8'/></g>
+<g class='" & CapClass & "'><path class='f' d='M60 " & CapY & "h27v" & CapH & "h-27z'/><path class='s' d='M87 " & CapY & "l10-7v" & CapH & "l-10 7z'/><path class='t' d='M60 " & CapY & "l10-7h27l-10 7z'/></g>
+<path class='gh " & CapClass & "' d='M60 " & CapY & "h27v" & CapH & "h-27z' fill='#FFFFFF' fill-opacity='.32'/></g></g>
+<path class='lv' d='M52.5 " & BacY & "h34.5' stroke='#16324F' stroke-width='2.2' stroke-dasharray='4 3'/>
+<text x='29' y='110'>BAC</text><text x='76' y='110'>EAC</text>
 </svg>
     </div>
     <div class='go'><span>Summary</span><svg viewBox='0 0 24 24'><path d='M9 18l6-6-6-6'/></svg></div>

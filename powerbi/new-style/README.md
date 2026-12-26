@@ -1,17 +1,23 @@
 # PMIS new style
 
-HTML measures for the executive summary page, on a 1600 × 900 canvas. Each file is one measure.
+HTML measures for the executive summary page, on Power BI's standard 16:9 canvas (1280 × 720).
+Each file is one measure.
 
 | Block | Measure | File | X | Y | Width | Height |
 |---|---|---|---|---|---|---|
-| Page navigator | your existing one | `Page_Navigator.dax` | 0 | 0 | 200 | 900 |
-| Page header | your existing one | `Page_Header.dax` | 200 | 0 | 1400 | 64 |
-| Overall progress | `Overall Progress HTML` | `Overall_Progress.dax` | 216 | 80 | 261 | 230 |
-| Performance index | `EVM Status HTML` | `EVM_Status.dax` | 493 | 80 | 261 | 230 |
-| Cost status index | `Cost Forecast HTML` | `Cost_Status_Index.dax` | 770 | 80 | 261 | 230 |
-| Delay notice | `Delay Notice HTML` | `Delay_Notice.dax` | 1047 | 80 | 261 | 230 |
-| Facility animation | `Facility_Panel_HTML` | `Facility_Panel.dax` | 1324 | 80 | 260 | 230 |
-| S-curve | `Engineering S-Curve Trend` | `S_Curve.dax` | 216 | 326 | 1368 | 558 |
+| Page navigator | your existing one | `Page_Navigator.dax` | 0 | 0 | 176 | 720 |
+| Page header | your existing one | `Page_Header.dax` | 176 | 0 | 1104 | 52 |
+| Overall progress | `Overall Progress HTML` | `Overall_Progress.dax` | 188 | 64 | 216 | 184 |
+| Performance index | `EVM Status HTML` | `EVM_Status.dax` | 416 | 64 | 216 | 184 |
+| Cost status index | `Cost Forecast HTML` | `Cost_Status_Index.dax` | 644 | 64 | 216 | 184 |
+| Delay notice | `Delay Notice HTML` | `Delay_Notice.dax` | 872 | 64 | 216 | 184 |
+| Facility animation | `Facility_Panel_HTML` | `Facility_Panel.dax` | 1100 | 64 | 168 | 184 |
+| S-curve | `Engineering S-Curve Trend` | `S_Curve.dax` | 188 | 260 | 1080 | 448 |
+
+Width check: menu 176 + 12 + four cards 864 + facility 168 + four gaps 48 + 12 = 1280.
+
+The content of every block follows the size of its visual. For another 16:9 canvas, multiply every
+number in the table: by 1.25 for 1600 × 900, by 1.5 for 1920 × 1080.
 
 `canvas_reference.png` has the size and position of every block, and three ways to add more blocks
 next to the S-curve. `preview.png` shows the page with sample data. `cards_animation.gif` shows the
@@ -20,7 +26,7 @@ movement of the facility panel.
 
 ## Apply
 
-1. Format page > Canvas settings > Custom: width 1600, height 900.
+1. Format page > Canvas settings > Type: 16:9. That is 1280 × 720.
    Canvas background: `#F2F5F8`, transparency 0.
 2. Open the existing measure, delete all of it, paste the whole file. The measure names are the same.
    If you do not have `Facility_Panel_HTML` yet: New measure, paste, put it in an HTML Content visual.
@@ -71,7 +77,8 @@ drawing only and show no value.
 
 Tested in the HTML Content visual (four builds), with Arial in place of Segoe UI, and with a
 visual padding of 0 to 10 px. The cards were compared with the original measures on 3,771 sets of
-values, their pictures with the figures on 626 points, the S-curve on 16 data situations.
+values, their pictures with the figures on 629 points, the S-curve on 16 data situations. At
+1280 × 720, 1600 × 900, 1920 × 1080 and several other visual sizes, no text is cut or touches a picture.
 
 All blocks together keep the browser's main thread about 0.1% busy. Measured in Chromium.
 
