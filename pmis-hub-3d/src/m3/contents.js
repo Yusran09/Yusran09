@@ -68,7 +68,7 @@ export function onContents(d) {
   if (d.pe) { if (!S.off.delete(d.pe)) S.off.add(d.pe); paint(); info(); return true; }
   if (d.sa != null) { S.off.clear(); S.one = false; paint(); info(); return true; }
   if (d.i != null) { const o = d.n != null ? K.F && K.F.O[+d.n - K.V.O.length] : null, r = o ? null : record(d.i); if (o ? S.o === o : S.tag === d.i) select(S.u, null, ''); else select(o ? o.u : r.u, o, 'data', '', o ? '' : d.i); return true; }
-  if (d.ia === 'zoom' || d.ia === 'full') { S.free = d.ia === 'zoom' && !K.in; if (S.free || K.in) flyTo(S.u, S.o); slice(); info(); return true; }
+  if (d.ia === 'zoom' || d.ia === 'full') { S.free = d.ia === 'zoom' && !K.in && !(S.o && S.o.gone); if (S.free || K.in) flyTo(S.u, S.o); slice(); info(); return true; }
   if (d.ia === 'one') { S.one = !S.one; paint(); info(); return true; }
   if (d.ia === 'hide') { S.off.add(S.tag || S.o.n); S.one = false; paint(); info(); return true; }
   if (d.ia === 'rec') { K.B.X.drill('tag', S.tag); return true; }

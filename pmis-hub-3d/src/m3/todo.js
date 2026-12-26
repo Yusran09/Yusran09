@@ -72,13 +72,13 @@ export function suggest() {
 
 /* ---------------- colours and name tags ---------------- */
 let IX = null;                                              // open decisions by place, for one drawing of the model
-const by = (u) => { if (!IX) IX = { L: open(), m: new Map() }; let L = IX.m.get(u); if (!L) IX.m.set(u, (L = IX.L.filter((r) => r.k === u || (r.k.length === 3 && u.slice(0, 3) === r.k)))); return L; }, tone = (L) => (L.some(over) ? 'crit' : 'warn');
+const by = (u) => { if (!IX) IX = { L: open(), m: new Map() }; let L = IX.m.get(u); if (!L) IX.m.set(u, (L = IX.L.filter((r) => r.k === u || (r.k.length === 3 && u.slice(0, 3) === r.k)))); return L; }, tone = (L) => (L.some(over) ? 'sv-3' : 'sv-1');
 export const look = (o) => { const L = o.u ? by(o.u) : []; return { c: L.length ? tone(L) : 'dv-0' }; };
 export const weight = () => 1;
 /** decisions for a whole section have one tag, not one at each of its areas */
 export const whole = () => [...new Set(open().map((r) => r.k))].filter((k) => k.length === 3 && place(k)).map((k) => ({ k, n: K.B.unit(k).name }));
 export const tagOf = (u) => { const L = by(u).filter((r) => r.k === u); return L.length ? { c: tone(L), t: L.length + (L.length === 1 ? ' decision' : ' decisions') } : null; };
-export const KEY = () => ['Decisions', 'Open decisions, by area', [['crit', 'Overdue'], ['warn', 'Open'], ['dv-0', 'None']]];
+export const KEY = () => ['Decisions', 'Open decisions, by area', [['sv-3', 'Overdue'], ['sv-1', 'Open'], ['dv-0', 'None']]];
 export const tally = (n) => { for (const u of Object.keys(K.has)) if (u.length > 3 && K.B.k(K.B.unit(u))) { const L = by(u); n[L.length ? tone(L) : 'dv-0']++; } };
 export const hint = (q) => (q && q.t) || '';
 const place = (k) => { const u = k && K.B.unit(k); return u ? { id: k, k, n: u.name, kind: 'act' } : null; };

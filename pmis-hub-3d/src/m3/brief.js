@@ -4,7 +4,8 @@
 import { S, K, F, C, R, groupOf, inUnit, withAll, info } from './page.js';
 import { record } from './contents.js';
 import { total, rowsOf, punchOf } from './stats.js';
-import { tell, brief as xbrief } from './expo.js';
+import { PID, tell, brief as xbrief } from './expo.js';
+import { tell as onSite } from './site.js';
 
 let l = 'en', busy = false, W = null, alt = false;                                            // language of the text that is being written; busy: a table is still loading; alt: every second place of a round is worded in another way
 let tx, T, num, pct, pts, days, tons, date, money, list, cap, said, tagged, gap, against, plus, full, two, shift, three, stand, trend;
@@ -29,6 +30,8 @@ export const worst = () => { const L = areas(), B = K.B, a = L.filter((u) => B.k
 
 /* ---------------- figures of the Executive Summary (loaded when first asked for) ---------------- */
 export const exec = () => { const B = K.B; if (!B.ex) { B.ex = {}; const f = (e) => { B.ex = { e, on: 1 }; if (K && K.B === B) { if (S.x) info(); if (K.news) K.news(); } }; Promise.resolve().then(() => HUB.exec.compute(B.scope)).then(f, () => f(null)); } if (!B.ex.on) busy = true; return B.ex.e; };
+/** the same, for what needs them at once: waits until they are there or cannot be had */
+export async function settled(ms = 20000) { const t = Date.now(); for (exec(); K && !(K.B.ex && K.B.ex.on) && Date.now() - t < ms;) await new Promise((f) => setTimeout(f, 40)); return exec(); }
 const tot = (m, k) => { if (!rowsOf(m, k)) { busy = true; return null; } return total(m, k); };
 
 /* ---------------- sentences ---------------- */
@@ -36,12 +39,12 @@ const tot = (m, k) => { if (!rowsOf(m, k)) { busy = true; return null; } return 
     sentence: id, c, s, f figure of the strip {n name, v value, t note, r status, w its word when it is not one of the usual three, a done, p plan}, q what the model shows {m colours, g discipline, t items} */
 export function text(q, lang, long) {
   l = lang; W.setLang(lang); busy = false; alt = (q.i || 0) % 2 === 0 && q.i > 0; const B = K.B, L = [], add = (id, x, f, c) => { if (x) L.push({ id, c: x.c ?? x, s: said(x.s ?? x), f, q: c || {} }); }, m = q.k ? B.unit(q.k) : B.all, x = B.k(m);
-  if (q.x) { if (!B.full) busy = true; if (tell(add, q)) busy = true; } else if (q.kind === 'end') end(add, q); else if (!x) add('no', T(tx`There is no work for ${m ? m.name : q.k} in this contract scope.`, tx`Tidak ada pekerjaan untuk ${m ? m.name : q.k} dalam lingkup kontrak ini.`));
+  if (q.x === 'site') { if (!B.full) busy = true; if (onSite(add, q)) busy = true; } else if (q.x) { if (!B.full) busy = true; if (tell(add, q)) busy = true; } else if (q.kind === 'end') end(add, q); else if (!x) add('no', T(tx`There is no work for ${m ? m.name : q.k} in this contract scope.`, tx`Tidak ada pekerjaan untuk ${m ? m.name : q.k} dalam lingkup kontrak ini.`));
   else if (q.tag) item(add, q, m, x, long); else if (q.bk) block(add, q, m, x, long); else if (q.g != null && B.k(m.g[q.g])) group(add, q, m, x, long); else if (!q.k) project(add, q, x, long); else unit(add, q, m, x, long);
   return { L, wait: busy };
 }
 /** heading of a stop for the strip and the copied text */
-export const title = (q) => { const B = K.B, u = q.k && B.unit(q.k), n = u ? u.name : B.scope === 'ALL' ? T('Whole project', 'Seluruh proyek') : (B.d.con[B.scope] || {}).contract_name || B.scope; return q.v ? [W.date(B.dd, 1), T(...{ chg: ['Changes', 'Perubahan'], rec: ['Recovery simulation', 'Simulasi recovery'], act: ['Decisions', 'Keputusan'] }[q.v])] : q.x && q.x !== 'at' ? [W.date(B.dd, 1), T('Exposure', 'Eksposur')] : q.tag ? [q.tag, record(q.tag).n] : q.bk ? [q.bk, T('Hull block', 'Blok lambung')] : [q.k ? q.k + (q.k.length > 3 ? ' · ' + B.fname(q.k.slice(0, 3)) : '') : (HUB.data.meta || {}).project || '', (q.g != null ? GN[l][q.g][0].toUpperCase() + GN[l][q.g].slice(1) + ', ' : '') + n]; };
+export const title = (q) => { const B = K.B, u = q.k && B.unit(q.k), n = u ? u.name : B.scope === 'ALL' ? T('Whole project', 'Seluruh proyek') : (B.d.con[B.scope] || {}).contract_name || B.scope; return q.x === 'site' ? [q.k ? q.k + (q.k.length > 3 ? ' · ' + B.fname(q.k.slice(0, 3)) : '') : W.date(B.dd, 1), q.k ? n + T(', on site', ', di lapangan') : T('Site condition', 'Kondisi lapangan')] : q.x === 'why' ? [q.k ? q.k + (q.k.length > 3 ? ' · ' + B.fname(q.k.slice(0, 3)) : '') : W.date(B.dd, 1), q.k ? n + T(', cause of delay', ', penyebab delay') : T('Cause of delay', 'Penyebab delay')] : q.v ? [W.date(B.dd, 1), T(...{ chg: ['Changes', 'Perubahan'], rec: ['Recovery simulation', 'Simulasi recovery'], act: ['Decisions', 'Keputusan'] }[q.v])] : q.x && q.x !== 'at' ? [W.date(B.dd, 1), T('Exposure', 'Eksposur') + (q.ph ? ', ' + T(...PID[q.ph]) : '')] : q.tag ? [q.tag, record(q.tag).n] : q.bk ? [q.bk, T('Hull block', 'Blok lambung')] : [q.k ? q.k + (q.k.length > 3 ? ' · ' + B.fname(q.k.slice(0, 3)) : '') : (HUB.data.meta || {}).project || '', (q.g != null ? GN[l][q.g][0].toUpperCase() + GN[l][q.g].slice(1) + ', ' : '') + n]; };
 
 function progress(add, n, x, c) {
   const f = { n: T('Progress', 'Progres'), v: pct(x.act).c, t: T('plan ', 'rencana ') + pct(x.plan).c, r: R.prog(x.act, x.plan), a: x.act, p: x.plan }, q = Object.assign({ m: 'prog' }, c);
@@ -84,7 +87,7 @@ function supply(add, k) {
 /** hull blocks and modules: erected, lifted in, weight */
 function build(add, m) {
   const B = K.B, k = m.k, Q = (B.d.blkL || []).filter((b) => inUnit(b.area_code || '', k)), M = Object.keys(B.lift).filter((u) => inUnit(u, k)); if (!B.full) { if (Q.length || B.mods.some((u) => inUnit(u.u, k))) busy = true; return; }
-  if (Q.length) { const e = Q.filter((b) => (B.block[b.block_no] || {}).erected).length, n = Q.length; add('blk', e === n ? T(tx`All ${num(n)} hull blocks are erected.`, tx`Semua ${num(n)} blok lambung sudah terpasang.`) : T(tx`${num(e)} of ${num(n)} hull blocks are erected.`, tx`${num(e)} dari ${num(n)} blok lambung sudah terpasang.`), { n: T('Blocks erected', 'Blok terpasang'), v: num(e).c + T(' of ', ' dari ') + num(n).c, r: '', a: e / n }, { m: 'built', g: 0 }); }
+  if (Q.some((b) => B.block[b.block_no])) { const e = Q.filter((b) => (B.block[b.block_no] || {}).erected).length, n = Q.length; add('blk', e === n ? T(tx`All ${num(n)} hull blocks are erected.`, tx`Semua ${num(n)} blok lambung sudah terpasang.`) : T(tx`${num(e)} of ${num(n)} hull blocks are erected.`, tx`${num(e)} dari ${num(n)} blok lambung sudah terpasang.`), { n: T('Blocks erected', 'Blok terpasang'), v: num(e).c + T(' of ', ' dari ') + num(n).c, r: '', a: e / n }, { m: 'built', g: 0 }); }
   if (M.length > 1) {
     const on = M.filter((u) => B.lift[u].act).length, N = M.filter((u) => !B.lift[u].act && (B.lift[u].plan || B.lift[u].bl)).sort((a, b) => ((B.lift[a].plan || B.lift[a].bl) < (B.lift[b].plan || B.lift[b].bl) ? -1 : 1))[0], v = N && B.lift[N], d = v && (v.plan || v.bl);
     add('lift', two(T(tx`${num(on)} of ${num(M.length)} modules are lifted in.${v ? tx` Next is ${B.unit(N).name}, planned for ${date(d)}${against(v.slip)}.` : ''}`, tx`${num(on)} dari ${num(M.length)} modul sudah diangkat.${v ? tx` Berikutnya ${B.unit(N).name}, direncanakan ${date(d)}${against(v.slip)}.` : ''}`), T(tx`${num(on)} of ${num(M.length)} modules are up.${v ? tx` ${B.unit(N).name} is next, on ${date(d)}${shift(v.slip)}.` : ''}`, tx`Dari ${num(M.length)} modul, ${num(on)} sudah diangkat.${v ? tx` Berikutnya ${B.unit(N).name}, ${date(d)}${shift(v.slip)}.` : ''}`)), { n: T('Modules lifted in', 'Modul terangkat'), v: num(on).c + T(' of ', ' dari ') + num(M.length).c, r: '', a: on / M.length }, { m: 'built' });
@@ -171,4 +174,4 @@ export async function brief(q, lang, scope) {
   });
 }
 /** the stop for what is chosen now */
-export const here = () => (S.tag ? { k: S.u, tag: S.tag } : S.bk ? { k: S.u, bk: S.bk } : S.o && S.u && groupOf(S.o) != null && !/^(blk|eq|crn|saf)$/.test(S.o.k) ? { k: S.u, g: groupOf(S.o) } : { k: S.u });
+export const here = () => (S.site && !S.tag && !S.bk ? { k: S.u, x: 'site' } : S.mode === 'cause' && !S.tag && !S.bk && !S.o ? { k: S.u, x: 'why' } : S.tag ? { k: S.u, tag: S.tag } : S.bk ? { k: S.u, bk: S.bk } : S.o && S.u && groupOf(S.o) != null && !/^(blk|eq|crn|saf)$/.test(S.o.k) ? { k: S.u, g: groupOf(S.o) } : { k: S.u });

@@ -7,6 +7,8 @@ import { record } from './contents.js';
 import { clamp } from './math.js';
 
 export const SHARE = [['m3-s1', '0–20%'], ['m3-s2', '20–40%'], ['m3-s3', '40–60%'], ['m3-s4', '60–80%'], ['m3-s5', '80–100%']];
+/** colour of a surface for a status word */
+const PAINT = { ok: 'sv-0', warn: 'sv-1', crit: 'sv-3', neutral: 'cs-0' };
 const five = (v) => 'm3-s' + (1 + clamp(Math.floor(v * 5 + 1e-9), 0, 4)), tot = (L, k) => L.reduce((s, r) => s + (r[k] || 0), 0), div = (a, b) => (b ? a / b : null), gi = (d) => GRP.findIndex((g) => g[2].test(d || ''));
 const by = (L, f) => { const m = new Map(); L.forEach((r) => { const k = f(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); return [...m]; }, uniq = (L) => [...new Map(L.map((r) => [r.id, r])).values()];
 const disc = (c) => (K.B.d.disc[c] || {}).disc_name || c || 'Other', n0 = (v) => F.num(v, 0), many = (n, a, b) => n0(n) + ' ' + (n === 1 ? a : b || a + 's');
@@ -20,8 +22,8 @@ export const STAT = {
     split: (L) => by(L, (r) => r.disc + '|' + r.uom).map(([k, Q]) => { const q = tot(Q, 'q'), i = tot(Q, 'i'), v = (i - tot(Q, 'i4')) / 4, [d, u] = k.split('|'); return { n: disc(d) + ', ' + u, v: n0(i) + ' of ' + n0(q), a: i / q, w: tot(Q, 'w'), s: i >= q * 0.9995 ? 'Complete' : v > 0 ? n0(v) + ' ' + u + ' a week, ' + many(Math.ceil((q - i) / v), 'week') + ' left at this rate' : 'Nothing installed in the last 4 weeks' }; }).sort((a, b) => b.w - a.w),
   },
   mh: {
-    t: 'Manhours and productivity', h: 'PI', g: 1, key: ['', 'Productivity index, by area and discipline', [['ok', '≥ 0.95'], ['warn', '0.85–0.95'], ['crit', '< 0.85'], ['neutral', 'No hours booked']]], note: 'PI = earned hours ÷ spent direct hours. Hours are booked per work package and shared between its areas by earned hours. Bar: earned, mark: spent, both of the budget.',
-    sum: (L) => ({ b: tot(L, 'b'), e: tot(L, 'e'), a: tot(L, 'a'), e4: tot(L, 'e4'), a4: tot(L, 'a4') }), see: (t) => { const i = div(t.e, t.a), j = div(t.e4, t.a4), r = i == null ? 'neutral' : K.B.X.ragPI(i); return { v: i == null ? '–' : F.num(i, 2), s: n0(t.e) + ' h earned, ' + n0(t.a) + ' h spent' + (j == null ? '' : ', last 4 weeks ' + F.num(j, 2)), a: div(t.e, t.b), p: div(t.a, t.b), c: r, r, o: i ?? 9 }; },
+    t: 'Manhours and productivity', h: 'PI', g: 1, key: ['', 'Productivity index, by area and discipline', [['sv-0', '≥ 0.95'], ['sv-1', '0.85–0.95'], ['sv-3', '< 0.85'], ['cs-0', 'No hours booked']]], note: 'PI = earned hours ÷ spent direct hours. Hours are booked per work package and shared between its areas by earned hours. Bar: earned, mark: spent, both of the budget.',
+    sum: (L) => ({ b: tot(L, 'b'), e: tot(L, 'e'), a: tot(L, 'a'), e4: tot(L, 'e4'), a4: tot(L, 'a4') }), see: (t) => { const i = div(t.e, t.a), j = div(t.e4, t.a4), r = i == null ? 'neutral' : K.B.X.ragPI(i); return { v: i == null ? '–' : F.num(i, 2), s: n0(t.e) + ' h earned, ' + n0(t.a) + ' h spent' + (j == null ? '' : ', last 4 weeks ' + F.num(j, 2)), a: div(t.e, t.b), p: div(t.a, t.b), c: PAINT[r], r, o: i ?? 9 }; },
     split: (L) => by(L, (r) => r.disc).map(([d, Q]) => { const t = STAT.mh.sum(Q), v = STAT.mh.see(t); return { n: disc(d), v: 'PI ' + v.v, s: n0(t.e) + ' earned, ' + n0(t.a) + ' spent of ' + n0(t.b) + ' h', a: v.a, p: v.p, r: v.r, w: t.b }; }).sort((a, b) => b.w - a.w),
   },
   itr: {
@@ -30,13 +32,13 @@ export const STAT = {
     split: (L) => by(L, (r) => r.id).map(([id, Q]) => { const t = STAT.itr.sum(Q), v = STAT.itr.see(t); return { n: Q[0].n || id, v: v.v, s: id + ' · ' + v.s, a: v.a, p: v.p, r: v.r, w: t.aS }; }).sort((a, b) => b.w - a.w),
   },
   pun: {
-    t: 'Punch items', h: 'Open', key: ['', 'Open punch items, by area', [['ok', 'None'], ['dv-n1', '1–5'], ['dv-n2', '6–10'], ['dv-n3', '11–20'], ['dv-n4', '> 20']]], note: 'Open at the data date. A must be closed before mechanical completion, B before start-up.',
-    sum: (L) => ({ n: L.length, A: L.filter((r) => r.cat === 'A').length, B: L.filter((r) => r.cat === 'B').length, late: tot(L, 'late') }), see: (t) => ({ v: n0(t.n), s: t.n ? n0(t.A) + ' A, ' + n0(t.B) + ' B, ' + n0(t.late) + ' past the target date' : 'Nothing open', c: t.n ? 'dv-n' + (t.n > 20 ? 4 : t.n > 10 ? 3 : t.n > 5 ? 2 : 1) : 'ok', r: t.A ? 'crit' : t.n ? 'warn' : 'ok', o: -t.n }), none: 1,
+    t: 'Punch items', h: 'Open', key: ['', 'Open punch items, by area', [['sv-0', 'None'], ['sv-1', '1–5'], ['sv-2', '6–10'], ['sv-3', '11–20'], ['sv-4', '> 20']]], note: 'Open at the data date. A must be closed before mechanical completion, B before start-up.',
+    sum: (L) => ({ n: L.length, A: L.filter((r) => r.cat === 'A').length, B: L.filter((r) => r.cat === 'B').length, late: tot(L, 'late') }), see: (t) => ({ v: n0(t.n), s: t.n ? n0(t.A) + ' A, ' + n0(t.B) + ' B, ' + n0(t.late) + ' past the target date' : 'Nothing open', c: 'sv-' + (t.n > 20 ? 4 : t.n > 10 ? 3 : t.n > 5 ? 2 : t.n ? 1 : 0), r: t.A ? 'crit' : t.n ? 'warn' : 'ok', o: -t.n }), none: 1,
     split: (L) => { const m = by(L, (r) => r.cat).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([c, Q]) => ({ n: 'Category ' + c, v: n0(Q.length), c: Q.length, s: n0(tot(Q, 'late')) + ' past the target date' })), d = by(L, (r) => r.disc).map(([c, Q]) => ({ n: disc(c), v: n0(Q.length), c: Q.length })).sort((a, b) => b.c - a.c), x = Math.max(...m.concat(d).map((q) => q.c)); return m.concat(d).map((q) => Object.assign(q, { a: q.c / x })); },
   },
   ndt: {
-    t: 'Welding', h: 'Rejects', key: ['', 'Rejected welds in the last 4 weeks, by area', [['ok', '≤ 2%'], ['warn', '2–5%'], ['crit', '> 5%'], ['neutral', 'No welds tested']]], note: 'Rejected ÷ tested welds of the last 4 weeks. Target 2%.',
-    sum: (L) => ({ t: tot(L, 't'), r: tot(L, 'r'), t4: tot(L, 't4'), r4: tot(L, 'r4') }), see: (t) => { const v = div(t.r4, t.t4), c = v == null ? 'neutral' : v <= 0.02 ? 'ok' : v <= 0.05 ? 'warn' : 'crit'; return { v: v == null ? '–' : pc(v), s: n0(t.r4) + ' of ' + n0(t.t4) + ' tested welds in 4 weeks, ' + pc(div(t.r, t.t)) + ' since the start', c, r: c, o: v == null ? 9 : -v }; },
+    t: 'Welding', h: 'Rejects', key: ['', 'Rejected welds in the last 4 weeks, by area', [['sv-0', '≤ 2%'], ['sv-1', '2–5%'], ['sv-3', '> 5%'], ['cs-0', 'No welds tested']]], note: 'Rejected ÷ tested welds of the last 4 weeks. Target 2%.',
+    sum: (L) => ({ t: tot(L, 't'), r: tot(L, 'r'), t4: tot(L, 't4'), r4: tot(L, 'r4') }), see: (t) => { const v = div(t.r4, t.t4), c = v == null ? 'neutral' : v <= 0.02 ? 'ok' : v <= 0.05 ? 'warn' : 'crit'; return { v: v == null ? '–' : pc(v), s: n0(t.r4) + ' of ' + n0(t.t4) + ' tested welds in 4 weeks, ' + pc(div(t.r, t.t)) + ' since the start', c: PAINT[c], r: c, o: v == null ? 9 : -v }; },
     split: (L) => { const Q = by(L, (r) => r.id).map(([id, q]) => { const t = STAT.ndt.sum(q), v = STAT.ndt.see(t); return { n: id.replace(/_/g, ' ').replace(/^PIPE /, 'Piping ').replace(/^STRUCT\w* ?/, 'Structure '), v: v.v, x: div(t.r4, t.t4) || 0, r: v.r, s: v.s }; }).sort((a, b) => b.x - a.x), m = Math.max(0.05, ...Q.map((q) => q.x)); return Q.map((q) => Object.assign(q, { a: q.x / m, p: 0.02 / m })); },
   },
   doc: {
@@ -90,7 +92,7 @@ function rows(m) {
   const B = K.B, D = B.st || (B.st = {}); if (D[m] !== undefined) return D[m]; D[m] = null; B.vals = {};
   LOAD[m](B, B.X, B.X.inK(B.scope), K).then((L) => { L.forEach((r) => { if (STAT[m].g) r.g = gi(r.disc); }); D[m] = L; }, () => { D[m] = []; }).then(() => { if (!K || K.B !== B) return; B.vals = {}; if (K.news) K.news(); clearTimeout(B.tm); B.tm = setTimeout(() => { if (K && K.B === B) fresh(S.mode === m); }, 50); }); return null;
 }
-const fresh = (all) => { if (all) { paint(); values(); callouts(); } if (all || STAT[S.mode]) legend(); if (S.u ? S.tab === 'stat' || S.tab === 'items' : S.side === 'stat' || STAT[S.mode]) info(); };
+const fresh = (all) => { if (all) paint(); if (all || S.site) { values(); callouts(); } if (all || STAT[S.mode]) legend(); if (S.u ? S.tab === 'stat' || S.tab === 'items' : S.side === 'stat' || STAT[S.mode]) info(); else if (S.site && (S.u ? S.tab : S.side) === 'site') info(); };
 /** a figure of the project (k = ''), a facility or an area; g = one discipline group. null = nothing in the tables */
 function val(m, k, g) {
   const L = rows(m), B = K.B, id = m + k + (g ?? ''); if (!L) return null; if (id in B.vals) return B.vals[id]; const Q = pick(m, k, g), q = STAT[m];
@@ -99,7 +101,7 @@ function val(m, k, g) {
 const pick = (m, k, g) => rows(m).filter((r) => (!k || inUnit(r.u || '', k)) && (g == null || r.g === g));
 /** totals and rows of a figure for the spoken status; null while they are loading */
 export const rowsOf = (m, k) => (rows(m) ? pick(m, k) : null), total = (m, k) => { const L = rowsOf(m, k); return L && STAT[m].sum(L); };
-export const statTone = (m, o) => { const v = (STAT[m].g && o.k && val(m, o.u, groupOf(o))) || val(m, o.u); return v ? v.c : 'neutral'; };
+export const statTone = (m, o) => { const v = (STAT[m].g && o.k && val(m, o.u, groupOf(o))) || val(m, o.u); return v ? v.c : 'cs-0'; };
 export const statHead = (m) => [STAT[m].h, (x, w, k) => { const v = val(m, k === 'ALL' ? '' : k); return v ? [v.v, v.o, v.r || ''] : ['–', 99, '']; }];
 /** open punch items of one tag; null = not known (yet) */
 export const punchOf = (tag) => { const L = rows('pun'); return L && K.B.pun ? L.filter((r) => r.tag === tag).length : null; };

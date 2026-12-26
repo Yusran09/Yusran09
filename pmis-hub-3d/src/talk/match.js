@@ -44,6 +44,9 @@ export const Q = [
 export const DO = [
   ['review', 'Start the weekly review', 'Mulai rapat mingguan'],
   ['report', 'Make the weekly report', 'Buat laporan mingguan'],
+  ['book', 'Print the detailed delay report', 'Cetak laporan delay detail'],
+  ['cause', 'Show the procurement delays on the model', 'Tampilkan delay procurement di model'],
+  ['site', 'Show what stands on site today', 'Tampilkan kondisi lapangan hari ini'],
   ['recover', 'Pull {place} forward by two weeks', 'Percepat {place} dua minggu'],
   ['week', 'Show the changes of this week on the model', 'Tampilkan perubahan minggu ini di model'],
   ['note', 'Note: the yard adds a second shift', 'Catat: yard menambah shift kedua'],
@@ -175,12 +178,21 @@ export function terms(s, now = new Date()) {
   };
   date(); owner(); if (!due) date(); t = t.replace(/[\s,;:-]+$/, ''); return { t: t && t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.'), who, due };
 }
+/* the phase of the work that is named, words for being late, and the ways to ask for the site as it is */
+const PHASE = { e: /\b(?:engineering|eng?gin[a-z]*|[ei]njinering|desain|design|rekayasa)\b/, p: /\b(?:procure?men[a-z]*|prok[uy]r[a-z]*|pengadaan)\b/, c: /\b(?:constr?[au]ction|konstruksi|kontruksi)\b/, i: /\b(?:installation|instalasi|pemasangan)\b/, k: /\b(?:commissioning|komis+ion[a-z]*)\b/ }, LATE = /\b(?:[a-z]*delay[a-z]*|dilay[a-z]*|[a-z]*lambat[a-z]*|telat|mundur|late|behind|(?:ter|ke|di)tahan|held)\b/;
+const REAL = /\b(?:kondisi (?:(?:aktual|nyata|terkini|terakhir|real) )?(?:di )?(?:lapangan|site)|kondisi (?:aktual|nyata|real)|(?:model|situasi) (?:di )?(?:lapangan|site|aktual)|(?:actual )?site (?:model|condition|as it is|today|now)|(?:condition|status) on site|as built|yang (?:sudah |telah )?(?:terpasang|terbangun|berdiri)|what (?:stands|is (?:standing|built|installed|on site)))\b/;
+const STANDS = /^(?:(?:apa|mana)(?: saja| aja)?|(?:area|modul|blok) (?:apa|mana)(?: saja| aja)?) yang (?:sudah|telah) (?:terpasang|terbangun|berdiri)\b|^what (?:stands|is (?:standing|built|installed)) (?:on (?:the )?site|in the field|today|now)\b/;
 function order(raw, t, d) {
   const N = /^\W*(?:(?:tolong|please|coba|oke?|okay|hai|hey)\W+)*(?:catat(?:kan|in)?|tulis(?:kan|in)?|note(?:\s+down)?|write\s+down|record)\b\W*(?:(?:keputusan(?:nya)?|the|decisions?|that|bahwa|ini|this|a|baru|new)\b\W*)*([\s\S]*)$/i.exec(raw), has = (r) => r.test(t), ask = ASK.test(t);
   if (N) { const p = N[1] && place(N[1], norm(N[1]), d); return Object.assign({ do: 'note', p: p && !p.many ? p : null }, terms(N[1])); }
   if (has(/^(?:lanjut(?:kan)?|teruskan|langkah berikutnya|berikutnya|next(?: step)?|go on|continue)$/)) return { do: 'next' }; if (has(/^(?:kembali|sebelumnya|langkah sebelumnya|back|go back|previous(?: step)?)$/)) return { do: 'back' };
   if (has(/\b(?:hapus|reset|batal(?:kan)?|kembalikan|bersihkan|clear|undo|remove|delete)\b.*\b(?:simulasi(?:nya)?|simulation|recovery)\b/)) return { do: 'clear' };
-  if (!ask && has(/\b(?:buat|bikin|cetak|siapkan|unduh|download|print|make|create|generate|prepare|export|ekspor|simpan|save|give me|kasih)[a-z]*\b.*\b(?:laporan(?:nya)?|report|pdf)\b/) && !has(/\b(?:singkat|bulanan|monthly|short)\b/)) return { do: 'report' };
+  const ph = Object.keys(PHASE).find((k) => PHASE[k].test(t)) || '', at = (o) => { const p = place(raw, t, d); return Object.assign(o, { p, many: p && p.many }); };
+  if (!ask && has(/\b(?:buat|bikin|cetak|siapkan|unduh|download|print|make|create|generate|prepare|export|ekspor|simpan|save|give me|kasih)[a-z]*\b.*\b(?:laporan(?:nya)?|report|pdf|lembar(?:an)?|sheets?)\b/) && !has(/\b(?:singkat|bulanan|monthly|short|excel)\b/)) {
+    if (has(/\b(?:mingguan|weekly|rapat|meeting|satu halaman|one page)\b/)) return { do: 'report' }; const o = at({ do: 'book', ph }); return o.p || ph || has(LATE) || has(/\b(?:detail[a-z]*|rinci[a-z]*|lengkap|full|complete|per (?:area|block|blok|modul|module|fase|phase)|each|every|setiap|tiap|lembar(?:an)?|sheets?)\b/) ? o : { do: 'report' };
+  }
+  if (has(/\b(?:model desain|desain model|design model)\b/) && (has(SHOW) || has(/\b(?:kembali|balik|back|switch|ganti)[a-z]*\b/))) return { do: 'site', off: true }; if ((!ask && has(SHOW) && has(REAL)) || has(STANDS)) return at({ do: 'site' });
+  if (!ask && has(SHOW) && ((ph && has(LATE)) || (has(/\b(?:penyebab(?:nya)?|sebab(?:nya)?|causes?)\b/) && has(/\b(?:model|3d|3 d)\b/))) || ph && has(LATE) && has(/^(?:area|blok|block|modul|module|bagian|which|yang)\b.*\b(?:mana|which|areas?|modules?|blocks?)\b.*\b(?:karena|gara gara|akibat|because of|due to|held by|(?:ter|ke|di)tahan)\b/)) return at({ do: 'cause', ph });
   const n = span(t), fast = has(FAST); if (fast || (SOON.test(t) && IF.test(t))) { const p = place(raw, t.replace(/\b(?:forward|ahead)\b/g, ' '), d) || place(raw, t, d); if (fast || p || n) return { do: 'recover', p, days: n, many: p && p.many }; }
   const dec = /\b(?:keputusan(?:nya)?|decisions?)\b/, meet = /\b(?:rapat(?:nya)?|meeting|review)\b/; if (has(dec) && !has(/\b(?:pending|menunggu|tertunda|waiting|vo|claims?|klaim)\b/) && (has(meet) || (!ask && has(SHOW)))) return { do: 'agreed' };
   if (has(/\b(?:weekly review|weekly meeting|rapat mingguan|review mingguan|rapat progres)\b/) && !ask || has(/\b(?:mulai|jalankan|buka|pimpin|start|begin|run|open|lead)[a-z]*\b.*\b(?:rapat(?:nya)?|meeting|review)\b/)) return { do: 'review' };

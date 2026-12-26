@@ -23,9 +23,9 @@ const f = (v) => String(+(+v).toFixed(2)), rgb = (c) => c.map((v) => f(v)).join(
 
 /** o = {title, w, h}; colours are [r, g, b] from 0 to 1 */
 export function pdf(o) {
-  const W = o.w || 595.28, H = o.h || 841.89, pages = [], pics = []; let C = null;
+  const W = o.w || 595.28, H = o.h || 841.89, pages = [], pics = [], marks = []; let C = null;
   const D = {
-    W, H, page() { pages.push((C = [])); return D; },
+    W, H, get n() { return pages.length; }, page() { pages.push((C = [])); C.jump = []; C.pic = []; return D; },
     /** one line of text; y = its baseline; a = left, right or centre; w = shorten to this width */
     text(s, x, y, q) {
       q = q || {}; const z = q.size || 9, b = !!q.bold, t = q.w ? fit(s, q.w, z, b) : s, c = codes(t, b); if (!c.length) return x; const n = c.reduce((m, k) => m + k[1], 0) * (z / 1000), X = q.a === 'right' ? x - n : q.a === 'centre' ? x - n / 2 : x;
@@ -37,16 +37,28 @@ export function pdf(o) {
     /** a line through points; o = {c colour, w width, dash [on, off], fill colour of the area it encloses} */
     poly(P, o) { const d = P.map((p, i) => f(p[0]) + ' ' + f(H - p[1]) + (i ? ' l' : ' m')).join(' '); if (o.fill) C.push(rgb(o.fill) + ' rg ' + d + ' h f'); if (o.c) C.push('q 1 J 1 j ' + f(o.w || 1) + ' w ' + rgb(o.c) + ' RG ' + (o.dash ? '[' + o.dash.map(f).join(' ') + '] 0 d 0 J ' : '') + d + ' S Q'); },
     box(x, y, w, h, c, e) { if (w <= 0 || h <= 0) return; C.push((c ? rgb(c) + ' rg ' : '') + (e ? '0.5 w ' + rgb(e) + ' RG ' : '') + f(x) + ' ' + f(H - y - h) + ' ' + f(w) + ' ' + f(h) + ' re ' + (c && e ? 'B' : c ? 'f' : 'S')); },
-    picture(p, x, y, w, h) { pics.push(p); C.push('q ' + f(w) + ' 0 0 ' + f(h) + ' ' + f(x) + ' ' + f(H - y - h) + ' cm /P' + pics.length + ' Do Q'); },
+    picture(p, x, y, w, h) { pics.push(p); C.pic.push(pics.length); C.push('q ' + f(w) + ' 0 0 ' + f(h) + ' ' + f(x) + ' ' + f(H - y - h) + ' cm /P' + pics.length + ' Do Q'); },
+    /** a place on this page that leads to another one, n from 0 */
+    jump(x, y, w, h, n) { C.jump.push([x, y, w, h, n]); },
+    /** an entry in the list that the reader shows beside the pages, for this page; sub = below the last main entry */
+    mark(t, sub) { marks.push({ t, p: pages.length - 1, sub: !!sub, L: [] }); },
+    /** the file with its texts packed, where the browser can do that */
+    async file() {
+      if (typeof CompressionStream !== 'function') return D.bytes(); const zip = (c) => new Response(new Blob([Uint8Array.from(c.join('\n'), (s) => s.charCodeAt(0) & 255)]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer(); return D.bytes((await Promise.all(pages.map(zip))).map((b) => new Uint8Array(b)));
+    },
     /** the file */
-    bytes() {
+    bytes(Z) {
       const raw = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255), out = [raw('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n')], at = []; let n = out[0].length; const add = (b) => { out.push(b); n += b.length; }, obj = (i, ...L) => { at[i] = n; add(raw(i + ' 0 obj\n')); L.forEach((b) => add(typeof b === 'string' ? raw(b) : b)); add(raw('\nendobj\n')); };
-      const P0 = 6, S0 = P0 + pages.length, I0 = S0 + pages.length, all = I0 + pics.length, str = (s) => '(' + codes(s).map((k) => (k[0] === 150 ? '-' : k[0] > 126 ? '' : /[()\\]/.test(String.fromCharCode(k[0])) ? '\\' + String.fromCharCode(k[0]) : String.fromCharCode(k[0]))).join('') + ')', d = new Date(), two = (v) => String(v).padStart(2, '0');
-      obj(1, '<< /Type /Catalog /Pages 2 0 R /Lang (en) /ViewerPreferences << /DisplayDocTitle true >> >>'); obj(2, '<< /Type /Pages /Count ' + pages.length + ' /Kids [' + pages.map((_, i) => P0 + i + ' 0 R').join(' ') + '] >>');
+      const P0 = 6, S0 = P0 + pages.length, I0 = S0 + pages.length, O0 = I0 + pics.length, all = O0 + (marks.length ? marks.length + 1 : 0), str = (s) => '(' + codes(s).map((k) => (k[0] === 150 ? '-' : k[0] > 126 ? '' : /[()\\]/.test(String.fromCharCode(k[0])) ? '\\' + String.fromCharCode(k[0]) : String.fromCharCode(k[0]))).join('') + ')', d = new Date(), two = (v) => String(v).padStart(2, '0');
+      obj(1, '<< /Type /Catalog /Pages 2 0 R /Lang (en) /ViewerPreferences << /DisplayDocTitle true >>' + (marks.length ? ' /Outlines ' + O0 + ' 0 R /PageMode /UseOutlines' : '') + ' >>'); obj(2, '<< /Type /Pages /Count ' + pages.length + ' /Kids [' + pages.map((_, i) => P0 + i + ' 0 R').join(' ') + '] >>');
       obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
       obj(5, '<< /Title ' + str(o.title || '') + ' /Creator (ADH PMIS Hub) /CreationDate (D:' + d.getUTCFullYear() + two(d.getUTCMonth() + 1) + two(d.getUTCDate()) + two(d.getUTCHours()) + two(d.getUTCMinutes()) + two(d.getUTCSeconds()) + 'Z) >>');
-      pages.forEach((_, i) => obj(P0 + i, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f(W) + ' ' + f(H) + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>' + (pics.length ? ' /XObject << ' + pics.map((_, k) => '/P' + (k + 1) + ' ' + (I0 + k) + ' 0 R').join(' ') + ' >>' : '') + ' >> /Contents ' + (S0 + i) + ' 0 R >>'));
-      pages.forEach((c, i) => { const s = raw(c.join('\n')); obj(S0 + i, '<< /Length ' + s.length + ' >>\nstream\n', s, '\nendstream'); }); pics.forEach((p, i) => obj(I0 + i, '<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.data.length + ' >>\nstream\n', p.data, '\nendstream'));
+      pages.forEach((c, i) => obj(P0 + i, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f(W) + ' ' + f(H) + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>' + (c.pic.length ? ' /XObject << ' + c.pic.map((k) => '/P' + k + ' ' + (I0 + k - 1) + ' 0 R').join(' ') + ' >>' : '') + ' >>' + (c.jump.length ? ' /Annots [' + c.jump.filter((j) => j[4] < pages.length).map(([x, y, w, h, n]) => '<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [' + [x, H - y - h, x + w, H - y].map(f).join(' ') + '] /Dest [' + (P0 + n) + ' 0 R /Fit] >>').join(' ') + ']' : '') + ' /Contents ' + (S0 + i) + ' 0 R >>'));
+      pages.forEach((c, i) => { const s = Z ? Z[i] : raw(c.join('\n')); obj(S0 + i, '<< /Length ' + s.length + (Z ? ' /Filter /FlateDecode' : '') + ' >>\nstream\n', s, '\nendstream'); }); pics.forEach((p, i) => obj(I0 + i, '<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.data.length + ' >>\nstream\n', p.data, '\nendstream'));
+      if (marks.length) {
+        const top = []; marks.forEach((m, i) => { m.o = O0 + 1 + i; if (m.sub && top.length) top[top.length - 1].L.push(m); else top.push(m); }); const list = (L, up) => L.forEach((m, i) => obj(m.o, '<< /Title ' + str(m.t) + ' /Parent ' + up + ' 0 R' + (i ? ' /Prev ' + L[i - 1].o + ' 0 R' : '') + (L[i + 1] ? ' /Next ' + L[i + 1].o + ' 0 R' : '') + (m.L.length ? ' /First ' + m.L[0].o + ' 0 R /Last ' + m.L[m.L.length - 1].o + ' 0 R /Count ' + m.L.length : '') + ' /Dest [' + (P0 + m.p) + ' 0 R /Fit] >>'));
+        obj(O0, '<< /Type /Outlines /First ' + top[0].o + ' 0 R /Last ' + top[top.length - 1].o + ' 0 R /Count ' + marks.length + ' >>'); list(top, O0); top.forEach((m) => list(m.L, m.o));
+      }
       const x = n; add(raw('xref\n0 ' + all + '\n0000000000 65535 f \n' + at.slice(1).map((v) => String(v).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size ' + all + ' /Root 1 0 R /Info 5 0 R >>\nstartxref\n' + x + '\n%%EOF\n')); const r = new Uint8Array(n); let k = 0; for (const b of out) { r.set(b, k); k += b.length; } return r;
     },
   };

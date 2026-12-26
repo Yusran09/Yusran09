@@ -1,7 +1,7 @@
 /* One area of the vessel in full detail: steelwork, pipework, electrical and safety of a topsides module. The large parts stand exactly where
    the light model of fpso.js has them, so the detailed area can take its place while somebody looks at it. */
 import { plant, TYPE } from './plant.js';
-import { sub, norm, len, clamp } from './math.js';
+import { sub, norm, len, clamp, step } from './math.js';
 
 /** letters and digits as 5 x 7 points (one base-32 digit per row), for area codes and tag numbers on boards */
 const FONT = Object.fromEntries('0ehjlphe 14c4444e 2eh1248v 3v2421he 426aiv22 5vgu11he 668guhhe 7v124888 8ehhehhe 9ehhf12c Aehhvhhh Buhhuhhu Cehggghe Dsihhhis Evgguggv Fvgguggg Gehgnhhf Hhhhvhhh Ie44444e J722222ic Khikokih Lggggggv Mhrllhhh Nhhpljhh Oehhhhhe Puhhuggg Qehhhlid Ruhhukih Sfgge11u Tv444444 Uhhhhhhe Vhhhhha4 Whhhllla Xhha4ahh Yhhha444 Zv1248gv -000v000 /11248gg'.split(' ').map((s) => [s[0], s.slice(1).split('').map((c) => parseInt(c, 32))]));
@@ -37,7 +37,7 @@ export function area(M, m, lo, ob, C) {
     const has = (x, y, z) => dk.some((d) => d[0] === z && x > d[1] - 0.05 && x < d[3] + 0.05 && y > d[2] - 0.05 && y < d[4] + 0.05), roof = (x, y, z) => lv.find((l) => l > z + 1 && has(x, y, l)), lvl = (z) => lv.filter((l) => l <= z + 0.4).pop() || 0;
 
     /* steel */
-    ob(u, 'str', 'Main steel', { d: 'STR' }); M.ord(rise);
+    ob(u, 'str', 'Main steel', { d: 'STR' }); M.ord(step('frame', rise));
     for (const x of gx) for (const y of gy) {
       const h = y > MW - 1 || x < 1 || x > ML - 1 ? top : Math.min(L2, Math.max(top, 0)); M.mat(m.steel, 252, 45).cls(0).sec([x, y, -0.6], [x, y, h], 0.62, 0.5, 0.036, X); M.cls(3); for (const z of lv) if (z <= h) for (const e of [-0.14, -0.95]) M.cube(x, y, z + e, 0.6, 0.5, 0.03);
       if (y !== MW / 2) { M.mat(m.steel, 232, 45).cls(0); bar([x, y, DZ - ZB], [x, y, -0.95], 0.6, 20); M.cls(1); bar([x, y, DZ - ZB], [x, y, DZ - ZB + 0.07], 1.05, 20); bar([x, y, -1.02], [x, y, -0.92], 0.85, 20); M.cls(2); for (let k = 0; k < 8; k++) { const a = k * 0.7854, c = Math.cos(a), s = Math.sin(a); M.beam([x + c * 0.78, y + s * 0.78, DZ - ZB], [x + c * 0.62, y + s * 0.62, DZ - ZB + 1.1], 0.03, 0.34); } }
@@ -45,14 +45,14 @@ export function area(M, m, lo, ob, C) {
     }
     for (const z of lv) { M.mat(m.steel, 255, 45).cls(0); for (const y of gy) M.sec([0, y, z - 0.54], [ML, y, z - 0.54], 0.86, 0.42, 0.03); for (const x of gx) M.sec([x, 0, z - 0.54], [x, MW, z - 0.54], 0.86, 0.42, 0.03); M.mat(m.steel, 240, 45).cls(3); for (const y of gy) for (let x = 1.45; x < ML; x += 2.07) for (const s of [-1, 1]) M.cube(x, y + s * 0.115, z - 0.94, 0.02, 0.19, 0.8); }
     const brace = (a, b) => { const d = norm(sub(b, a)); M.mat(m.steel, 250, 45).cls(0); bar(at(a, d, 0.5), at(b, d, -0.5), 0.17, 14); M.cls(2); for (const [p, s] of [[a, 1], [b, -1]]) { bar(at(p, d, s * 0.42), at(p, d, s * 0.55), 0.21, 14); M.mat(m.steel, 238, 45); if (Math.abs(d[1]) < 0.01) M.cube(p[0] + s * d[0] * 0.35, p[1], p[2] + s * d[2] * 0.1 - 0.3, 1.1, 0.03, 0.8); else M.cube(p[0], p[1] + s * d[1] * 0.35, p[2] + s * d[2] * 0.1 - 0.3, 0.03, 1.1, 0.8); } };
-    if (top) { for (const [a, b] of [[0, 1], [2, 3]]) { const y = MW - 0.45; brace([gx[a], y, 0], [gx[b], y, L2 - 1]); if (top >= L3) brace([gx[b], y, L2], [gx[a], y, L3 - 1]); } for (const x of [gx[0], gx[3]]) { brace([x, gy[1], 0], [x, gy[2], L2 - 1]); if (top >= L3) brace([x, gy[2], L2], [x, gy[1], L3 - 1]); } }
+    M.ord(step('brace', rise)); if (top) { for (const [a, b] of [[0, 1], [2, 3]]) { const y = MW - 0.45; brace([gx[a], y, 0], [gx[b], y, L2 - 1]); if (top >= L3) brace([gx[b], y, L2], [gx[a], y, L3 - 1]); } for (const x of [gx[0], gx[3]]) { brace([x, gy[1], 0], [x, gy[2], L2 - 1]); if (top >= L3) brace([x, gy[2], L2], [x, gy[1], L3 - 1]); } }
     // lifting beams with trolley and hook under the decks
     for (const z of lv) if (z) for (const y of [MW - 4.2]) if (has(ML / 2, y, z)) { M.mat(m.yel, 245, 60).cls(0).sec([2, y, z - 1.16], [ML - 2, y, z - 1.16], 0.36, 0.2, 0.02); const x = 9 + z; M.mat(m.dark, 250, 80).cls(2).cube(x, y, z - 1.75, 0.5, 0.36, 0.4); M.mat(m.chain, 255, 90).cls(3); bar([x, y, z - 2.7], [x, y, z - 1.7], 0.02, 5); M.mat(m.yel, 255, 80).cube(x, y, z - 2.95, 0.2, 0.12, 0.28); }
 
-    ob(u, 'str', 'Decks and gratings', { d: 'STR' }); M.ord(rise); for (const d of dk) deck(d[1], d[2], d[3], d[4], d[0], d[0] === 0); deck(0, MW, ML, MW + 1.5, 0, 0, 0); M.mat(m.steel, 245, 45).cls(1); for (let x = 1.4; x < ML; x += 4.4) { M.sec([x, MW, -0.24], [x, MW + 1.5, -0.24], 0.24, 0.14, 0.016); M.beam([x, MW, -1], [x, MW + 1.2, -0.3], 0.09, 0.09); }
+    ob(u, 'str', 'Decks and gratings', { d: 'STR' }); M.ord(step('deck', rise)); for (const d of dk) deck(d[1], d[2], d[3], d[4], d[0], d[0] === 0); deck(0, MW, ML, MW + 1.5, 0, 0, 0); M.mat(m.steel, 245, 45).cls(1); for (let x = 1.4; x < ML; x += 4.4) { M.sec([x, MW, -0.24], [x, MW + 1.5, -0.24], 0.24, 0.14, 0.016); M.beam([x, MW, -1], [x, MW + 1.2, -0.3], 0.09, 0.09); }
 
     /* handrails around every deck, with openings where stairs and ladders arrive */
-    ob(u, 'str', 'Handrails, stairs and ladders', { d: 'STR', g: 1 }); M.ord(rise); const gap = [], lad = [], land = (z, x0, x1) => { deck(x0, MW, x1, MW + 1.25, z, 0, 0); gap.push([z, 0, MW, x0, x1]); M.mat(m.steel, 240, 45).cls(1); for (const x of [x0 + 0.1, x1 - 0.1]) { M.sec([x, MW, z - 0.2], [x, MW + 1.25, z - 0.2], 0.24, 0.14, 0.016); M.beam([x, MW, z - 1.2], [x, MW + 1.1, z - 0.3], 0.09, 0.09); } hand([[x0, MW, z], [x0, MW + 0.1, z]], 0); };
+    ob(u, 'str', 'Handrails, stairs and ladders', { d: 'STR', g: 1 }); M.ord(step('rail', rise)); const gap = [], lad = [], land = (z, x0, x1) => { deck(x0, MW, x1, MW + 1.25, z, 0, 0); gap.push([z, 0, MW, x0, x1]); M.mat(m.steel, 240, 45).cls(1); for (const x of [x0 + 0.1, x1 - 0.1]) { M.sec([x, MW, z - 0.2], [x, MW + 1.25, z - 0.2], 0.24, 0.14, 0.016); M.beam([x, MW, z - 1.2], [x, MW + 1.1, z - 0.3], 0.09, 0.09); } hand([[x0, MW, z], [x0, MW + 0.1, z]], 0); };
     if (top) {
       const edge = (z) => dk.filter((d) => d[0] === z && d[4] > MW - 0.1)[0], climb = (z0, z1, x) => { const d = edge(z1); if (!d) { const e = dk.filter((q) => q[0] === z1).sort((a, b) => b[4] - a[4])[0], x1 = Math.min(e[3] - 1.4, x + 9.4); stair(x1 - 9.2, e[4] + 0.12, z0, z1, 9.2); deck(x1, e[4], x1 + 1.2, e[4] + 1.15, z1, 0, 0); hand([[x1 + 1.2, e[4], z1], [x1 + 1.2, e[4] + 1.15, z1], [x1, e[4] + 1.15, z1]], 0); gap.push([z1, 0, e[4], x1, x1 + 1.2]); return x; } const ar = x + 10 > d[1] && x + 11.2 < d[3] ? 1 : x + 10 <= d[1] ? 2 : 0; if (ar) { const x1 = x + 10, x2 = ar > 1 ? d[1] + 1.3 : x1 + 1.3; stair(x, MW + 0.15, z0, z1, 10); land(z1, x1, x2); hand([[x1 + (z1 < top ? 1.3 : 0), MW + 1.25, z1], [x2, MW + 1.25, z1], [x2, MW, z1]].slice(z1 < top && ar < 2 ? 2 : 0), 0); return x2; } const x1 = d[3] - 0.1; stair(x1 + 9.4, MW + 0.15, z0, z1, -9.4); land(z1, x1 - 1.3, x1); hand([[x1 - 1.3, MW, z1], [x1 - 1.3, MW + 1.25, z1], [x1, MW + 1.25, z1]], 0); return x1; };
       let x = 4; lv.slice(1).forEach((z, i) => { x = climb(lv[i], z, i ? Math.min(x, 16) : x); });

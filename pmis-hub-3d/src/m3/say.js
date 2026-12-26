@@ -58,7 +58,7 @@ export const step = (d) => { if (!V || !V.rv) return; if (!d) return grown(); co
 export function picked(how) { if (own) return; if (V && V.rv) return rest(); if (auto && S.u) play([here()]); else if (V && how !== 'walk' && (V.round || S.u)) stop(); }
 /** the colours were chosen by hand: they stay */
 export const taken = () => { if (V) { V.free = 1; if (S.cue) { S.cue = null; mark(); } } };
-export const here1 = () => (V ? stop() : play(S.x ? now() : [here()]));
+export const here1 = () => { if (V) return stop(); const f = () => { if (K) play(S.x ? now() : [here()]); }; if (!S.x && S.mode === 'cause' && !K.B.full && K.tables) K.tables.then(f); else f(); };          // what holds a place needs the orders and documents too
 export function key(e) {
   if (!V) return false; const d = V.rv && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.nodeName) && { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key]; if (d) { e.preventDefault(); step(d); return true; } if (e.key === 'Escape') return V.rv && !V.held ? rest() : stop(); if (e.key !== ' ' || /^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/.test(e.target.nodeName)) return false; e.preventDefault(); if (V.held && V.stops[V.i + 1]) step(1); else toggle(); return true;
 }

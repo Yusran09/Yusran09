@@ -40,7 +40,7 @@ function period(n) {
   const rows = Object.keys(U).filter((k) => K.has[k]).map((k) => { const u = B.U[k], h = U[k], r = Object.assign(one(h), { id: k, k, n: u.name, kind: 'chg', u }); r.W = [...h.W].map(([id, g]) => { const q = one(g), s = g.b / h.b; return { id, n: (B.d.wp[id] || {}).wp_name || id, gain: q.gain * s, plan: q.plan * s, d: q.d * s }; }); return r; });
   const Q = (w.P[n] = { n, from: L[a], to: L[z], all: one(all), lim: STEPS[n] || 1, rows, by: new Map(rows.map((r) => [r.k, r])) }); for (const r of rows) r.c = tone(r1(r.d), Q.lim); rows.sort((x, y) => r1(x.d) - r1(y.d) || x.g1 - y.g1 || (x.k < y.k ? -1 : 1)); return Q;
 }
-const tone = (v, l) => (v <= -l ? 'dv-n4' : v < 0 ? 'dv-n2' : v >= l ? 'dv-p4' : v > 0 ? 'dv-p2' : 'dv-0');
+const tone = (v, l) => (v <= -l ? 'sv-3' : v < 0 ? 'sv-2' : v >= l ? 'dv-p4' : v > 0 ? 'dv-p2' : 'dv-0');
 
 /** what the project tables record as finished since a day, the most important first */
 async function finished() {
@@ -75,7 +75,7 @@ const P = () => period(N), since = () => W.done && W.done.filter((x) => x.d > P(
 export const look = (o) => (ok() ? P().by.get(o.u) : null) || { c: 'dv-0' };
 export const weight = () => 1;
 export const tagOf = (u) => { const r = ok() && P().by.get(u); return r && (r1(r.d) || (S.x.at && S.x.at.k === u)) ? { c: r.c, t: pp(r.d), d: Math.abs(r.d) } : null; };
-export const KEY = () => { const l = F.num(ok() ? P().lim : 0.5, 1).replace(/\.0$/, ''); return ['Changes', ok() ? 'Since ' + F.date(P().from) : 'Gap to the plan', [['dv-n4', l + ' pp or more worse'], ['dv-n2', 'Worse'], ['dv-0', 'No change'], ['dv-p2', 'Better'], ['dv-p4', l + ' pp or more better']]]; };
+export const KEY = () => { const l = F.num(ok() ? P().lim : 0.5, 1).replace(/\.0$/, ''); return ['Changes', ok() ? 'Since ' + F.date(P().from) : 'Gap to the plan', [['sv-3', l + ' pp or more worse'], ['sv-2', 'Worse'], ['dv-0', 'No change'], ['dv-p2', 'Better'], ['dv-p4', l + ' pp or more better']]]; };
 export const tally = (n) => { if (ok()) P().rows.forEach((r) => n[r.c]++); };
 export const hint = (q) => (!q ? '' : q.t != null ? q.t + ' to the plan' : q.d == null ? '' : pp(q.d) + ' to the plan');
 export const hit = (o) => (o && o.u && ok() && P().by.get(o.u)) || null;
@@ -99,7 +99,7 @@ function card() {
     + (w.length ? '<h4 class="m3-why">What made the difference</h4>' + w.map((q) => '<div class="m3-wp"><span>' + esc(cut(q.n, 64)) + '</span><b>' + pp(q.d) + '</b>' + bar(q.d, mx) + '<small>gained ' + F.num(q.gain, 1) + ', planned ' + F.num(q.plan, 1) + '</small></div>').join('') : '') + '<div class="m3-card__b"><button type="button" class="ui-btn ui-btn--sm" data-xo>' + ic('external', 'sm') + 'Open the record</button><button type="button" class="ui-btn ui-btn--sm" data-xy>' + ic('m3-early', 'sm') + 'Simulate recovery</button></div>';
 }
 /** a bar from the middle: worse to the left, better to the right */
-const bar = (v, mx, c) => { const w = ((Math.min(1, Math.abs(v) / mx) * 50)).toFixed(1); return '<i class="m3-dv" aria-hidden="true"><b style="' + (v < 0 ? 'right:50%' : 'left:50%') + ';width:' + w + '%;background:var(--' + (c || (v < 0 ? 'dv-n4' : 'dv-p4')) + ')"></b></i>'; };
+const bar = (v, mx, c) => { const w = ((Math.min(1, Math.abs(v) / mx) * 50)).toFixed(1); return '<i class="m3-dv" aria-hidden="true"><b style="' + (v < 0 ? 'right:50%' : 'left:50%') + ';width:' + w + '%;background:var(--' + (c || (v < 0 ? 'sv-3' : 'dv-p4')) + ')"></b></i>'; };
 function areas() {
   const q = P(), L = q.rows.filter((r) => (S.pick ? r.c === S.pick : r1(r.d))), rest = q.rows.length - q.rows.filter((r) => r1(r.d)).length, mx = Math.max(0.1, ...q.rows.map((r) => Math.abs(r.d))), a = S.x.at;
   return '<h3 class="m3-grp__t">Areas</h3><p class="m3-sub m3-dir"><span>Behind the plan of the period</span><span>Ahead of it</span></p>' + (L.length ? '' : '<p class="m3-none">No area gained or lost against its plan.</p>') + L.map((r) => '<button type="button" class="m3-row m3-row--i m3-row--d" data-ck="' + esc(r.k) + '"' + (a && a.k === r.k ? ' aria-current="true"' : '') + '><span class="m3-row__n">' + esc(called(r.u)) + '</span><span class="m3-row__v">' + pp(r.d) + '</span>' + bar(r.d, mx, r.c) + '</button>').join('') + (!S.pick && rest ? '<p class="m3-sub">' + F.int(rest) + (rest === 1 ? ' more area' : ' more areas') + ' without a change against the plan.</p>' : '');

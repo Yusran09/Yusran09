@@ -1,5 +1,7 @@
 /* Colours and corner sizes of the hub, taken from the paint schedule of the vessel: primer grey for the page, graphite hull for text, buttons and
    the menu, crane yellow only for "you are here" and "selected", red only for behind plan or critical. No blue.
+   sv = how late (on time, up to 14, 30, 60 days, more), cs = late because of what (engineering, procurement, construction, installation, commissioning; 0 = not late), bt = built. Both sets are
+   five clearly different hues, checked for colour blindness; on the page a word or a letter always stands beside them.
    tools/d3_build.py writes these values into every token block of the hub (screen light, screen dark, paper, print). Tokens not named here keep their value. */
 .light{
 --bg:#EAEDEB;--surface:#FFFFFF;--surface-2:#F1F4F2;--surface-3:#F8FAF9;--border:#D0D7D3;--text:#1A1F20;--text-2:#566062;
@@ -8,6 +10,7 @@
 --chart-pv:#87918D;--chart-pv-soft:#D9DFDC;--chart-actual:#1F2527;--chart-ev:#4B8B4A;--chart-ac:#7E3526;--chart-eac:#B86F00;--chart-baseline:#C9D0CC;
 --cat-1:#0A8269;--cat-2:#DB9A00;--cat-3:#96372B;--cat-4:#6CA96E;--cat-5:#B95011;--cat-6:#E88793;--cat-7:#586207;--cat-8:#BDB452;
 --dv-n4:#8E1D14;--dv-n3:#BD382B;--dv-n2:#EB9F94;--dv-n1:#F9DFDB;--dv-0:#EBEFED;--dv-p1:#D8ECDF;--dv-p2:#93CBA8;--dv-p3:#1F8455;--dv-p4:#125C3A;--dv-t3:#FFFFFF;--dv-t4:#FFFFFF;
+--sv-0:#187A44;--sv-1:#F5C800;--sv-2:#F07F00;--sv-3:#D01F1A;--sv-4:#4D1457;--sv-h:#8E130C;--cs-e:#109384;--cs-p:#F0B81A;--cs-c:#D8441C;--cs-i:#8B2A8C;--cs-k:#4A2A0C;--cs-0:#D3D9D6;--bt:#3E9A5F;
 --hairline:rgba(20,28,30,.11);--shadow-card:0 1px 0 rgba(20,28,30,.04);--shadow-raise:0 1px 2px rgba(20,28,30,.08),0 6px 18px -10px rgba(20,28,30,.24);--shadow-pop:0 2px 4px rgba(20,28,30,.08),0 18px 44px -14px rgba(20,28,30,.32);--shadow-press:inset 0 1px 2px rgba(20,28,30,.10);
 --overlay:rgba(15,20,21,.42);--topbar-bg:#FFFFFF;--glass:rgba(255,255,255,.92);--glass-strong:#FFFFFF;--glass-line:rgba(20,28,30,.12);--glass-shadow:0 1px 2px rgba(20,28,30,.08),0 6px 18px -10px rgba(20,28,30,.24);--nav-active:#343C3F;
 --side-bg:#1F2527;--side-2:#2A3134;--side-text:#F1F4F2;--side-text-2:#A9B3B0;--side-line:rgba(255,255,255,.09);
@@ -26,6 +29,7 @@
 --chart-pv:#8B9591;--chart-pv-soft:#3A4345;--chart-actual:#EEF1EF;--chart-ev:#8CC27C;--chart-ac:#B85F45;--chart-eac:#E8A33A;--chart-baseline:#454E50;
 --cat-1:#12876F;--cat-2:#D08B1C;--cat-3:#B04A43;--cat-4:#62A551;--cat-5:#A35E08;--cat-6:#D7788F;--cat-7:#576A0B;--cat-8:#A59D30;
 --dv-n4:#F0907F;--dv-n3:#B3392C;--dv-n2:#6E2C24;--dv-n1:#402421;--dv-0:#272D2F;--dv-p1:#1A3526;--dv-p2:#205139;--dv-p3:#1F7A4E;--dv-p4:#6CC795;--dv-t3:#FFFFFF;--dv-t4:#121516;
+--sv-0:#1B8A52;--sv-1:#F4D03F;--sv-2:#F39019;--sv-3:#DB3226;--sv-4:#C06AD0;--sv-h:#7A140D;--cs-e:#1BA391;--cs-p:#F5C23A;--cs-c:#E24A22;--cs-i:#B653B8;--cs-k:#7A4A1E;--cs-0:#566062;--bt:#3E9A5F;
 --hairline:rgba(255,255,255,.10);--shadow-card:none;--shadow-raise:0 6px 18px -10px rgba(0,0,0,.70);--shadow-pop:0 0 0 1px #373F41,0 20px 48px -14px rgba(0,0,0,.75);--shadow-press:inset 0 1px 2px rgba(0,0,0,.40);
 --overlay:rgba(4,6,7,.64);--topbar-bg:#1B1F21;--glass:rgba(27,31,33,.92);--glass-strong:#1B1F21;--glass-line:rgba(255,255,255,.12);--glass-shadow:0 6px 18px -10px rgba(0,0,0,.70);--nav-active:#2A3032;
 --side-bg:#0C0E0F;--side-2:#1B1F21;--side-text:#F1F4F2;--side-text-2:#9AA4A1;--side-line:rgba(255,255,255,.08);

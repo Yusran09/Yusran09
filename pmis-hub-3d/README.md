@@ -1,12 +1,14 @@
 # ADH PMIS Hub – ask the project, 3D model, section buttons and look
 
-Source of the 1.12 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds five things to the screened P8 hub:
+Source of the 1.13 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds seven things to the screened P8 hub:
 
-1. **Ask the project**: a microphone on every page. Say, type or choose one of 36 locked questions, in Indonesian or English. The answer appears at once, with figures from the project tables, and is read aloud. Seven commands work the 3D model by voice. See *Ask the project*.
+1. **Ask the project**: a microphone on every page. Say, type or choose one of 36 locked questions, in Indonesian or English. The answer appears at once, with figures from the project tables, and is read aloud. Ten commands work the 3D model by voice. See *Ask the project*.
 2. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object. Open an area to see it in full detail, list what it holds, cut through it or walk around inside. Eight statistics colour the model and rank the areas. One click on Exposure shows every section, area, block and equipment item that is late, and flies to the worst ones. A briefing reads the status of the project, a section, an area or one tag aloud while the model shows it.
-3. **The weekly review** on the model: what changed since the last report, a recovery simulation that runs through the schedule logic to first gas, the decisions with owner and due date, and a one-page PDF of all of it. See *Weekly review*.
-4. **Section buttons** on every page: one button per section instead of one long scroll. 21 pages, 93 sections. The first section of a page holds its figures and its main chart and fits one screen.
-5. **The look**: colours, corners, tiles and plain words for the whole hub, see *Colours and look*.
+3. **The site as it stands**, a second model beside the design: only what is built, installed or delivered at the data date, and where it stands, with the status in figures and a register of findings. See *The site as it stands*.
+4. **Delay analysis by phase**: every late area is held by engineering, procurement, construction, installation or commissioning, shown on the model, in the panel and in a **detailed report** of as many pages as it takes, one sheet for each block, module and area. See *Late, and because of what* and *Print and PDF*.
+5. **The weekly review** on the model: what changed since the last report, a recovery simulation that runs through the schedule logic to first gas, the decisions with owner and due date, and a one-page PDF of all of it. See *Weekly review*.
+6. **Section buttons** on every page: one button per section instead of one long scroll. 21 pages, 93 sections. The first section of a page holds its figures and its main chart and fits one screen.
+7. **The look**: colours, corners, tiles and plain words for the whole hub, see *Colours and look*.
 
 | Route | Page |
 |---|---|
@@ -14,8 +16,9 @@ Source of the 1.12 layer of the ADH PMIS Hub, the single-file front end of the p
 | `#/model/<area>` | One area, e.g. `F20-M03` (module) or `F10-Z03` (hull zone) |
 | `#/model/<area>?tag=…` · `?block=…` · `?part=…` | One equipment tag, hull block or part of that area |
 | `#/model/<area>?inside=1` | Standing inside that area |
-| `#/model?mode=…` | `model` (design model, the default), or colour by `built`, `prog`, `spi`, `delay`, `float`, `weight` or `disc` |
+| `#/model?mode=…` | `model` (design model, the default), or colour by `built`, `prog`, `spi`, `delay`, `cause`, `float`, `weight` or `disc` |
 | `#/model?view=…` | Start view, e.g. `field` (subsea) or `shore` (onshore) |
+| `#/model?show=site` · `#/model/<area>?show=site` | The site as it stands at the data date |
 | `#/model?show=exposure` | Everything that is late |
 | `#/model?show=changes` · `recovery` · `decisions` | The other views of the exposure panel |
 | `#/model?show=review` | Starts the guided weekly review |
@@ -50,12 +53,15 @@ Source of the 1.12 layer of the ADH PMIS Hub, the single-file front end of the p
 | `src/m3/inside.js` | Going inside: walking, looking, stairs, plan, touch pad |
 | `src/m3/stats.js` | The eight statistics |
 | `src/m3/expo.js` | Exposure: the panel with its four views, the four lists of what is late, the frame around one of them, the round, the workbook |
+| `src/m3/cause.js` | Late, and because of what: the phases of an area, the phase that holds it, by discipline and by item |
+| `src/m3/site.js`, `yard.js` | The site as it stands: what is there on a day and where, status, findings, workbook; the quay with its slots, laydown strips and block storage |
+| `src/m3/book.js` | The print dialog and the detailed report |
 | `src/m3/change.js` | View Changes: gained against planned in 1, 4 or 12 weeks, finished items, moved milestones |
 | `src/m3/logic.js` | Schedule logic of all contracts: activities, relations, float, the chain to a key milestone, what a pull does to it. No drawing, tested on its own |
 | `src/m3/recover.js` | View Recovery: slider, chain that decides the date, what every step can win, measures and cost |
 | `src/m3/todo.js` | View Decisions: proposals from the figures, owner, due date, shared list or list of the device |
 | `src/m3/review.js`, `command.js` | The guided weekly review, and the commands by voice |
-| `src/m3/paper.js`, `pdf.js` | The one-page report, and the small PDF writer behind it (text stays text) |
+| `src/m3/paper.js`, `pdf.js` | The one-page report, and the small PDF writer behind both reports (text stays text) |
 | `src/m3/brief.js`, `say.js` | Status of a place in sentences, and the strip that reads them with the model |
 | `src/mic.js` | The microphone button in the header; loads the question panel on the first click |
 | `src/talk/ask.js`, `src/ask.css` | The question panel: listening, typing, list of questions, answer |
@@ -70,10 +76,11 @@ Source of the 1.12 layer of the ADH PMIS Hub, the single-file front end of the p
 | `tools/d3_build.py` | Adds the layer to a hub file (text in, text out) |
 | `tools/d3_pack.py` | Packs page modules into the file |
 | `tools/d3_gates.py` | Release gates |
-| `tools/d3_testdata.py`, `d3_teststats.py` | Test data with the project coding, and the tables of the statistics |
+| `tools/d3_testdata.py`, `d3_teststats.py`, `d3_ontime.py`, `d3_sparse.py` | Test data with the project coding, the tables of the statistics, a copy in which nothing is late, and one in which the site records are still empty |
 | `tools/d3_sections.py`, `d3_act_sections.py`, `d3_act_model.py`, `d3_act_detail.py`, `d3_compare.py`, `d3_common.py` | Browser tests |
 | `tools/d3_act_voice.py`, `d3_speech.js`, `d3_questions.txt` | Tests of the questions and the voice, with a simulated microphone and simulated voices |
 | `tools/d3_act_expo.py`, `d3_late.py` | Test of the exposure against a count from the tables that uses no code of the hub |
+| `tools/d3_cause.py`, `d3_act_site.py`, `d3_act_book.py` | Cause, site condition and findings counted from the tables without any code of the hub, and the tests that compare the page and the detailed report with it |
 | `tools/d3_act_review.py`, `d3_testlogic.py`, `d3_logic.js` | Tests of changes, recovery, decisions, report, review and commands; schedule relations for the test data; the schedule logic on its own |
 | `tools/d3_act_studio.py`, `d3_mock_hub.py`, `d3_hub_gs.js`, `d3_terms.mjs` | Tests of the studio voice and of `Hub.gs` with stand-ins for the Google services; dictated decisions |
 | `docs/Daftar_Pertanyaan.md` | The locked questions with their figures, source tables and rules, and the commands (Indonesian) |
@@ -93,7 +100,7 @@ Source of the 1.12 layer of the ADH PMIS Hub, the single-file front end of the p
 - A module, a section, an area or a tag number can be asked for by name, also when spelled ("ka dua satu nol satu a"). If several match, the panel shows the choice.
 - An answer uses the same calculation as its page. Where a page weighs its items in its own way, the answer names the basis, so 98.9% by purchase order value and 80.6% on the S-curve do not sound like a contradiction. A list that does not hold all contracts is named as such.
 - A role without cost data gets no amounts, in any answer.
-- A command does what its button does, on the 3D model, from any page: start the weekly review, make the report, pull a place forward ("percepat M03 dua minggu"), show the changes of a period, note a decision with owner and due date, show the decisions, clear the simulation. No command changes progress, schedule or cost.
+- A command does what its button does, on the 3D model, from any page: start the weekly review, make the weekly page, print the detailed report or one sheet ("cetak lembar M04"), show the delays of one phase or what holds each area, show the site as it stands, pull a place forward ("percepat M03 dua minggu"), show the changes of a period, note a decision with owner and due date, show the decisions, clear the simulation. No command changes progress, schedule or cost.
 
 The questions, their parameters, source tables and the rules behind the highlights are in `docs/Daftar_Pertanyaan.md`. The build stops when a question has no answer, a command has no function, or one of them is missing in that list.
 
@@ -110,19 +117,42 @@ The colours follow the paint schedule of a vessel, so each one has one job:
 | Crane yellow | "You are here" and "selected", nothing else |
 | Red, amber, green | Status, always with a symbol and a word or figure |
 | Eight chart colours in a fixed order | Phases, disciplines, contracts |
+| Yellow, orange, red, violet | How late, on the model and in the reports: up to 14 d, 30 d, 60 d, and more. Green = on time |
+| Teal, yellow, red, purple, brown | What holds a place: engineering, procurement, construction, installation, commissioning. Always with its letter E, P, C, I, K |
+| Sand, yellow, green, dark green | Progress in five steps |
 
-To change a colour, edit its value in `src/palette.css` and build again. The build measures the contrast of both themes and stops when a text or status colour gets too weak. The chart colours were checked for colour-blind readers in both themes.
+To change a colour, edit its value in `src/palette.css` and build again. The build measures the contrast of both themes and stops when a text or status colour gets too weak. The chart colours were checked for colour-blind readers in both themes, and so were the classes of delay, the phases and the steps of progress: neighbouring steps differ in hue and in lightness, and a figure or a letter stands beside each of them.
 
 Table names and rule numbers stay in the explanations of the figures (hover or tap an indicator); headings and buttons use plain words.
 
 ## Print and PDF
 
+### On the 3D page
+
+The print button opens a choice:
+
+| Choice | What comes out |
+|---|---|
+| This view | The model as it is on the screen, with the list beside it |
+| Weekly exposure report | One page, see *Weekly review* |
+| Detailed delay report | A4 landscape, as many pages as needed. Areas are chosen by group (late, held by engineering, procurement or construction, more than 60 d, all) or one by one |
+
+The detailed report has two parts:
+
+- **Before the sheets**, each of them optional: summary with contents, how late (picture by class of delay), because of what (picture by phase), area by phase as a matrix, the late items of engineering, procurement, construction, installation and commissioning, the site condition with a picture of the second model, and the register of findings.
+- **One sheet for each block, module and area**: its picture cut free from the rest and coloured by what holds each discipline, with tags of the late items; delay by phase and by discipline; the late items with number, baseline, forecast and float; what stands on site and what was found there; the built share over time against the plan.
+
+The last page explains terms, classes and sources. The contents and the bookmarks lead to every page, the text can be searched and copied. The hub writes the file itself: about 2 seconds for a page, 4 MB for 50 pages. The dialog counts the pages before it starts and can stop half way; afterwards the model stands as before. From an opened area the dialog offers the sheet of that area alone, with all of its late items.
+
+### On the other pages
+
 The print button of a page prints all of its sections, on A4 landscape, whatever section is open. `sections.js` opens the sections, draws the rows of long tables that are normally drawn while scrolling, and puts everything back afterwards. A table prints its first 60 rows (`ROWS`) and says how many there are; the Excel export holds all of them. A table that is wider than the paper is scaled down.
 
 ## How the 3D page is laid out
 
-- **Top**: what the model shows (Model, Construction, Progress, SPI, Delay, Float, Weight, Discipline), the button Exposure, and the tools: views, layers, open hull, section, go inside, whole vessel, panel.
+- **Top**: what the model shows (Model, Construction, Progress, SPI, Delay, Cause, Float, Weight, Discipline), the button Exposure, and the tools: views, layers, open hull, section, go inside, whole vessel, panel.
 - **Scene**: the design model in its discipline colours. In the mode Construction: solid = built, red hatch = should be built by now, outline = to come. Names carry the figure of the chosen mode. The cube turns the view to a side.
+- **Design or Site**, at the upper left of the scene: the model as it is designed, or what stands there at the data date.
 - **Colour key** below the scene: figures per class; a click shows only that class.
 - **Panel** at the right: areas with actual against plan, sorted by area or by the figure of the mode; statistics; the record of the opened area.
 - **Schedule strip** at the bottom: drag the yellow handle to see the vessel on another date, forecast or baseline.
@@ -138,6 +168,36 @@ The print button of a page prints all of its sections, on A4 landscape, whatever
 | Go inside | Walk with W A S D or the arrow keys, drag to look, double-click to go to a place, arrows in the bar for the next deck, a small plan with your place. On a phone a touch pad. Walls and equipment stop you, stairs take you up |
 | Section | A cut along one of three directions, moved with a slider, from either side, for the whole model or the opened area |
 
+### The site as it stands
+
+The switch at the upper left of the scene changes from the design to the site at the data date. Nothing has to be drawn or uploaded for it: when the progress records, the block and lift registers, the orders and the installation records change, the model changes with them.
+
+| On the model | Rule |
+|---|---|
+| Hull | Erected blocks stand in their place. Blocks in work and not erected wait in the block storage on the quay |
+| Modules | On their slot of the quay from the first steel until the lift-in is recorded, then on board |
+| Structure, piping, cables | As far as they are built. What is still to come is left out |
+| Equipment | In its module when its installation has started, in the laydown strip when it is delivered and waits, not drawn without a delivery |
+| Mooring, risers, subsea, onshore | As far as they are installed |
+
+The order in which steel, deck, equipment, piping and cables appear inside a module is the usual order of assembly, not a survey. The panel says how much is built in figures, so nothing has to be read off the picture.
+
+- **Status**: built share against plan, hull blocks, modules lifted in, equipment (installed, being installed, on site and not started, not delivered), marine items that have a record, and the other sections (subsea, wells, pipeline, onshore) by their built share, for wells drilling and completion. A row opens its list by section, area or item; a marine item without any record is not reported as missing.
+- **Findings**: lift-ins behind the baseline, hull blocks not erected, orders after their need date, delivered items that wait, construction or drilling behind plan, marine work behind the baseline, weld rejects, punch items past their date, weights near their limit, and installation that is booked on an item without a delivery. Each has a level, the function that follows it up and its place on the model. High: more than 30 d, 10 points or a limit exceeded. Medium: 15 to 30 d, 5 to 10 points, or close to a limit. Low: up to 14 d.
+- The schedule strip works here too: play it to see the vessel grow on the quay, or drag the handle to the day you need. Findings belong to the data date.
+- Every colour mode, the briefing, Exposure, sections and walking inside work in both models. Excel holds status, equipment and findings; Detailed report opens the print dialog.
+
+### Late, and because of what
+
+The mode **Cause** colours each area by the phase that holds it, and in an opened area each discipline and each item with work of its own. The tab Schedule lists the delay by phase, with the late items behind each of them.
+
+- An open activity, a document that is not issued for construction, an order that is not delivered, a hull block that is not erected or a module that is not lifted in is late when its forecast is after its baseline. An order also counts when it comes after the date it is needed.
+- **Delay of a phase**: that of its late item that finishes last.
+- **What holds a place**: engineering or procurement as long as one of them has late open work there, the one that finishes later. After that the first late phase of construction, installation and commissioning. The same rule is used for a discipline and for a tagged item.
+- The cause follows from forecast and baseline dates. It does not say who is responsible for a delay under a contract.
+
+In Exposure five buttons keep only what is late in one phase, and each row carries the letter of the phase that holds it.
+
 ### Exposure
 
 The panel has four views: Late now, Changes, Recovery and Decisions. The buttons below it make the report (PDF), the workbook and a picture.
@@ -151,7 +211,7 @@ The panel has four views: Late now, Changes, Recovery and Decisions. The buttons
 | Equipment | Installation of a tag is forecast after its baseline; else its order is delivered late, or after the date it is needed | Installation, else delivery. Valves and instruments: one row per order |
 
 - A row, a name tag or a click on the model puts one of them into the frame, with its record: dates, float, main driver, purchase order.
-- The colour key counts the four delay classes; a click on one shows only that class.
+- The colour key counts the four delay classes; a click on one shows only that class. The five phase buttons keep only the late work of engineering, procurement, construction, installation or commissioning, in the lists and on the model.
 - The head shows the slip of the key milestone and, for a role with cost data, the delay damages exposure of the contract sections.
 - Excel writes the view that is open: the four lists as four sheets, the changes, the simulation, or the decisions. The simulation has a sheet with every shortened activity, its ID and both durations, ready for the update in Primavera P6. Picture keeps the model as it is shown.
 - The round: the worst area of the three worst sections, the worst lift, the blocks, three equipment items in other areas, then what it means for the project.
@@ -227,6 +287,8 @@ Release 1.7 drew the model with WebGL. When the graphics process of a browser st
 - Helpers (web workers) each draw one strip of the picture. They only make it faster. The first pictures, saved and printed pictures, and every picture of a browser that refuses helpers are drawn by the page itself. A helper that has an error or does not answer within some seconds is dropped, and the page goes on without helpers.
 - The whole vessel is a light drawing. An area is drawn in full detail (up to 240,000 triangles) when it is opened from close by, when its contents are listed or when somebody goes inside. The last three areas stay ready. Parts smaller than a pixel are left out, so bolts and handrails cost nothing from afar.
 - A phone and a device with fewer than four processor cores get a lighter drawing with the same items.
+- The name tags (`callouts()` in `page.js`) never lie on each other and no leader line runs through a tag. Where the scene is too small for all of them, the tags that say most stay: most days late, most serious findings, furthest behind plan.
+- On a phone with a low screen the tool column keeps the tools that are used most. Open hull, Section and Go inside move into the View menu. Every menu ends above the bottom bar and scrolls.
 - `HUB.out.model.E.info()` in the browser console tells how the pictures are made: number of helpers, time per strip, picture size.
 
 ## Build
@@ -257,9 +319,11 @@ python3 -I tools/d3_act_model.py $H mouse          # also: touch, read, state, k
 python3 -I tools/d3_act_model.py $H crash          # the graphics process stops five times; also: refused, silent, broken, stopped (helpers), frame, csp (nested frames as in Apps Script)
 python3 -I tools/d3_act_detail.py $H areas:1/3     # every area in full detail, every item drawn once; also: contents, walk, pad, section; areas with D3_DEV=mobile for the phone
 D3_SCOPE=K1 python3 -I tools/d3_act_detail.py $H stats      # every statistic against the page that owns the figure; also without D3_SCOPE, and: empty (data set of folder 1)
-python3 -I tools/d3_act_voice.py $H match          # 204 sentences lead to the right question or command; also: answers, then first (every question as the first one), panel, states, flow (the voice itself), strip, rounds, phone
+python3 -I tools/d3_act_voice.py $H match          # 238 sentences lead to the right question or command; also: answers, then first (every question as the first one), panel, states, flow (the voice itself), strip, rounds, phone
 D3_SCOPE=K1 python3 -I tools/d3_act_voice.py $H answers     # every answer in both languages for one contract
-python3 -I tools/d3_act_expo.py $H lists           # exposure: every row against the tables; also: round, back, leave, link, phone; D3_SCOPE for one contract
+python3 -I tools/d3_act_expo.py $H lists           # exposure: every row against the tables; also: round, back, leave, link, phone, and none (needs the data of d3_ontime.py); D3_SCOPE for one contract
+python3 -I tools/d3_act_site.py $H cause            # what holds each area, delay by phase and discipline, against d3_cause.py; also: site (status, findings, workbook, places), back, phone, tags and small (name tags at six screen sizes), low (tools and menus on low phone screens)
+python3 -I tools/d3_act_book.py $H book            # the detailed report against d3_cause.py: figures, margins, links, pictures; also: stop, modes, dark, phone, and whole (every late area, about two minutes)
 python3 -I tools/d3_act_review.py $H change        # against a count from the tables; also: recover, decide, share, report, review, command, phone; D3_SCOPE for one contract
 python3 -I tools/d3_act_studio.py $H marks         # the studio voice with a simulated service; also: play, away, round
 node tools/d3_logic.js build/readable.html $D3_DS  # the schedule logic against an own calculation (readable.html: d3_build.py … --no-pack)

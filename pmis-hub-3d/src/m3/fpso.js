@@ -4,7 +4,7 @@
 import { Mesh } from './geom.js';
 import { area } from './area.js';
 import { hull } from './hull.js';
-import { clamp, rng, sub, cross, norm } from './math.js';
+import { clamp, rng, sub, cross, norm, step } from './math.js';
 
 export const MT = { hull: 0, boot: 1, anti: 2, deck: 3, steel: 4, grate: 5, ves: 6, mach: 7, gas: 8, liq: 9, wat: 10, tray: 11, white: 12, glass: 13, org: 14, green: 15, yel: 16, red: 17, dark: 18, chain: 19, rope: 20, soil: 21, conc: 22, alu: 23, encl: 24, inner: 25, pack: 26, buoy: 27, sub: 28, land: 29, bore: 30, tank: 31, cut: 32 };
 const KZ = -19, DZ = 13, HB = 31, A0 = -170, A1 = -126, F0 = 100, F1 = 170, TX = 117, ZB = 20;     // ZB: lower module deck
@@ -217,7 +217,7 @@ export function vessel(sp) {
   }
   M.mat(m.alu, 240); for (const [x, y] of [[-140, -9], [-140, 0], [-140, 9]]) M.cube(x, y, DZ + 8 * F, 5, 5, 2); M.mat(m.white, 255).cyl([-134, 10, DZ + 8 * F], [-134, 10, DZ + 8 * F + 1.6], 0.5, 0.5, 8, 0); M.dish([-134, 10, DZ + 8 * F + 1.6], [0, 0, 1], 1.5, 2.2, S(16)); M.mat(m.steel, 240).lattice([-134, -10, DZ + 8 * F], [-134, -10, DZ + 8 * F + 13], 1.6, 0.6, 7, 0.16);
   M.rail([[LX[0] + 6, -13, DZ + 8 * F], [LX[1], -13, DZ + 8 * F], [LX[1], 13, DZ + 8 * F], [LX[0] + 6, 13, DZ + 8 * F]], 1);
-  ob(lq, 'lq', 'Helideck', { d: 'STR' }); M.ord((p) => clamp(0.3 + (p[2] - 38) / 12, 0, 1)); const hx = -167, hz = DZ + 8 * F + 3, oc = M.ring([hx, 0, hz], [0, 0, 1], 14.6, 8).map((v) => v[0]).map((v) => { const c = Math.cos(0.3927), s = Math.sin(0.3927), a = v[0] - hx; return [hx + a * c - v[1] * s, a * s + v[1] * c]; });
+  ob(lq, 'lq', 'Helideck', { d: 'STR' }); M.ord((p) => clamp((p[2] - DZ) / 32, 0, 1)); const hx = -167, hz = DZ + 8 * F + 3, oc = M.ring([hx, 0, hz], [0, 0, 1], 14.6, 8).map((v) => v[0]).map((v) => { const c = Math.cos(0.3927), s = Math.sin(0.3927), a = v[0] - hx; return [hx + a * c - v[1] * s, a * s + v[1] * c]; });
   M.mat(m.green, 255, 30).prism(oc, hz - 0.5, hz); M.mat(m.white, 255, 30); const R0 = M.ring([hx, 0, hz + 0.04], [0, 0, 1], 9, 40), R1 = M.ring([hx, 0, hz + 0.04], [0, 0, 1], 8.2, 40); for (let i = 0; i < 40; i++) { const j = (i + 1) % 40; M.quad(R1[i][0], R0[i][0], R0[j][0], R1[j][0], [0, 0, 1]); }
   { const e = M.edge; M.edge = false; for (const y of [-1.7, 1.7]) M.block(hx - 2.6, y - 0.45, hz, hx + 2.6, y + 0.45, hz + 0.05, 'z'); M.block(hx - 0.45, -1.7, hz, hx + 0.45, 1.7, hz + 0.05, 'z'); M.edge = e; }
   M.mat(m.steel, 235); for (const y of [-9, -3, 3, 9]) { M.beam([-160, y, DZ + 6.4 * F], [hx - 9, y, hz - 0.8], 0.35, 0.35); M.beam([-159, y, hz - 0.9], [hx - 11, y, hz - 0.9], 0.3, 0.6); } for (const x of [-177, -170, -163]) M.beam([x, -11, hz - 0.9], [x, 11, hz - 0.9], 0.3, 0.5); for (const y of [-8, 8]) M.beam([-154.5, y, DZ + 7 * F], [-154.5, y, hz - 0.5], 0.4, 0.4);
@@ -232,12 +232,12 @@ export function vessel(sp) {
   /* ---------------- topsides ---------------- */
   /** steel frame of a module; decks: list of [level, x0, y0, x1, y1] */
   const steel = (mo, dk, top) => {
-    ob(mo.u, 'str', 'Structure', { d: 'STR' }); M.ord((p) => clamp((p[2] - DZ) / (top + 8.5), 0, 1)); const gx = [0.45, ML / 3, (ML * 2) / 3, ML - 0.45], gy = [0.45, MW / 2, MW - 0.45], e = M.edge; M.mat(m.steel, 255, 45); M.edge = false;
+    const rise = (p) => clamp((p[2] - DZ) / (top + 8.5), 0, 1); ob(mo.u, 'str', 'Structure', { d: 'STR' }); M.ord(step('frame', rise)); const gx = [0.45, ML / 3, (ML * 2) / 3, ML - 0.45], gy = [0.45, MW / 2, MW - 0.45], e = M.edge; M.mat(m.steel, 255, 45); M.edge = false;
     for (const x of gx) for (const y of gy) { M.beam([x, y, -0.6], [x, y, y > MW - 1 || x < 1 || x > ML - 1 ? top : L2], 0.62, 0.62); if (y !== MW / 2) { M.mat(m.steel, 228); M.beam([x, y, DZ - ZB], [x, y, -0.6], 1.25, 1.25); M.mat(m.steel, 255, 45); } }
     const lv = [...new Set(dk.map((d) => d[0]))]; for (const z of lv) { for (const y of gy) M.beam([0, y, z - 0.6], [ML, y, z - 0.6], 0.42, 0.85); for (const x of gx) M.beam([x, 0, z - 0.6], [x, MW, z - 0.6], 0.42, 0.85); }
-    for (const [a, b] of [[0, 1], [2, 3]]) { const y = MW - 0.45; M.beam([gx[a], y, 0], [gx[b], y, L2 - 1], 0.36, 0.36); if (top >= L3) M.beam([gx[b], y, L2], [gx[a], y, L3 - 1], 0.36, 0.36); }
+    M.ord(step('brace', rise)); for (const [a, b] of [[0, 1], [2, 3]]) { const y = MW - 0.45; M.beam([gx[a], y, 0], [gx[b], y, L2 - 1], 0.36, 0.36); if (top >= L3) M.beam([gx[b], y, L2], [gx[a], y, L3 - 1], 0.36, 0.36); }
     for (const x of [gx[0], gx[3]]) { M.beam([x, gy[1], 0], [x, gy[2], L2 - 1], 0.34, 0.34); if (top >= L3) M.beam([x, gy[2], L2], [x, gy[1], L3 - 1], 0.34, 0.34); }
-    M.edge = e; for (const d of dk) { M.mat(m.grate, 255, 30); plate(d[1], d[2], d[3], d[4], d[0], 0.22, 4.4); M.rail([[d[1], d[2], d[0]], [d[3], d[2], d[0]], [d[3], d[4], d[0]], [d[1], d[4], d[0]]], 1); }
+    M.edge = e; for (const d of dk) { M.ord(step('deck', rise)); M.mat(m.grate, 255, 30); plate(d[1], d[2], d[3], d[4], d[0], 0.22, 4.4); M.ord(step('rail', rise)); M.rail([[d[1], d[2], d[0]], [d[3], d[2], d[0]], [d[3], d[4], d[0]], [d[1], d[4], d[0]]], 1); }
     stair(4, MW + 0.15, 0, L2, 10); if (top >= L3) stair(15, MW + 0.15, L2, L3, 9); plate(0, MW, ML, MW + 1.5, 0, 0.2, 7); M.rail([[0, MW + 1.5, 0], [ML, MW + 1.5, 0]], 0);
   };
   const full = (z) => [z, 0, 0, ML, MW];

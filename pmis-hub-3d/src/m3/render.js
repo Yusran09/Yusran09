@@ -134,7 +134,7 @@ export function renderer(E, mesh, S, mat, inv) {
     const [kx, qx] = at(0, w, w2), [ky, qy] = at(1, h, h2); S2 = [kx, qx, ky, qy, w2, h2];                                             // a point of the first picture -> the same point in the second one
   };
   /** soft shading of corners: how much of the sky a corner sees, measured on the complete model from one direction after the other. area = 1: only for the parts in full detail, seen from closer */
-  let bz = null, sum = null; const near = () => L0.filter((k) => Math.abs(k.x) < 200 + k.r && Math.abs(k.y) < 70 + k.r);
+  let bz = null, sum = null; const last = mesh.n1 == null ? 1e9 : mesh.n1, near = () => L0.filter((k) => k.id < last && Math.abs(k.x) < 200 + k.r && Math.abs(k.y) < 70 + k.r);          // objects from n1 on are the yard: it is not there most of the time
   B.shade = (m, d, w, area) => {
     const s = 640, N = area ? L1 : near(), v0 = area ? nv0 : 0; if (!sum) sum = new F32((area ? X.length - nv0 : nv0) * 2); if (!bz) bz = new F32(s * s); CL = null;
     bz.fill(0); target(s, s, bz, null); for (const k of area ? inView(m, (s * Math.hypot(m[0], m[4], m[8])) / 2, 1) : N) { put(k, m, 0, 0, 0, 1); fill(k, MANY, m, 0, 0, 0, 1, shut[k.id], 1); }
@@ -221,7 +221,7 @@ export function renderer(E, mesh, S, mat, inv) {
           now = t; const g = t * 3 - 3, i = ix[g], j = ix[g + 1], k = ix[g + 2], x0 = X[i], y0 = Y[i], x1 = X[j] - x0, y1 = Y[j] - y0, x2 = X[k] - x0, y2 = Y[k] - y0, ar = x1 * y2 - x2 * y1, sg = ar > 0 ? -1 : 1, s = o[i * 2] * 16;
           if (!ar) e1 = f1 = e2 = f2 = 0; else { const r = Z[j] / ar, s = Z[k] / ar; f1 = y2 * r; e1 = ((0.5 - x0) * y2 - x2 * (yc - y0)) * r; f2 = -y1 * s; e2 = (x1 * (yc - y0) - (0.5 - x0) * y1) * s; }
           a0 = lum(i, sg); a1 = lum(j, sg) - a0; a2 = lum(k, sg) - a0; b0 = o[i * 2 + 1]; b1 = o[j * 2 + 1] - b0; b2 = o[k * 2 + 1] - b0; op = S[s + 11] * Math.min(1, S[s + 5]); l2 = S[s + 5] > 0.99 && S[s + 12] > S[s + 4] ? upTo(S[s + 12]) : -1;
-          const u = S[s + 3] * 0.5, m = (v, i) => v + ((u ? Math.pow(S[s + i], 0.4545) * 255 : 0) - v) * u; cr = m(pr[0], 0); cg = m(pr[1], 1); cb = m(pr[2], 2);
+          const u = S[s + 3] * S[s + 7] * 0.5, m = (v, i) => v + ((u ? TONE[Math.min(16384, (S[s + i] * T.lit * 4096) | 0)] : 0) - v) * u; cr = m(pr[0], 0); cg = m(pr[1], 1); cb = m(pr[2], 2);
         }
         const v = 1 / z, m1 = (e1 + x * f1) * v, m2 = (e2 + x * f2) * v, l = a0 + m1 * a1 + m2 * a2, pz = ez + (rz + x * A[2]) * v; let r = cr, g = cg, b = cb, a = op;
         if (l2 >= 0 && b0 + m1 * b1 + m2 * b2 <= l2) { const h = (ex + (rx + x * A[0]) * v + ey + (ry + x * A[1]) * v + pz) * per, c = h - Math.floor(h) < 0.3 ? lr : lp; r = c[0]; g = c[1]; b = c[2]; a = op < 0.5 ? op * 1.7 : 0.88; }
@@ -276,7 +276,7 @@ export function renderer(E, mesh, S, mat, inv) {
   const outline = (u) => {
     const e = Math.ceil(2 * u) + 2, w = W + 2 * e, h = H, wp = W, m = J.slice(); for (let i = 0; i < 16; i += 4) m[i] *= W / w; const L = inView(m).filter((k) => S[k.id * 16 + 6] > 0.5); if (!L.length) return;
     if (!mk || mk.length !== w * h) { mk = new F32(w * h); od = new Uint8Array(w * h); } else mk.fill(0); const d = od; let xa = w, ya = h, xb = 0, yb = 0; target(w, h, mk, null); SOL = true;
-    for (const k of L) { const s = k.id * 16; put(k, m, S[s + 8], S[s + 9], S[s + 10]); fill(k, MANY, m, S[s + 8], S[s + 9], S[s + 10], 1, shut[k.id]); for (let v = k.v0; v < k.v1; v++) if (Z[v] > 0) { const x = X[v], y = Y[v]; if (x < xa) xa = x; if (x > xb) xb = x; if (y < ya) ya = y; if (y > yb) yb = y; } }
+    for (const k of L) { const s = k.id * 16; put(k, m, S[s + 8], S[s + 9], S[s + 10]); const f = S[s + 11] < 0.02 ? upTo(S[s + 4]) : MANY; fill(k, f, m, S[s + 8], S[s + 9], S[s + 10], 1, f === MANY && shut[k.id]); for (let v = k.v0; v < k.v1; v++) if (Z[v] > 0) { const x = X[v], y = Y[v]; if (x < xa) xa = x; if (x > xb) xb = x; if (y < ya) ya = y; if (y > yb) yb = y; } }
     SOL = false; W = wp; xa = Math.max(1, Math.floor(xa) - e); ya = Math.max(1, Math.floor(ya) - e); xb = Math.min(w - 2, ceil(xb) + e); yb = Math.min(h - 2, ceil(yb) + e); if (xa >= xb || ya >= yb) return;
     for (let y = ya - 1; y <= yb + 1; y++) d.fill(255, y * w + xa - 1, y * w + xb + 2);                                                    // distance to the edge in thirds of a pixel
     for (let y = ya; y <= yb; y++) for (let x = xa, q = y * w + xa; x <= xb; x++, q++) { const i = mk[q] > 0; if (i !== mk[q - 1] > 0 || i !== mk[q + 1] > 0 || i !== mk[q - w] > 0 || i !== mk[q + w] > 0) { d[q] = 1; continue; } let t = Math.min(d[q - 1], d[q - w]) + 3; const v = Math.min(d[q - w - 1], d[q - w + 1]) + 4; if (v < t) t = v; if (t < d[q]) d[q] = t; }
@@ -301,12 +301,17 @@ export function renderer(E, mesh, S, mat, inv) {
     if (no) { const d = img.data, n = W * H * 3; if (!avg || avg.length !== n) avg = new Uint16Array(n); else if (no === 1) avg.fill(0); for (let i = 0, s = 0; s < n; i += 4, s += 3) { d[i] = (avg[s] += d[i]) / no; d[i + 1] = (avg[s + 1] += d[i + 1]) / no; d[i + 2] = (avg[s + 2] += d[i + 2]) / no; } }
     B.ms = performance.now() - t0; return img;
   };
+  /** fills the target with the numbers of the objects (id + 1) as they are seen through m; low = weakest object that counts */
+  const ids = (m, low) => {
+    [ex, ey, ez] = E.eye; NEAR = E.near || 0.5; CL = E.clip || null; SOL = true;
+    for (const k of inView(m)) { const q = k.id * 16; if (S[q + 5] < low || (S[q + 4] < 0.001 && S[q + 11] < 0.02)) continue; put(k, m, S[q + 8], S[q + 9], S[q + 10]); fill(k, S[q + 11] < 0.02 ? upTo(S[q + 4]) : MANY, m, S[q + 8], S[q + 9], S[q + 10], k.id + 1); } SOL = false;
+  };
+  /** which object is seen in each cell of a coarse grid over the view, c columns and r rows from the top left corner; 0 = none */
+  B.map = (c, r) => { const t = new Int32Array(c * r); target(c, r, new F32(c * r), t); ids(E.vp, 0.5); return t; };
   /** object under a point: small picture of 9 x 9 cells around it, the cell nearest to the point wins; x, y, r and the size of the view in screen pixels */
   const pz = new F32(81), pn = new Int32Array(81);
   B.pick = (x, y, r, w, h) => {
-    const s = 2 * r, a = w / s, b = h / s, cx = (x / w) * 2 - 1, cy = 1 - (y / h) * 2, m = mat(new F32([a, 0, 0, 0, 0, b, 0, 0, 0, 0, 1, 0, -cx * a, -cy * b, 0, 1]), E.vp); pz.fill(0); pn.fill(0); target(9, 9, pz, pn); [ex, ey, ez] = E.eye; NEAR = E.near || 0.5; CL = E.clip || null; SOL = true;
-    for (const k of inView(m)) { const q = k.id * 16; if (S[q + 5] < 0.06 || (S[q + 4] < 0.001 && S[q + 11] < 0.02)) continue; put(k, m, S[q + 8], S[q + 9], S[q + 10]); fill(k, MANY, m, S[q + 8], S[q + 9], S[q + 10], k.id + 1); }
-    SOL = false; let best = null, bd = 1e9; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const q = j * 9 + i, d = (i - 4) * (i - 4) + (j - 4) * (j - 4); if (pn[q] && d < bd) { bd = d; best = { id: pn[q] - 1, d: 1 / pz[q] }; } } return best;
+    const s = 2 * r, a = w / s, b = h / s, cx = (x / w) * 2 - 1, cy = 1 - (y / h) * 2, m = mat(new F32([a, 0, 0, 0, 0, b, 0, 0, 0, 0, 1, 0, -cx * a, -cy * b, 0, 1]), E.vp); pz.fill(0); pn.fill(0); target(9, 9, pz, pn); ids(m, 0.06); let best = null, bd = 1e9; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const q = j * 9 + i, d = (i - 4) * (i - 4) + (j - 4) * (j - 4); if (pn[q] && d < bd) { bd = d; best = { id: pn[q] - 1, d: 1 / pz[q] }; } } return best;
   };
   return B;
 }

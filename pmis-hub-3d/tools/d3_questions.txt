@@ -146,7 +146,7 @@ go:reports|buka reports
 go:completion|open completion
 near|halo apa kabar cuaca hari ini
 near|asdf qwer
-# what somebody tells the 3D model to do -> do:name[:place[:days]], do:week:weeks, do:note:place
+# what somebody tells the 3D model to do -> do:name[:place[:days]], do:week:weeks, do:note:place, do:book[:place][:phase], do:cause[:place][:phase], do:site[:place][:off]
 do:review|mulai rapat mingguan
 do:review|tolong mulai rapat mingguannya
 do:review|ayo kita mulai rapatnya
@@ -159,6 +159,37 @@ do:report|cetak laporan rapat
 do:report|tolong siapkan laporannya
 do:report|make the weekly report
 do:report|download the PDF report
+do:report|print the weekly report
+do:book|cetak laporan delay detail
+do:book|buat laporan yang lengkap
+do:book|print the detailed delay report
+do:book|cetak laporan per blok
+do:book|make a PDF of everything that is late
+do:book:F20-M04|cetak lembar modul 4
+do:book:F20-M04|print the sheet of M04
+do:book:F10-Z05|buatkan laporan zona 5
+do:book:p|cetak laporan delay procurement
+do:book:e|make a report of the engineering delays
+do:cause:p|tampilkan delay procurement di model
+do:cause:p|tolong tunjukkan yang tertahan procurement
+do:cause:e|tunjukkan area yang terlambat karena engineering
+do:cause:e|which areas are late because of engineering
+do:cause:c|show the construction delays on the model
+do:cause:c|perlihatkan blok yang telat karena konstruksi
+do:cause:p|area mana yang tertahan procurement
+do:cause:F20-M04:p|tampilkan delay procurement modul 4
+do:cause|tampilkan penyebab delay di model
+do:cause|show the causes of delay on the model
+do:site|tampilkan kondisi lapangan hari ini
+do:site|lihat kondisi aktual di lapangan
+do:site|tunjukkan apa yang sudah terpasang
+do:site|apa saja yang sudah terpasang
+do:site|show what stands on site today
+do:site|show the site model
+do:site|what is installed on site
+do:site:F20-M04|tampilkan kondisi lapangan M04
+do:site:off|kembali ke model desain
+do:site:off|show the design model
 do:recover:F20-M03:14|percepat modul 3 dua minggu
 do:recover:F20-M03:14|percepat M03 dua minggu
 do:recover:F20-M04:21|kalau modul empat lebih cepat 21 hari bagaimana first gas
@@ -205,3 +236,6 @@ go:reports|buka halaman reports
 go:model|buka model 3D
 place:F20-M03|bagaimana status modul 3 minggu ini
 milestones|apa milestone berikutnya
+procurement|bagaimana status procurement
+engineering|bagaimana status engineering
+go:progress|buka halaman progress

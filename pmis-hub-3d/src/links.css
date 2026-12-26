@@ -12,6 +12,6 @@
 #hubAsk[aria-expanded=true]{background:var(--accent);color:var(--side-bg)}
 @media print{#hubAsk{display:none!important}}
 /* share as a bar: ink = done, colour = gap to the plan, tick = plan */
-.m3-pb{--k:var(--chart-actual);--g:var(--neutral);position:relative;display:block;height:6px;background:linear-gradient(90deg,var(--k) calc(var(--a)*100%),var(--g) 0 calc(max(var(--a),var(--p))*100%),var(--m3-rest) 0)}.m3-pb[hidden]{display:none}
+.m3-pb{--k:var(--chart-actual);--g:var(--neutral);position:relative;display:block;height:6px;background:linear-gradient(90deg,var(--k) calc(var(--a)*100%),var(--g) 0 calc(max(var(--a),var(--p))*100%),var(--m3-rest,color-mix(in srgb,var(--text) 16%,transparent)) 0)}.m3-pb[hidden]{display:none}
 .m3-pb[data-rag=warn]{--g:var(--warn)}.m3-pb[data-rag=crit]{--g:var(--crit)}
 .m3-pb:after{content:"";position:absolute;top:-3px;bottom:-3px;left:calc(var(--p)*100%);width:2px;margin-left:-1px;background:var(--k)}.m3-pb[data-np]:after,.m3-lb .m3-pb:after{content:none}

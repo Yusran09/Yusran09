@@ -1,3 +1,100 @@
+# Catatan rilis 1.13: kondisi lapangan di model kedua, penyebab delay per blok, dan laporan detail
+
+Dasar: hub 1.12. Angka, rumus, dan koneksi ke Web App tidak berubah. `Hub.gs` juga sama, jadi Apps Script tidak perlu di-deploy ulang.
+
+## Baru di 1.13
+
+### 1. Site: model kedua dengan kondisi lapangan
+
+Sakelar **Design / Site** ada di kiri atas model. Design adalah desain lengkap. Site hanya menampilkan yang sudah berdiri, terpasang, atau terkirim per data date.
+
+- Tidak ada yang perlu digambar atau diunggah. Model lapangan disusun dari tabel proyek: progres aktivitas, register blok dan lift-in, order, dan catatan instalasi. Begitu tabelnya diperbarui, modelnya ikut berubah.
+- Blok lambung yang sudah erected berdiri di tempatnya, yang belum menunggu di block storage. Modul berdiri di quay sampai lift-in tercatat. Equipment yang sudah datang dan belum dipasang ada di laydown area. Yang belum dikirim tidak digambar.
+- **Status**: built on site terhadap rencana, blok lambung, modul, equipment, mooring, dan bagian lain (subsea, sumur, pipa ekspor, onshore). Setiap baris bisa dibuka sampai ke daftar area atau item.
+- **Findings**: register temuan dengan tingkat High, Medium, Low, fungsi yang menindaklanjuti, dan tempatnya di model. Klik satu temuan, model menandai semua tempatnya.
+- Garis waktu juga berlaku di sini. Play memperlihatkan FPSO tumbuh di quay.
+- Excel berisi status, equipment, dan temuan.
+
+Urutan baja, deck, equipment, piping, dan kabel di dalam modul mengikuti urutan perakitan yang lazim, bukan hasil survei. Yang dipakai untuk keputusan adalah angkanya, dan angka itu tertulis di panel.
+
+| Temuan | Dicatat kalau | Tindak lanjut |
+|---|---|---|
+| Lift-in behind the baseline | Rencana lift-in lebih lambat dari baseline, atau tanggal baseline sudah lewat | Lifting and marine |
+| Hull blocks not erected | Forecast erection lebih lambat dari baseline, atau tanggal baseline sudah lewat | Construction |
+| Order arrives after its need date | Forecast delivery setelah tanggal dibutuhkan | Expediting |
+| Delivered, installation not started | Barang sudah di site, tanggal mulai instalasi sudah lewat | Construction |
+| Construction / Drilling behind plan | Yang terpasang 5 poin atau lebih di bawah rencana | Construction / Drilling |
+| Marine installation behind the baseline | Forecast selesai setelah baseline | Marine installation |
+| Weld rejects above the target | Reject 4 minggu terakhir di atas 2% | QA/QC |
+| Punch items past their target date | Masih open, tanggal target sudah lewat | Completion |
+| Weight close to the limit | Prediksi berat di atas 97% dari batasnya | Weight control |
+| Work booked before the delivery | Instalasi sudah dicatat, order belum delivered. Kedua catatan perlu diperiksa | Planning |
+
+High: lebih dari 30 hari, 10 poin, atau batas terlewati. Medium: 15–30 hari, 5–10 poin, atau mendekati batas. Low: sampai 14 hari.
+
+### 2. Warna yang membedakan
+
+Gradasi merah muda ke merah diganti dengan kelas yang warnanya berbeda.
+
+| Mode | Warna |
+|---|---|
+| Delay dan Exposure | Hijau: on time. Kuning: 1–14 hari. Oranye: 15–30 hari. Merah: 31–60 hari. Ungu: lebih dari 60 hari |
+| Cause | Teal: engineering. Kuning: procurement. Merah: construction. Ungu: installation. Cokelat: commissioning |
+| Construction | Hijau: terpasang. Merah bergaris: seharusnya sudah terpasang. Abu-abu: belum waktunya |
+| Progress | Pasir, kuning, hijau, hijau tua dalam lima langkah |
+
+Kelas yang bersebelahan diuji untuk pembaca buta warna di tema terang dan gelap. Di samping setiap kelas selalu ada angka, kata, atau huruf fase (E, P, C, I, K). Laporan PDF, Changes, Recovery, dan statistik memakai kelas yang sama.
+
+### 3. Cause: terlambat karena fase yang mana
+
+- Mode **Cause** mewarnai setiap area menurut fase yang menahannya. Di area yang dibuka, setiap disiplin dan setiap item yang punya pekerjaan sendiri ikut diwarnai.
+- Tab **Schedule** di panel area memuat **Delay by phase**: engineering, procurement, construction, installation, commissioning, masing-masing dengan item yang terlambat di belakangnya.
+- Di **Exposure** ada lima tombol fase. Pilih Procurement, dan hanya pekerjaan procurement yang terlambat yang tersisa, di model dan di daftar.
+- Aturannya: engineering atau procurement menahan sebuah area selama masih punya pekerjaan terlambat di sana, yaitu yang selesai paling akhir. Sesudah itu fase terlambat pertama dari construction, installation, dan commissioning.
+- Penyebab ini dibaca dari tanggal forecast dan baseline. Itu bukan pernyataan tentang tanggung jawab kontraktual.
+
+### 4. Print: laporan delay sedetail yang dibutuhkan
+
+Tombol print di halaman 3D membuka pilihan: tampilan ini, laporan mingguan satu halaman, atau **Detailed delay report**.
+
+| Halaman | Isi |
+|---|---|
+| Summary | Posisi, pernyataan utama, daftar isi |
+| How late | Gambar model per kelas keterlambatan |
+| Because of what | Gambar model per fase yang menahan |
+| Area by phase | Matriks area terhadap fase, dalam hari |
+| Engineering, Procurement, Construction, Installation and commissioning | Item yang terlambat per fase: nomor, baseline, forecast, float |
+| Site condition, Findings | Gambar model lapangan, status terhadap rencana, register temuan |
+| Satu lembar per blok, modul, dan area | Gambarnya dilepas dari sekitarnya, warna per penyebab, tag item yang terlambat, delay per fase dan disiplin, kondisi lapangan dan temuannya, kurva terpasang terhadap rencana |
+| How the figures are made | Istilah, kelas, dan sumber |
+
+- Area dipilih per kelompok (semua yang terlambat, tertahan engineering, procurement, atau construction, lebih dari 60 hari, semua) atau satu per satu. Setiap bagian bisa dilepas, dan fase tanpa keterlambatan tidak mendapat halaman.
+- Jumlah halaman tampil sebelum mulai, dan prosesnya bisa dihentikan. Dengan data uji: 50 halaman, sekitar 4 MB, sekitar satu setengah menit.
+- Daftar isi dan bookmark bisa diklik. Teksnya bisa dicari dan disalin.
+- Dari area yang sedang dibuka, lembar area itu bisa dicetak sendiri, dengan semua item terlambatnya.
+
+### 5. Perintah lewat mic
+
+| Ucapkan | Yang terjadi |
+|---|---|
+| "Tampilkan kondisi lapangan hari ini" | Model Site, status dan temuannya dibacakan. Bisa untuk satu tempat: "kondisi lapangan M04" |
+| "Kembali ke model desain" | Model Design |
+| "Tampilkan delay procurement di model" | Hanya pekerjaan terlambat dari fase itu, area terpanjang dibacakan satu per satu |
+| "Tampilkan penyebab delay di model" | Mode Cause |
+| "Cetak laporan delay detail" | Jendela cetak, siap dengan semua area yang terlambat |
+| "Cetak lembar M04" | Satu lembar untuk modul itu |
+
+### 6. Lainnya
+
+- Untuk area sumur, mode Construction dan kurvanya memakai drilling dan completion.
+- Laporan untuk satu kontrak: pekerjaan kontrak lain digambar abu-abu, bukan hijau. Ini berlaku juga untuk laporan mingguan satu halaman.
+- Kalau tidak ada yang terlambat, Exposure menampilkan seluruh model dalam hijau dengan label On time. Sebelumnya gambarnya kosong.
+- Tabel status blok, lift-in, dan instalasi yang masih kosong tidak lagi membuat lambung hilang dari model. Lambung digambar menurut progres areanya, dan tidak ada temuan yang dibuat dari tabel kosong.
+- Living quarters tumbuh sebagai satu bangunan di garis waktu: walkway luar dan helideck muncul saat bangunannya sampai di level itu.
+- Label panjang di pengaturan suara sekarang turun baris.
+- Label nama di model tidak pernah saling menimpa, dan garis penunjuk tidak memotong label lain. Kalau tempatnya sempit, yang tampil adalah area yang paling perlu dilihat: paling lama terlambat, temuannya paling berat, atau paling jauh dari rencana.
+- HP dengan layar pendek: kolom alat tidak lagi menutupi angka di garis waktu. Open hull, Section, dan Go inside pindah ke menu View, dan semua menu bisa digulir sampai isi terakhir.
+
 # Catatan rilis 1.12: rapat mingguan di model 3D, simulasi recovery, laporan PDF, dan suara studio
 
 Dasar: hub 1.11. Angka, rumus, dan koneksi ke Web App tidak berubah.

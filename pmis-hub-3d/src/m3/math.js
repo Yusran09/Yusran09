@@ -8,6 +8,8 @@ export const len = (a) => Math.hypot(a[0], a[1], a[2]);
 export const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export const mix = (a, b, t) => a + (b - a) * t;
 export const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+/** order of assembly of a steel structure: the frame stands first, then the decks from the lowest up, the bracing, last the stairs and rails. rise = height of a point, 0 to 1 */
+export const step = (k, rise) => { const [a, b] = { frame: [0.01, 0.17], deck: [0.14, 0.42], brace: [0.2, 0.25], rail: [0.55, 0.4] }[k]; return (p) => a + b * rise(p); };
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export function mat(a, b) {

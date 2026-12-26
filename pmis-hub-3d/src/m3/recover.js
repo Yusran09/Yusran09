@@ -52,14 +52,14 @@ export async function begin(r, d) {
 /** class of an area: what comes earlier, else how far it can slip */
 function classOf(u) {
   if (!ok()) return null; let q = W.cl.get(u); if (q !== undefined) return q; const { X, S: s } = W, r = X.room(u, s), e = X.endOf(u) ? X.earlier(u, s) : 0;
-  q = e > 0 ? { c: 'dv-p' + (e <= 14 ? 2 : e <= 30 ? 3 : 4), d: 1e4 + e, t: dn(e) + ' earlier' } : r == null ? null : r <= 0 ? { c: 'crit', d: 1e3, t: 'on the path' } : { c: r <= 30 ? 'warn' : 'neutral', d: -r, t: 'float ' + dn(r) }; W.cl.set(u, q); return q;
+  q = e > 0 ? { c: 'dv-p' + (e <= 14 ? 2 : e <= 30 ? 3 : 4), d: 1e4 + e, t: dn(e) + ' earlier' } : r == null ? null : r <= 0 ? { c: 'sv-3', d: 1e3, t: 'on the path' } : { c: r <= 30 ? 'sv-1' : 'cs-0', d: -r, t: 'float ' + dn(r) }; W.cl.set(u, q); return q;
 }
 /** areas without a relation to the milestone are drawn plain, so the vessel stays whole */
 const PLAIN = { c: 'dv-0' };
 export const look = (o) => classOf(o.u) || PLAIN;
 export const weight = () => 1;
 export const tagOf = (u) => classOf(u);
-export const KEY = () => ['Recovery', 'Float to ' + (ok() ? lower(W.X.gname) : 'first gas'), [['crit', 'On the path'], ['warn', 'Up to 30 d'], ['neutral', 'More'], ['dv-p2', '1–14 d earlier'], ['dv-p3', '15–30 d'], ['dv-p4', '> 30 d']]];
+export const KEY = () => ['Recovery', 'Float to ' + (ok() ? lower(W.X.gname) : 'first gas'), [['sv-3', 'On the path'], ['sv-1', 'Up to 30 d'], ['cs-0', 'More'], ['dv-p2', '1–14 d earlier'], ['dv-p3', '15–30 d'], ['dv-p4', '> 30 d']]];
 export const tally = (n) => { for (const u of Object.keys(K.has)) if (u.length > 3) { const q = classOf(u); if (q) n[q.c]++; } };
 export const hint = (q) => (q ? q.t[0].toUpperCase() + q.t.slice(1) + (/float/.test(q.t) ? ' to ' + lower(W.X.gname) : '') : ok() ? 'No relation to ' + lower(W.X.gname) + ' in the schedule' : '');
 /** a click in the scene chooses a place */

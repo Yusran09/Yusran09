@@ -68,7 +68,7 @@ export function field(V, f) {
   /* export pipeline: end termination, route to the coast */
   const pu = U('pipe'), [sx, sy] = SHORE; ob(pu, 'pipe', 'Pipeline end termination', { d: 'SUB' }); M.ord(0.5); M.edge = true; M.mat(m.dark, 245).cube(EX[0], EX[1], BED, 17, 11, 1.4); M.edge = false; M.mat(m.sub, 255, 80); for (const x of [-7, 7]) for (const y of [-4, 4]) M.beam([EX[0] + x, EX[1] + y, BED + 1.4], [EX[0] + x * 0.5, EX[1] + y * 0.5, BED + 7], 0.7, 0.7); M.cyl([EX[0] - 6, EX[1], BED + 3.6], [EX[0] + 6, EX[1], BED + 3.6], 1.2, 1.2, S(12), 3);
   const R = curve([[EX[0] - 6, EX[1] + 1, 0], [-70, 262, 0], [-140, 314, 0], [-172, 340, 0], [-190, 357, 0], [-208, 374, 0], [-228, 392, 0], [-282, 395, 0]], 6).map((p, i) => [p[0], p[1], i ? ground(p[0], p[1]) + 1.5 : BED + 2]), kp = Math.max(1, Math.min(12, f.kp && f.kp.length ? f.kp.length : 4));
-  for (let k = 0; k < kp; k++) { const t = tag(f.kp, k); ob(t.u || pu, 'pipe', t.n || 'Pipeline section ' + (k + 1), { d: 'SUB', tag: t.id, kp: k }); M.ord((p) => (p[0] - TX) / -350); M.mat(k % 2 ? m.yel : m.gas, 255, 80).pipe(cut(R, k / kp, (k + 1) / kp), 1.2, 8, 0); }
+  for (let k = 0; k < kp; k++) { const t = tag(f.kp, k); ob(t.u || pu, 'pipe', t.n || 'Pipeline section ' + (k + 1), { d: 'SUB', tag: t.id, kp: k }); const C = cut(R, k / kp, (k + 1) / kp), xa = C[0][0], xb = C[C.length - 1][0]; M.ord((p) => (p[0] - xa) / (xb - xa)); M.mat(k % 2 ? m.yel : m.gas, 255, 80).pipe(C, 1.2, 8, 0); }          // each section is laid from its own start
 
   /* coast block with the receiving facility and the LNG train */
   M.edge = true;

@@ -94,6 +94,9 @@ Perintah berlaku dari halaman mana pun. Hub membuka model 3D lebih dulu kalau pe
 |---|---|
 | Mulai rapat mingguan<br>*Start the weekly review* | Rapat dipandu langkah demi langkah di model. Selama rapat: "lanjut" dan "kembali" (*next*, *back*). |
 | Buat laporan mingguan<br>*Make the weekly report* | PDF satu halaman tersimpan di perangkat. |
+| Cetak laporan delay detail<br>*Print the detailed delay report* | Jendela cetak terbuka dengan laporan banyak halaman. Sebut tempatnya untuk satu lembar ("cetak lembar M04") atau fasenya untuk area yang tertahan di situ ("cetak laporan delay procurement"). |
+| Tampilkan delay procurement di model<br>*Show the procurement delays on the model* | Hanya pekerjaan terlambat dari fase itu yang berwarna: engineering, procurement, konstruksi, instalasi, atau commissioning. Tanpa nama fase ("tampilkan penyebab delay di model"): warna menurut fase yang menahan setiap area. |
+| Tampilkan kondisi lapangan hari ini<br>*Show what stands on site today* | Model berganti ke kondisi yang sudah terpasang, lalu status dan temuannya dibacakan. Bisa untuk satu tempat: "tampilkan kondisi lapangan M04". "Kembali ke model desain" mengembalikannya. |
 | Percepat M03 dua minggu<br>*Pull M03 forward by two weeks* | Simulasi recovery untuk modul, area, atau nomor tag yang disebut; untuk tag yang ditarik maju pengirimannya. Lamanya bebas: "10 hari", "tiga minggu", "sebulan". Tanpa nama tempat: yang sedang dipilih. |
 | Tampilkan perubahan minggu ini di model<br>*Show the changes of this week on the model* | Tampilan Changes. Bisa juga "empat minggu terakhir" atau "tiga bulan terakhir". |
 | Catat: yard menambah shift kedua<br>*Note: the yard adds a second shift* | Keputusan dicatat di tempat yang disebut atau yang sedang dipilih. "PIC Budi" menjadi penanggung jawab; "tenggat 10 Januari" atau "minggu depan" menjadi tenggat. Teksnya terbuka untuk diperiksa, karena hasil dengar bisa meleset. |

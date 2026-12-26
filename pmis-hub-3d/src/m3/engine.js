@@ -35,22 +35,23 @@ export function engine(cv, opt) {
       It waits until the soft shading of the vessel is done */
   E.detail = (d, set) => { want = { d, set }; E.draw(); };
   const swap = () => {
-    const { d, set } = want; want = null; if (!d && !X) return; if (d) fresh(d.n0, Math.min(N, d.n0 + d.shut.length)); R.slot(d || undefined); R.shadeNew(); xno++; X = null; SUN = sunArgs(d && d.span); dirty = true; ver++; if (!d && set) set(null);
+    const { d, set } = want; want = null; if (!d && !X) return; if (d) fresh(d.n0, Math.min(N, d.n0 + d.shut.length)); R.slot(d || undefined); R.shadeNew(); xno++; X = null; SUN = sunArgs(d && (d.at || d.span)); dirty = true; ver++; if (!d && set) set(null);
     if (P) P.W.forEach((w) => w.postMessage({ slot: d ? Object.fromEntries(MESH.concat('n0', 'hide').map((k) => [k, d[k]])) : null }));
     if (d) { const b = d.span.map((v, i) => v + (i < 3 ? -3 : 3)); X = { d, no: xno, D: dirs(O.near, b), i: 0, left: 0 }; if (set) set(d); cur.set(tgt.subarray(d.n0 * 16, (d.n0 + d.shut.length) * 16), d.n0 * 16); if (P && P.on) { X.left = P.W.length; P.W.forEach((_, i) => feed(i)); } }
   };
   /** the helpers share the soft shading of the area, one direction at a time, so that pictures can be drawn in between */
   const feed = (i) => P.W[i].postMessage({ near: X.no, dir: X.D[X.i++] });                          // no direction left: the helper sends its sum
   const nearDone = () => { R.shadeEnd(1); X.done = true; ver++; };
-  /** change the state of one object: tint (linear rgb + strength), fill = built share, alpha, hl = highlight, off = offset, ghost = strength of the part to come */
+  /** change the state of one object: tint (linear rgb + strength), fill = built share, alpha, hl = highlight, off = offset, ghost = strength of the part to come, pale = 1 when that part takes a little of the tint, 0 when it stays white */
   E.set = (i, s) => {
     const k = i * 16;
     if (s.tint) { for (let j = 0; j < 4; j++) tgt[k + j] = s.tint[j]; if (cur[k + 3] < 0.01) for (let j = 0; j < 3; j++) cur[k + j] = s.tint[j]; }
     if (s.fill != null) tgt[k + 4] = s.fill;
     if (s.alpha != null) tgt[k + 5] = s.alpha;
     if (s.hl != null && tgt[k + 6] !== s.hl) { tgt[k + 6] = cur[k + 6] = s.hl; ver++; }
-    if (s.off) for (let j = 0; j < 3; j++) tgt[k + 8 + j] = s.off[j];
+    if (s.off) for (let j = 0; j < 3; j++) { tgt[k + 8 + j] = s.off[j]; if (cur[k + 5] < 0.01) cur[k + 8 + j] = s.off[j]; }          // what was not there appears in its place
     if (s.ghost != null) tgt[k + 11] = s.ghost;
+    if (s.pale != null) tgt[k + 7] = cur[k + 7] = s.pale;
     if (s.plan != null) tgt[k + 12] = s.plan;
     if (s.fade != null) tgt[k + 13] = s.fade;
   };
@@ -58,7 +59,7 @@ export function engine(cv, opt) {
   E.commit = (now) => { if (now) { cur.set(tgt); ver++; dirty = true; } else E.trans = true; E.draw(); };
 
   /* ---------------- light ---------------- */
-  const LB = [-190, -60, -30, 190, 60, 128];            // box that casts shadows: the vessel
+  const LB = [-190, -60, -30, 190, 60, 128]; let BIG = null;            // box that casts shadows: the vessel; BIG: the vessel with the yard beside it
   /** view from the direction of a light onto a box (the vessel, or the area in full detail); depths are the same for every box, so the pictures can be compared */
   const lightM = (d, b, m) => {
     const c = [0, 1, 2].map((i) => (LB[i] + LB[i + 3]) / 2), v = look(add(c, mul(d, 400)), c, Math.abs(d[2]) > 0.98 ? [0, 1, 0] : [0, 0, 1]); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; b = b || LB; m = m || 1;
@@ -66,8 +67,10 @@ export function engine(cv, opt) {
     const w = (x1 - x0) / 2 + m, h = (y1 - y0) / 2 + m, o = ortho(w, h, 100, 720); o[12] = -(x0 + x1) / 2 / w; o[13] = -(y0 + y1) / 2 / h; return { m: mat(o, v), r: h / w };
   };
   /** sun: one picture of the vessel, one more of the area in full detail */
-  const sunArgs = (b) => { const L = lightM(E.sun), a = [L.m, O.sun, Math.round(O.sun * L.r)]; if (b) { const Q = lightM(E.sun, b, 0.5), s = Math.round(O.sun * 0.95); a.push(Q.m, s, Math.round(s * Math.min(1.6, Q.r))); } return a; };
+  const sunArgs = (b) => { const L = lightM(E.sun, BIG), a = [L.m, O.sun, Math.round(O.sun * L.r)]; if (b) { const Q = lightM(E.sun, b, 0.5), s = Math.round(O.sun * 0.95); a.push(Q.m, s, Math.round(s * Math.min(1.6, Q.r))); } return a; };
   let SUN = sunArgs(); const shadow = () => { if (R.no !== sunNo) { R.shadow(...SUN); R.no = sunNo; } };
+  /** the scene has another extent (b, null = the vessel), or the area in full detail stands in another place (its box d.at) */
+  E.light = (b) => { BIG = b; SUN = sunArgs(X && (X.d.at || X.d.span)); dirty = true; E.draw(); };
   /** directions for the soft shading of the corners: matrix, direction, weight */
   const dirs = (n, b) => Array.from({ length: n }, (_, i) => { const z = 0.06 + 0.94 * Math.sqrt((i + 0.5) / n), a = i * 2.399963, r = Math.sqrt(1 - z * z), up = i % 5 !== 4, d = up ? [r * Math.cos(a), r * Math.sin(a), z] : norm([Math.cos(a), Math.sin(a), -0.45]); return [lightM(d, b).m, d, up ? 1 : 0.35]; });
   const DIR = dirs(O.shade);
@@ -120,7 +123,7 @@ export function engine(cv, opt) {
   const told = () => { if (E.vp && E.cb.frame && cv.clientWidth) E.cb.frame(E); };       // a new picture is on the screen: the page moves its name tags
 
   /* ---------------- helpers ---------------- */
-  const MESH = ['p', 'n', 'c', 'o', 'ix', 'nv', 'ni', 'lp', 'lc', 'lo', 'nl', 'shut', 'L', 'o0', 'o1'];
+  const MESH = ['p', 'n', 'c', 'o', 'ix', 'nv', 'ni', 'lp', 'lc', 'lo', 'nl', 'shut', 'L', 'o0', 'o1', 'n1'];
   const drop = () => { if (!P) return; clearTimeout(P.tm); P.W.forEach((w) => w.terminate()); URL.revokeObjectURL(P.url); P = null; sig = ''; part = 0; if (X && !X.done) { X.i = 0; X.own = false; R.shadeNew(); } E.draw(); };
   /** no answer for some seconds: go on without helpers. Two steps, because the device may just have been asleep */
   const watch = (ms) => { clearTimeout(P.tm); P.tm = setTimeout(() => { if (P) P.tm = setTimeout(drop, 1500); }, ms); };
@@ -187,8 +190,11 @@ export function engine(cv, opt) {
       if (d < 0.05) { sec = E.clipT; E.clipT = undefined; dirty = true; } else more = true;
     }
     if (E.trans) {
-      const k = E.still ? 1 : 1 - Math.exp(-dt * 7); let d = 0, sh = false;
-      for (let i = 0; i < cur.length; i++) { const s = tgt[i] - cur[i]; if (!s) continue; const a = Math.abs(s), c = (i & 15) > 7 && (i & 15) < 11 ? 0.02 : 0.002; if (a < c) cur[i] = tgt[i]; else { cur[i] += s * k; d = 1; } if ((i & 15) > 3 && (i & 15) < 11) sh = true; }
+      const k = E.still ? 1 : 1 - Math.exp(-dt * 7), k2 = E.still ? 1 : 1 - Math.exp(-dt * 4); let d = 0, sh = false;
+      for (let i = 0; i < cur.length; i++) {
+        const j = i & 15, way = j > 7 && j < 11, h = j === 10 ? Math.hypot(tgt[i - 2] - cur[i - 2], tgt[i - 1] - cur[i - 1]) : 0, g = tgt[i] + (h > 0.05 ? Math.min(45, h * 0.7) : 0), s = g - cur[i]; if (!s) continue;          // something that changes its place is lifted over what stands between
+        if (Math.abs(s) < (way ? 0.02 : 0.002)) cur[i] = g; else { cur[i] += s * (way ? k2 : k); d = 1; } if (j > 3 && j < 11) sh = true;
+      }
       ver++; if (sh) dirty = true; if (d) more = true; else E.trans = false;
     }
     if (more) live = now + 60; if (now < live) rested = false; else if (!rested && !pts.size) { rested = true; if (E.cb.rest) E.cb.rest(); }
@@ -209,6 +215,8 @@ export function engine(cv, opt) {
   E.ray = (x, y) => { const i = inv(E.vp), s = project(i, [(x / cv.clientWidth) * 2 - 1, 1 - (y / cv.clientHeight) * 2, 0.5]); return norm(sub(s, E.eye)); };
   /** object under a point (screen pixels); r = radius of the finger */
   E.pick = (x, y, r) => (R && E.vp ? R.pick(x, y, r || 1.5, cv.clientWidth, cv.clientHeight) : null);
+  /** objects seen in a coarse grid over the view: c columns, r rows, id + 1 in each cell */
+  E.map = (c, r) => (R && E.vp ? R.map(c, r) : null);
 
   /* ---------------- pointer and keyboard ---------------- */
   let down = null, pinch = null, hov = 0, over = null;

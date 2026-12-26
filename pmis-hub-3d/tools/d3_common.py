@@ -1,7 +1,7 @@
 """Shared helpers of the browser tests: one mock Web App per port that stays up between runs, a test copy of the hub that points at localhost, sign-in, navigation.
 Work area: $P6_WORK (fonts, see ../pmis-hub-p6/README.md). Everything the tests write goes to build/test, which stays out of git.
 Common settings of the tools (environment): D3_DS = data set folder, D3_PORT (default 8788), D3_SCOPE = ALL or a contract, D3_USER, D3_SIZE = 1536x730."""
-import json, os, pathlib, re, subprocess, sys, time, urllib.request
+import fcntl, json, os, pathlib, re, subprocess, sys, time, urllib.request
 
 P = pathlib.Path(__file__).resolve().parent.parent; R = P.parent
 sys.path.insert(0, str(R / 'pmis-hub-p7' / 'tools'))
@@ -23,7 +23,11 @@ def ping(port):
 
 
 def mock(ds=DS, port=PORT, fresh=False):
-    """start the mock for a data set once and keep it running (state file per port); restarted when the data set or the mock changes"""
+    """start the mock for a data set once and keep it running (state file per port); restarted when the data set or the mock changes. Tests that start together wait for the first one"""
+    with open(RUN / ('mock_%d.lock' % port), 'w') as lock: fcntl.flock(lock, fcntl.LOCK_EX); return serve(ds, port, fresh)
+
+
+def serve(ds, port, fresh):
     st = RUN / ('mock_%d.json' % port); pins = RUN / ('.pins_%d.json' % port)
     key = '%s|%s|%s|%s' % (ds, MOCK, os.path.getmtime(MOCK), os.path.getmtime(PLUG))
     if st.exists() and not fresh:

@@ -10,7 +10,7 @@ P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 ARG = [a for a in sys.argv[1:] if not a.startswith('--')]; PACK = '--no-pack' not in sys.argv
 ESB = os.environ.get('ESBUILD', 'esbuild'); ENV = dict(os.environ)
 if os.environ.get('NODE'): ENV['PATH'] = str(pathlib.Path(os.environ['NODE']).parent) + ':' + ENV['PATH']
-VER = '1.12'
+VER = '1.13'
 
 
 def esbuild(args, text=None):
@@ -99,7 +99,8 @@ def tokens(m):
     if body.count('--') < 40: return m.group(0)                      # not a token block
     new = PAL['dark' if 'color-scheme:dark' in body else 'light']; size = '--r-ctl' in body
     body = re.sub(r'(--[\w-]+):([^;]+)', lambda x: seen.add(x.group(1)) or '%s:%s' % (x.group(1), new.get(x.group(1), x.group(2))), body)
-    if m.group(1).startswith(':root') and ',' not in m.group(1): body += ''.join(';%s:%s' % x for x in new.items() if x[0] not in seen and (size or not re.match(r'--(r-|content|focus)', x[0])))   # new tokens: screen only
+    screen = m.group(1).startswith(':root') and ',' not in m.group(1)          # new tokens: screen only, but the colours of the model on paper too
+    body += ''.join(';%s:%s' % x for x in new.items() if x[0] not in seen and (re.match(r'--(sv-|cs-|bt$)', x[0]) or (screen and (size or not re.match(r'--(r-|content|focus)', x[0])))))
     return m.group(1) + '{' + body + '}'
 
 

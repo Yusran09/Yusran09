@@ -14,7 +14,7 @@ export async function bind(scope) {
   const dd = X.dd(), N = (s) => (s ? Math.round(Date.parse(C.d10(s) + 'T00:00:00Z') / 864e5) : null), D0 = N(dd), iso = (v) => new Date(v * 864e5).toISOString().slice(0, 10);
   const B = { X, PE, d, dd, D0, N, iso, scope, U: {}, F: {}, tag: {}, blk: {}, acts: [] };
   const sum = () => ({ b: 0, p: 0, e: 0, tf: null, ff: 0, bf: 0, crit: 0, open: 0, n: 0 });
-  const mk = (k, name, f) => Object.assign(sum(), { k, name, f, ph: {}, dc: {}, g: GRP.map(sum), c: GRP.map(() => []), a: [] });
+  const mk = (k, name, f) => Object.assign(sum(), { k, name, f, ph: {}, dc: {}, g: GRP.map(sum), c: GRP.map(() => []), dr: [], a: [] });
   const areas = Object.values(d.area || {}).filter((a) => a.area_code).sort((a, b) => (a.area_code < b.area_code ? -1 : 1));
   const short = (s) => String(s || '').replace(/\s*\(.*$/, '').trim();
   B.fname = (f) => { const o = d.fac[f] || {}; return short(o.facility_name) || o.facility_short || f; };
@@ -29,7 +29,7 @@ export async function bind(scope) {
       const v = up.map[a.activity_id] || {}, b = n(a.budget_usd), q = b ? clamp((P.earned.get(a.activity_id) || 0) / b, 0, 1) : 0, af = N(v.actual_finish), as = N(v.actual_start), ef = N(v.early_finish), es = N(v.early_start), bf = N(a.bl_finish), t = C.n(v.total_float_wd), done = !!(af && af <= D0) || q >= 0.9999;
       const o = { id: a.activity_id, n: a.activity_name, w: b, q, s0: N(a.bl_start), f0: bf, as: as || (q > 0 ? N(a.bl_start) : null), af, es: es || N(a.bl_start), ef: af || ef || bf, tf: t, crit: !done && (v.is_critical === true || /^true$/i.test(v.is_critical) || (t != null && t <= 0)), done, ph: a.phase_code, g, dc: a.disc_code, tag: a.tag_no, blk: a.block_no };
       s.n++; if (!done) { s.open++; if (t != null && (s.tf == null || t < s.tf)) s.tf = t; if (o.crit) s.crit++; } if ((o.ef || 0) > s.ff) s.ff = o.ef; if ((bf || 0) > s.bf) s.bf = bf;
-      for (const m of [u, f]) { m.a.push(o); if (CON.test(o.ph)) m.c[g].push(o); } if (o.tag) (B.tag[o.tag] || (B.tag[o.tag] = [])).push(o); if (o.blk) (B.blk[o.blk] || (B.blk[o.blk] = [])).push(o); B.acts.push(o);
+      for (const m of [u, f]) { m.a.push(o); if (CON.test(o.ph)) m.c[g].push(o); else if (o.ph === 'D') m.dr.push(o); } if (o.tag) (B.tag[o.tag] || (B.tag[o.tag] = [])).push(o); if (o.blk) (B.blk[o.blk] || (B.blk[o.blk] = [])).push(o); B.acts.push(o);
     });
     for (const m of [u, f, B.all]) { fold(m, s); fold(m.g[g], s); fold(m.ph[w.phase_code] || (m.ph[w.phase_code] = sum()), s); fold(m.dc[r.disc] || (m.dc[r.disc] = sum()), s); }
   });
@@ -42,10 +42,15 @@ export async function bind(scope) {
     if (!o.as || o.as > T) return 0; if (o.af && o.af <= D0) return clamp((T - o.as + 1) / (o.af - o.as + 1), 0, 1); return o.q * clamp((T - o.as + 1) / Math.max(1, D0 - o.as + 1), 0, 1);
   };
   B.part = (L, T, plan) => { let a = 0, b = 0; for (const o of L) { const w = o.w || 1; a += w * pt(o, T, plan); b += w; } return b ? a / b : null; };
+  /** the work on site of some areas: construction, installation and hook-up; for wells alone it is drilling and completion */
+  B.site = (U) => { const L = [].concat(...U.map((u) => [].concat(...(u.c || [])))); return L.length ? L : [].concat(...U.map((u) => u.dr || [])); };
   /** construction progress of a group in an area; falls back to all construction work, then to all work */
-  B.built = (k, g, T, plan) => { const u = B.unit(k); if (!u) return null; const own = g != null && u.c && u.c[g] && u.c[g].length ? u.c[g] : null; return B.part(own || [].concat(...(u.c || [])), T, plan) ?? (u.a && u.a.length ? B.part(u.a, T, plan) : null); };
+  B.built = (k, g, T, plan) => { const u = B.unit(k); if (!u) return null; const own = g != null && u.c && u.c[g] && u.c[g].length ? u.c[g] : null; return B.part(own || B.site([u]), T, plan) ?? (u.a && u.a.length ? B.part(u.a, T, plan) : null); };
   const S = B.acts.reduce((m, o) => [Math.min(m[0], o.s0 || 1e9), Math.max(m[1], o.ef || 0, o.f0 || 0)], [1e9, 0]); B.span = S[1] ? S : [D0 - 700, D0 + 700];
   B.curve = PE.compute({ contract: scope === 'ALL' ? null : [scope] });
+
+  /** sail-away of the vessel: until then it lies at the quay of the yard */
+  { const m = (d.ms || []).find((v) => /sail.?away/i.test(v.milestone_name || '')), v = (m && up.map[m.activity_id]) || {}; B.sail = m && N(m.bl_date) ? { n: m.milestone_name, bl: N(m.bl_date), fc: N(v.actual_finish || v.early_finish || v.early_start) || N(m.bl_date) } : null; }
 
   /** progress of the whole scope on day T */
   B.at = (T, plan) => B.part(B.acts, T, plan);
@@ -76,11 +81,12 @@ export async function bind(scope) {
 
   /* ---- execution data (yard, weight, purchase orders, installation), loaded after the first picture ---- */
   B.more = async () => {
-    const run = (m, f) => HUB.loadModule(m).then(f).catch(() => null), k1 = scope === 'ALL' || scope === 'K1', [y, w, p, m] = await Promise.all([k1 ? run('yard', (o) => o.compute(scope, 4)) : null, k1 ? run('weight', (o) => o.compute()) : null, run('procurement', (o) => o.compute(scope)), run('marine', (o) => o.compute(scope))]), by = (L, k) => { const o = {}; (L || []).forEach((r) => { o[r[k]] = r; }); return o; };
-    B.block = by(y && y.blocks, 'block'); B.po = by(p && p.list, 'po'); B.inst = by(m && m.rows, 'tag'); B.zone = {}; Object.values(B.block).forEach((b) => { (B.zone[b.zone] || (B.zone[b.zone] = [])).push(b); }); B.wgt = {}; B.lift = {}; ((w && w.rows) || []).forEach((r) => { if (r.area) B.wgt[r.area] = r; });
+    const run = (m, f) => HUB.loadModule(m).then(f).catch(() => null), k1 = scope === 'ALL' || scope === 'K1', [y, w, p, m, e] = await Promise.all([k1 ? run('yard', (o) => o.compute(scope, 4)) : null, k1 ? run('weight', (o) => o.compute()) : null, run('procurement', (o) => o.compute(scope)), run('marine', (o) => o.compute(scope)), run('engineering', (o) => o.compute(scope))]), by = (L, k) => { const o = {}; (L || []).forEach((r) => { o[r[k]] = r; }); return o; };
+    const known = (L) => (L && L.some((b) => b.stage || b.fcEr) ? L : []);          // a register without a single status says nothing about the hull
+    B.block = by(known(y && y.blocks), 'block'); B.po = by(p && p.list, 'po'); B.inst = by(m && m.rows, 'tag'); B.docs = (e && e.reg) || []; B.zone = {}; Object.values(B.block).forEach((b) => { (B.zone[b.zone] || (B.zone[b.zone] = [])).push(b); }); B.wgt = {}; B.lift = {}; ((w && w.rows) || []).forEach((r) => { if (r.area) B.wgt[r.area] = r; });
     const area = (no) => { const q = B.mods.find((x) => x.no === no || x.u === no || (no && x.u.slice(4) === no)); return q && q.u; }; ((y && y.lifts) || []).forEach((l) => { const a = area(l.mod); if (a) B.lift[a] = l; }); B.full = true; return B;
   };
-  B.block = {}; B.zone = {}; B.po = {}; B.inst = {}; B.wgt = {}; B.lift = {};
+  B.block = {}; B.zone = {}; B.po = {}; B.inst = {}; B.wgt = {}; B.lift = {}; B.docs = [];
   /** a module counts as lifted in on day T */
   B.lifted = (u, T, plan) => { const l = B.lift[u]; if (!l) return null; const v = plan ? l.bl : l.act || (T > D0 ? l.plan || l.bl : ''); return !!v && N(v) <= T; };
   return B;

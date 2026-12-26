@@ -1,6 +1,6 @@
 /* Inside an area: stand on a deck, look around, walk, take the stairs, go to an item.
    Floor and obstacles come from the drawing itself (walk.js); a small plan shows where you are and which way you look. */
-import { S, K, A, $, $$, esc, ic, calm, small, load, slice, info, state, select, flyTo, boxOf } from './page.js';
+import { S, K, A, $, $$, esc, ic, calm, small, load, slice, info, state, select, flyTo, boxOf, paint } from './page.js';
 import { ground } from './walk.js';
 import { clamp, dot, norm, sub } from './math.js';
 
@@ -21,11 +21,14 @@ export function enter(u, i, to) {
 }
 /** the eye goes to a place */
 function go(F, p, yaw, pitch, ms) {
-  const E = K.E, first = !K.in; K.in = { u: F.u, i: deckAt(F, p[2] - EYE) }; if (S.lvl >= 0 || S.sec || S.free) { S.lvl = -1; S.sec = null; S.free = false; slice(); } E.ground = floorOf(F).step; E.enter(p, yaw, pitch, calm() ? 0 : ms);
+  const E = K.E, first = !K.in; K.in = { u: F.u, i: deckAt(F, p[2] - EYE) }; if (first && S.site) paint(true); if (S.lvl >= 0 || S.sec || S.free) { S.lvl = -1; S.sec = null; S.free = false; slice(); } E.ground = floorOf(F).step; E.enter(p, yaw, pitch, calm() ? 0 : ms);
   if (first) { K.root.setAttribute('data-in', ''); if (small()) K.root.setAttribute('data-panel', 'off'); bar(); if (S.u !== F.u) select(F.u, null, ''); else if (S.u) info(); state(); K.cv.focus({ preventScroll: true }); } plan();
 }
 /** back outside; quiet = the caller moves the camera */
-export function leave(quiet) { const n = K.in; if (!n) return; K.in = null; K.E.leave(); K.E.ground = null; K.root.removeAttribute('data-in'); $('.m3-in', K.root).innerHTML = ''; if (!quiet) flyTo(S.u || n.u); if (S.u) info(); state(); }
+export function leave(quiet) { const n = K.in; if (!n) return; K.in = null; if (S.site) paint(true); K.E.leave(); K.E.ground = null; K.root.removeAttribute('data-in'); $('.m3-in', K.root).innerHTML = ''; if (!quiet) flyTo(S.u || n.u); if (S.u) info(); state(); }
+/** where one stands in a module, and the way back to that place after pictures were made for a report */
+export const spotIn = () => K.in && [K.in.u, K.E.at(), K.E.cam.yaw, K.E.cam.pitch];
+export function again(q) { if (!K.F || K.F.u !== q[0]) { K.go = { u: q[0], f: () => again(q) }; load(q[0]); return; } go(K.F, q[1], q[2], q[3], 0); }
 
 /** move = the picture has changed: plan and deck name follow. Else: the area around the eye */
 export function walked(move) {
