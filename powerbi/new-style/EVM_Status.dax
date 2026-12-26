@@ -4,8 +4,8 @@ EVM Status HTML =
    Canvas 1600 x 900. Visual: X 493, Y 80, width 261, height 230.
    Visual settings: padding 0, title off, background off.
    Uses [CPI.] [SPI.] [CV%] [SV%]. Status rules and texts are unchanged.
-   Radar: the centre is 1.00 and one ring is 0.10. Up is better cost,
-   right is better schedule. Values beyond 0.20 stay on the outer ring.
+   Matrix: the crossing is 1.00. Up is better cost, right is better
+   schedule. The edge is 0.20 away, values beyond it stay on the edge.
    ========================================================= */
 
 VAR CPIv = COALESCE ( [CPI.], 0 )
@@ -50,12 +50,11 @@ VAR SummaryText =
         "The project remains generally stable, but continued monitoring is required to maintain performance and prevent further deterioration."
     )
 
-/* ---------- Radar position in pixels, kept inside the outer ring ---------- */
-VAR StepX = ( SPIv - 1 ) / 0.2
-VAR StepY = ( CPIv - 1 ) / 0.2
-VAR Reach = MAX ( 1, SQRT ( StepX * StepX + StepY * StepY ) )
-VAR PosX = SUBSTITUTE ( FORMAT ( 44 * StepX / Reach, "0.0" ), ",", "." )
-VAR PosY = SUBSTITUTE ( FORMAT ( -44 * StepY / Reach, "0.0" ), ",", "." )
+/* ---------- Matrix: position in pixels, and the tile the project is in ---------- */
+VAR PosX = SUBSTITUTE ( FORMAT ( 37 * MIN ( 1, MAX ( -1, ( SPIv - 1 ) / 0.2 ) ), "0.0" ), ",", "." )
+VAR PosY = SUBSTITUTE ( FORMAT ( -37 * MIN ( 1, MAX ( -1, ( CPIv - 1 ) / 0.2 ) ), "0.0" ), ",", "." )
+VAR TileX = IF ( SPIv >= 1, "64.5", "21.5" )
+VAR TileY = IF ( CPIv >= 1, "7.5", "50.5" )
 
 RETURN
 "
@@ -71,14 +70,10 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 
 /* status */
 .pl{align-self:flex-start;display:flex;align-items:center;gap:7px;height:22px;margin-top:5px;padding:0 10px;border-radius:11px;font-weight:600}
-.pl i,.lb i{position:relative;flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
-.pl i::after{content:'';position:absolute;inset:0;border-radius:50%;background:currentColor;animation:ping 2.4s ease-out infinite}
+.pl i,.lb i{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
 .pl.good{background:#E2F3EF;color:#0B6E5D}.pl.warn{background:#FDF0DC;color:#8A5200}.pl.bad{background:#FBE9E9;color:#B23434}.pl.info{background:#E4F1F8;color:#005F8A}
-@keyframes ping{0%{transform:scale(1);opacity:.5}75%,100%{transform:scale(3.4);opacity:0}}
-.up,.dn{display:inline-block;width:0;height:0;margin-left:5px;border:4px solid transparent;border-top:0;border-bottom:6px solid currentColor;vertical-align:1px;animation:nudge 2.4s ease-in-out infinite}
+.up,.dn{display:inline-block;width:0;height:0;margin-left:5px;border:4px solid transparent;border-top:0;border-bottom:6px solid currentColor;vertical-align:1px}
 .dn{transform:rotate(180deg)}
-@keyframes nudge{50%{translate:0 var(--d,-2px)}}
-.dn{--d:2px}
 
 /* main figure */
 .fg{margin:auto 0}
@@ -93,30 +88,28 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 .st b{display:block;font-size:14px;line-height:18px;font-weight:600;color:#16324F}
 .st b.good{color:#0B6E5D}.st b.warn{color:#8A5200}.st b.bad{color:#C23636}
 
-/* the dark mark on a ring is the reference: plan or budget */
+/* the dark mark is the reference: plan or budget */
 .ky{display:inline-block;width:3px;height:10px;margin-right:5px;border-radius:2px;background:#16324F;vertical-align:-1px}
 
-/* instrument */
-.ob{position:absolute;right:13px;top:37px;width:112px;height:112px;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
-.kc:hover .ob{transform:scale(1.04)}
+/* picture */
+.ob{position:absolute;right:13px;top:40px;width:106px;height:106px;transition:transform .4s cubic-bezier(.3,.8,.3,1)}
+.kc:hover .ob{transform:translateY(-2px)}
 .ob svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.ob text{font-size:11.5px;font-weight:600;fill:#55677A;text-anchor:middle}
+/* the only movement that repeats: a slow pulse when the status needs attention. Good status: no pulse */
+@keyframes glow{50%{opacity:1}}
 .kc{--w:#DDF1EE;--h:#3BB79C}
 
-/* radar: centre is 1.00, one ring is 0.10, up is better cost, right is better schedule */
-.ob::before{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(145deg,#FFFFFF,#C6D5E3);box-shadow:0 10px 18px -6px rgba(10,60,70,.38)}
-.di{position:absolute;inset:4px;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 36% 28%,#2A5C86,#16324F 62%,#0E2439)}
-.bm{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(63,214,178,0) 58%,rgba(63,214,178,.10) 70%,rgba(63,214,178,.62) 100%);animation:turn 4.8s linear infinite}
-@keyframes turn{to{transform:rotate(360deg)}}
-.gd{fill:none;stroke:#FFFFFF;stroke-opacity:.2}
-.ob text{font-size:11px;font-weight:600;fill:#FFFFFF;text-anchor:middle;filter:drop-shadow(0 0 2px #0E2439) drop-shadow(0 0 2px #16324F)}
-.vc{fill:none;stroke:#FFFFFF;stroke-opacity:.75;stroke-width:1.4;stroke-dasharray:2.5 2.5}
-.bp{transform:translate(" & PosX & "px," & PosY & "px);transition:transform 1.1s cubic-bezier(.3,.8,.3,1)}
+/* matrix: the gaps are 1.00, the edge is 0.20 away. Up is better cost, right is better schedule */
+.ob::before{content:'';position:absolute;left:12.5%;top:0;width:87.5%;height:87.5%;border-radius:20px;background:linear-gradient(145deg,#FFFFFF,#F1F6FA);box-shadow:0 10px 18px -6px rgba(10,60,70,.30)}
+.qd{fill:#E3ECF4}.qg{fill:#D3EFE6}
+.on,.bp{color:#D94A4A}.on.warn,.bp.warn{color:#E39016}.on.good,.bp.good{color:#0F8F78}
+.on{fill:currentColor}
+.bp{transform:translate(" & PosX & "px," & PosY & "px);transition:transform 1.1s cubic-bezier(.3,.8,.3,1) .2s}
 @starting-style{.bp{transform:translate(0,0)}}
-.bp circle{transform-origin:56px 56px}
-.bp.good{color:#4FE3C1}.bp.warn{color:#FFC45F}.bp.bad{color:#FF8078}
-.bp .e{fill:currentColor;animation:echo 2.4s ease-out infinite}
-.bp .e+.e{animation-delay:-1.2s}
-@keyframes echo{0%{transform:scale(1);opacity:.55}100%{transform:scale(3.6);opacity:0}}
+.bp .e{fill:none;stroke:#FFFFFF;stroke-width:2;transform-origin:63px 49px;opacity:0;animation:echo 3.6s ease-out 1.4s infinite}
+@keyframes echo{0%{transform:scale(1);opacity:.75}60%,100%{transform:scale(2.3);opacity:0}}
+.bp.good .e{animation:none}
 .kc:hover .bp{animation:fly 1s cubic-bezier(.3,.8,.3,1)}
 @keyframes fly{from{transform:translate(0,0)}}
 .vl{font-size:30px;line-height:35px}
@@ -150,15 +143,13 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 .bk p{position:relative;margin:10px 0 auto;font-size:12px;line-height:17px;color:#DCE7F1}
 .bk .rw{position:relative;display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid rgba(255,255,255,.16)}
 .bk .rw b{font-size:14px;line-height:18px;font-weight:600;color:#FFFFFF}
-.sea{position:absolute;left:0;bottom:0;width:200%;height:64px}
-.sea path{fill:#1F4569}
-.sea path+path{fill:#24507A;fill-opacity:.75}
-#flipEVM:checked~.kc .sea path{animation:drift 9.6s linear infinite}
-#flipEVM:checked~.kc .sea path+path{animation:drift 4.8s linear infinite reverse}
-@keyframes drift{to{transform:translateX(-300px)}}
+.sea{position:absolute;left:0;right:0;bottom:0;width:100%;height:54px}
+.sea path{fill:none;stroke:#FFFFFF;stroke-opacity:.05}
+.sea .f{fill:#FFFFFF;fill-opacity:.035;stroke:none}
+.sea .l{stroke:#70BBFF;stroke-opacity:.26;stroke-width:1.6;vector-effect:non-scaling-stroke}
 
-@media(max-width:255px){.fc{padding:9px 12px 9px}.ob{right:8px;top:22px}.go{right:9px;top:9px}.vl{line-height:36px;letter-spacing:-.04em}.st{padding:0 7px}.st>div{letter-spacing:-.01em}.tn b{letter-spacing:-.02em}}
-@media(min-width:300px){.fc{padding:16px 20px 16px}.ob{right:22px;top:30px;width:124px;height:124px}.go{right:14px;top:14px}.st{padding:0 16px}}
+@media(max-width:255px){.fc{padding:9px 12px 9px}.ob{right:9px;top:27px;width:104px;height:104px}.go{right:9px;top:9px}.vl{line-height:36px;letter-spacing:-.04em}.st{padding:0 7px}.st>div{letter-spacing:-.01em}.tn b{letter-spacing:-.02em}}
+@media(min-width:300px){.fc{padding:16px 20px 16px}.ob{right:22px;top:34px;width:118px;height:118px}.go{right:14px;top:14px}.st{padding:0 16px}}
 /* print and reduced motion: the final state, nothing moves */
 @media print,(prefers-reduced-motion:reduce){.kc *,.kc *::after{animation:none !important;transition:none !important}}
 </style>
@@ -172,27 +163,29 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
     <div class='fg'><div class='vl " & CPIClass & "' title='Cost Performance Index'>" & FORMAT ( CPIv, "0.00" ) & "<span>CPI</span><i></i></div><div class='vl " & SPIClass & "' title='Schedule Performance Index'>" & FORMAT ( SPIv, "0.00" ) & "<span>SPI</span><i></i></div></div>
     <div class='st'><div title='Cost Variance, percent'>Cost variance<b class='" & CVClass & "'>" & SUBSTITUTE ( FORMAT ( CVPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "<i class='" & IF ( CVPct < 0, "dn", "up" ) & "'></i></b></div><div title='Schedule Variance, percent'>Schedule variance<b class='" & SVClass & "'>" & SUBSTITUTE ( FORMAT ( SVPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "<i class='" & IF ( SVPct < 0, "dn", "up" ) & "'></i></b></div></div>
     <div class='ob'>
-<div class='di'><div class='bm'></div></div>
 <svg viewBox='0 0 112 112'>
-<path d='M56 56V12a44 44 0 0 1 44 44z' fill='#4FE3C1' fill-opacity='.13'/><path d='M56 56v44a44 44 0 0 1-44-44z' fill='#FF8078' fill-opacity='.16'/>
-<circle class='gd' cx='56' cy='56' r='22'/><circle class='gd' cx='56' cy='56' r='44'/><path class='gd' d='M56 26v78M8 56h70'/>
-<text x='56' y='23'>CPI</text><text x='89' y='60'>SPI</text>
-<path class='vc' d='M56 56l" & PosX & " " & PosY & "'/>
-<circle cx='56' cy='56' r='3' fill='#16324F' stroke='#FFFFFF' stroke-width='1.6'/>
-<g class='bp " & HealthClass & "'><circle class='e' cx='56' cy='56' r='5'/><circle class='e' cx='56' cy='56' r='5'/><circle cx='56' cy='56' r='5' fill='currentColor' stroke='#FFFFFF' stroke-width='2'/></g>
+<defs><linearGradient id='e1' x1='0' y1='0' x2='.4' y2='1'><stop offset='0' stop-color='#FFFFFF' stop-opacity='.42'/><stop offset='1' stop-color='#FFFFFF' stop-opacity='0'/></linearGradient></defs>
+<rect class='qd' x='21.500' y='7.500' width='40' height='40' rx='9'/><rect class='qg' x='64.500' y='7.500' width='40' height='40' rx='9'/><rect class='qd' x='21.500' y='50.500' width='40' height='40' rx='9'/><rect class='qd' x='64.500' y='50.500' width='40' height='40' rx='9'/>
+<path d='M79 28l4 4 7.500-8.500' fill='none' stroke='#0F8F78' stroke-opacity='.75' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/>
+<rect class='on " & HealthClass & "' x='" & TileX & "' y='" & TileY & "' width='40' height='40' rx='9'/><rect x='" & TileX & "' y='" & TileY & "' width='40' height='40' rx='9' fill='url(#e1)'/>
+<path d='M63 49l" & PosX & " " & PosY & "' stroke='#FFFFFF' stroke-width='1.8' stroke-dasharray='2.6 2.6'/>
+<circle cx='63' cy='49' r='3.700' fill='#FFFFFF' stroke='#16324F' stroke-width='2.200'/>
+<g class='bp " & HealthClass & "'><circle class='e' cx='63' cy='49' r='6.500'/><circle cx='63.800' cy='50.600' r='7.200' fill='#16324F' fill-opacity='.18'/><circle cx='63' cy='49' r='6.800' fill='#FFFFFF'/><circle cx='63' cy='49' r='3.800' fill='currentColor'/></g>
+<g fill='none' stroke='#8296A8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M7 38V13M3.800 16.500L7 13l3.200 3.500M76 105h26M98.500 101.800l3.500 3.200-3.500 3.200'/></g>
+<text transform='translate(11 54) rotate(-90)'>CPI</text><text x='60' y='109'>SPI</text>
 </svg>
     </div>
     <div class='go'><span>Summary</span><svg viewBox='0 0 24 24'><path d='M9 18l6-6-6-6'/></svg></div>
   </div>
 
   <div class='fc bk'>
-    <svg class='sea' viewBox='0 0 600 64' preserveAspectRatio='none'><path d='M0 20q75-12 150 0t150 0t150 0t150 0t150 0t150 0V64H0z'/><path d='M0 34q75-8 150 0t150 0t150 0t150 0t150 0t150 0V64H0z'/></svg>
+    <svg class='sea' viewBox='0 0 261 54' preserveAspectRatio='none'><path d='M0 18h261M0 36h261M37 0v54M74 0v54M111 0v54M148 0v54M185 0v54M222 0v54'/><path class='f' d='M0 51C96 50 112 37 142 25S206 5 261 3V54H0z'/><path class='l' d='M0 51C96 50 112 37 142 25S206 5 261 3'/></svg>
     <div class='tl'>EVM summary</div>
     <div class='pl " & HealthClass & "'><i></i>" & HealthText & "</div>
     <p>" & SummaryText & "</p>
     <div class='go'><svg viewBox='0 0 24 24'><path d='M15 18l-6-6 6-6'/></svg><span>Back</span></div>
   </div>
 
-  <label class='hit' for='flipEVM' title='Centre is 1.00, one ring is 0.10. Up is better cost, right is better schedule. Click for the summary.'></label>
+  <label class='hit' for='flipEVM' title='The crossing is 1.00. Up is better cost, right is better schedule. Click for the summary.'></label>
 </div>
 "

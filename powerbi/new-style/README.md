@@ -39,27 +39,29 @@ movement of the facility panel.
 
 The navigator, the header and the facility animation read no table and no measure.
 
-## How to read the instruments
+## How to read the pictures
 
-| Card | Instrument |
+| Card | Picture |
 |---|---|
-| Overall progress | Ring and water level: earned. Dark mark: plan. Coloured part of the ring: the gap between the two, red when behind, teal when ahead |
-| Performance index | Radar: the centre is 1.00 and one ring is 0.10. Up is better cost, right is better schedule. Values beyond 0.20 stay on the outer ring |
-| Cost status index | A full ring is BAC. Gold: EAC. Red: the part of EAC above BAC. Green: what is left below BAC. The arrow on the coin shows whether EAC is above, on or below BAC |
-| Delay notice | 30 segments are 30 days, the critical limit in the status rules. Filled segments: critical path delay days |
+| Overall progress | Ring: earned. Dark mark: plan. Coloured part of the ring: the gap between the two, red when behind, teal when ahead. The icon follows the tab: checklist, engineering drawing, material, site helmet |
+| Performance index | CPI and SPI matrix. The crossing is 1.00. Up is better cost, right is better schedule. The edge is 0.20 away, values beyond it stay on the edge |
+| Cost status index | BAC and EAC as columns on one scale from zero. Dashed line: BAC. Red: the part of EAC above BAC. Green: what is left below BAC |
+| Delay notice | Schedule. Dark dashed line: planned finish. Red dashed line: 30 days later, the critical limit in the status rules. The milestone sits at the critical path delay in between |
 
-The instruments use the same measures as the figures next to them. The clock hands, the radar beam,
-the waves and the small lights are movement only and show no value.
+The pictures use the same measures as the figures next to them. The blue bars in the schedule are
+drawing only and show no value.
 
 ## Notes
 
-- Motion: the figures are right from the first frame. Only the instruments fill, once in about one
-  second, when the page opens or the visual refreshes. Everything stands still, already filled, in
-  print and when animation effects are turned off in Windows.
+- Motion: the figures are right from the first frame. The pictures build up once, in about one second,
+  when the page opens or the visual refreshes. After that only one point per card pulses slowly, and
+  only when the status needs attention. A card with a good status stands still. On the cards with a
+  Summary side the picture plays once more when the pointer is on the card. In print, and when
+  animation effects are turned off in Windows, nothing moves.
 - Cards: status limits and summary texts are the same as in the original measures. The Summary side
   no longer repeats the figures that are already on the front.
 - S-curve: the calculation is the same. The period bars have their own strip below the curve, on the
-  same time axis. A small light runs along the actual line and carries no value. For procurement or
+  same time axis. The cut-off point pulses slowly when progress is behind plan. For procurement or
   construction, change `_Title`, the two measures and the date table.
 - Navigator: for another page, copy the measure and change `_Active`. HTML cannot switch pages,
   so page buttons still go on top. Their positions are in the comment at the top of the file.
@@ -69,9 +71,8 @@ the waves and the small lights are movement only and show no value.
 
 Tested in the HTML Content visual (four builds), with Arial in place of Segoe UI, and with a
 visual padding of 0 to 10 px. The cards were compared with the original measures on 3,771 sets of
-values, the S-curve on 16 data situations.
+values, their pictures with the figures on 626 points, the S-curve on 16 data situations.
 
-All blocks together keep the browser's main thread about 0.2% busy, against 8 to 9% for the previous
-version of the page. Measured in Chromium.
+All blocks together keep the browser's main thread about 0.1% busy. Measured in Chromium.
 
 Not tested in Power BI Desktop.
