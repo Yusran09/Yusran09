@@ -519,13 +519,13 @@ function stood(mine) {
 }
 export function still(w, h, z, x) { const back = dress(); try { pose({ w, h, z, s: { x } }); return snap(); } finally { back(); } }
 /** several pictures, one after the other, L = list as for pose, with u = area that is drawn in full detail. each(canvas, shot, i) is awaited in between; false ends it. The helpers draw, so the page stays alive.
-    The page must stay open; in a tab in the background it waits */
-export async function shots(L, each) {
+    halt() true ends it at once, without waiting for the picture that is in work. The page must stay open; in a tab in the background it waits */
+export async function shots(L, each, halt) {
   stop(); play(false); const k = K, { E } = K, back = dress(), nap = (ms) => new Promise((f) => setTimeout(f, ms)), here = () => { if (K !== k || !k.root.isConnected) throw new Error('The page was left.'); };
-  const until = async (f, ms) => { let t = Date.now(); while (!f() && Date.now() - t < ms) { if (document.hidden) { while (document.hidden) await nap(300); t = Date.now(); } await nap(12); here(); } return f(); };
+  const until = async (f, ms) => { let t = Date.now(); while (!f() && !(halt && halt()) && Date.now() - t < ms) { if (document.hidden) { while (document.hidden) await nap(300); t = Date.now(); } await nap(12); here(); } return f(); };
   try {
     for (let i = 0; i < L.length; i++) {
-      const q = L[i]; pose(q); load(q.u || ''); await until(() => ((K.F || {}).u || '') === (q.u || ''), 15000); slice(); mark(); paint(true); await until(() => E.done(), 9000); here(); if ((await each(snap(), q, i)) === false) break;
+      const q = L[i]; pose(q); load(q.u || ''); await until(() => ((K.F || {}).u || '') === (q.u || ''), 15000); slice(); mark(); paint(true); await until(() => E.done(), 9000); here(); if ((halt && halt()) || (await each(snap(), q, i)) === false) break;
     }
   } finally { if (K === k) back(); }
 }
