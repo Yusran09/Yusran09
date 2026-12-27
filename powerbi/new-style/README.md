@@ -21,7 +21,7 @@ number in the table: by 1.25 for 1600 × 900, by 1.5 for 1920 × 1080.
 
 `canvas_reference.png` has the size and position of every block, and three ways to add more blocks
 next to the S-curve. `preview.png` shows the page with sample data. `cards_animation.gif` shows the
-four cards: opening, discipline tab, Summary side and hover. `facility_animation.gif` shows the
+four cards: opening, the icons in turn, hover, discipline tabs and the Summary side. `facility_animation.gif` shows the
 movement of the facility panel.
 
 ## Apply
@@ -45,25 +45,28 @@ movement of the facility panel.
 
 The navigator, the header and the facility animation read no table and no measure.
 
-## How to read the pictures
+## How to read the cards
 
-| Card | Picture |
+Each card uses two colours at most: blue for the icon and the base of the line, and one colour for
+the status of that card (red, amber or teal). The other figures are navy.
+
+| Card | Line |
 |---|---|
-| Overall progress | Ring: earned. Dark mark: plan. Coloured part of the ring: the gap between the two, red when behind, teal when ahead. The icon follows the tab: checklist, engineering drawing, material, site helmet |
-| Performance index | CPI and SPI matrix. The crossing is 1.00. Up is better cost, right is better schedule. The edge is 0.20 away, values beyond it stay on the edge |
-| Cost status index | BAC and EAC as columns on one scale from zero. Dashed line: BAC. Red: the part of EAC above BAC. Green: what is left below BAC |
-| Delay notice | Schedule. Dark dashed line: planned finish. Red dashed line: 30 days later, the critical limit in the status rules. The milestone sits at the critical path delay in between |
+| Overall progress | Blue: earned. Dark mark: plan. Status colour: the gap between the two, red when behind, teal when ahead. The icon follows the tab: clipboard, compass, box, site helmet |
+| Performance index | One line for CPI and one for SPI. Dark mark: 1.00. The ends are 0.80 and 1.20, values beyond them stay at the end. The needle in the icon follows the lower of the two, upright is 1.00 |
+| Cost status index | EAC on a scale from zero. Dark mark: BAC. Red: the part of EAC above BAC. Light teal: what is left below BAC |
+| Delay notice | Critical path delay. The end of the line is 30 days, the critical limit in the status rules |
 
-The pictures use the same measures as the figures next to them. The blue bars in the schedule are
-drawing only and show no value.
+The lines use the same measures as the figures next to them. The status of a supporting figure
+(CPI, SPI, EAC, TCPI, open events, cost impact, total delay) is in the tooltip, as a word.
 
 ## Notes
 
-- Motion: the figures are right from the first frame. The pictures build up once, in about one second,
-  when the page opens or the visual refreshes. After that only one point per card pulses slowly, and
-  only when the status needs attention. A card with a good status stands still. On the cards with a
-  Summary side the picture plays once more when the pointer is on the card. In print, and when
-  animation effects are turned off in Windows, nothing moves.
+- Motion: the figures are right from the first frame. When the page opens or the visual refreshes, the
+  icons appear and the lines fill, in about one second. After that the cards take turns, from left to
+  right: every two seconds one small icon moves and a soft light runs along its line. With the pointer
+  on a card, the tile behind the icon turns blue. In print, and when animation effects are turned off
+  in Windows, nothing moves.
 - Cards: status limits and summary texts are the same as in the original measures. The Summary side
   no longer repeats the figures that are already on the front.
 - S-curve: the calculation is the same. The period bars have their own strip below the curve, on the
@@ -77,9 +80,11 @@ drawing only and show no value.
 
 Tested in the HTML Content visual (four builds), with Arial in place of Segoe UI, and with a
 visual padding of 0 to 10 px. The cards were compared with the original measures on 3,771 sets of
-values, their pictures with the figures on 629 points, the S-curve on 16 data situations. At
-1280 × 720, 1600 × 900, 1920 × 1080 and several other visual sizes, no text is cut or touches a picture.
+values, their lines with the figures on 5,580 points, the S-curve on 16 data situations. At
+1280 × 720, 1600 × 900, 1920 × 1080 and several other visual sizes, no text is cut or touches an icon or
+a line. With display scaling from 100% to 200%, the text is as sharp as on a card without animation.
+On 972 card sides, no card shows more than two colours.
 
-All blocks together keep the browser's main thread about 0.1% busy. Measured in Chromium.
+All blocks together keep the browser's main thread about 0.3% busy. Measured in Chromium.
 
 Not tested in Power BI Desktop.

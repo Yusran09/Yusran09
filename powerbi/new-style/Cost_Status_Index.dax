@@ -4,8 +4,8 @@ Cost Forecast HTML =
    Canvas 1280 x 720 (16:9). Visual: X 644, Y 64, width 216, height 184.
    Visual settings: padding 0, title off, background off.
    Uses [BAC] [EAC] [VAC] [TCPI]. Status rules and texts are unchanged.
-   Values are shown in billions (B). Columns: same scale from
-   zero. Red is EAC above BAC, green is what is left below BAC.
+   Values are shown in billions (B). Line: EAC on a scale from zero,
+   the dark mark is BAC, the status colour is EAC above BAC.
    ========================================================= */
 
 VAR BACv = COALESCE ( [BAC], 0 )
@@ -21,12 +21,13 @@ VAR OverrunPct = DIVIDE ( EACv - BACv, BACv, 0 )
 /* ---------- Status. The colour class follows the same limits as before ---------- */
 VAR StatusText = SWITCH ( TRUE (), VACv < 0, "Overrun", VACv > 0, "Saving", "On budget" )
 VAR StatusClass = SWITCH ( TRUE (), VACv < 0, "bad", VACv > 0, "good", "warn" )
-VAR EACClass = SWITCH ( TRUE (), EACv <= BACv, "good", EACv <= BACv * 1.05, "warn", "bad" )
-VAR TCPIClass = SWITCH ( TRUE (), TCPIv <= 1, "good", TCPIv <= 1.10, "warn", "bad" )
+VAR EACText = SWITCH ( TRUE (), EACv <= BACv, "within BAC", EACv <= BACv * 1.05, "up to 5% above BAC", "more than 5% above BAC" )
+VAR VACClass = IF ( VACv < 0, "bad", "" )
+VAR TCPIText = SWITCH ( TRUE (), TCPIv <= 1, "on target", TCPIv <= 1.10, "watch", "critical" )
 
 /* ---------- Figure size: smaller when the numbers are long ---------- */
 VAR Digits = MAX ( LEN ( FORMAT ( BAC_B, "0.00" ) ), LEN ( FORMAT ( EAC_B, "0.00" ) ) )
-VAR FigureSize = SWITCH ( TRUE (), Digits > 7, "18", Digits > 5, "22", "27" )
+VAR FigureSize = SWITCH ( TRUE (), Digits > 7, "20", Digits > 5, "25", "28" )
 VAR StripSize = IF ( Digits > 5, "10.5", "12.5" )
 
 /* ---------- Executive summary ---------- */
@@ -52,15 +53,11 @@ VAR SummaryText =
         "The project is currently forecast to complete in line with the approved budget. Continued monitoring is required to maintain cost performance."
     )
 
-/* ---------- Columns: both on one scale from zero, the highest one is 68 units ---------- */
+/* ---------- Line: EAC and BAC on one scale from zero. Blue up to the lower one, then the difference ---------- */
 VAR ScaleMax = MAX ( BACv, EACv )
-VAR BacTop = 86 - 68 * MAX ( 0, DIVIDE ( BACv, ScaleMax, 0 ) )
-VAR EacTop = 86 - 68 * MAX ( 0, DIVIDE ( EACv, ScaleMax, 0 ) )
-VAR BacY = SUBSTITUTE ( FORMAT ( BacTop, "0.0" ), ",", "." )
-VAR CapY = SUBSTITUTE ( FORMAT ( MIN ( BacTop, EacTop ), "0.0" ), ",", "." )
-VAR GoldY = SUBSTITUTE ( FORMAT ( MAX ( BacTop, EacTop ), "0.0" ), ",", "." )
-VAR CapH = SUBSTITUTE ( FORMAT ( ABS ( BacTop - EacTop ), "0.0" ), ",", "." )
-VAR CapClass = SWITCH ( TRUE (), EACv > BACv, "over", EACv < BACv, "save", "same" )
+VAR LineBlue = SUBSTITUTE ( FORMAT ( 100 * MAX ( 0, DIVIDE ( MIN ( BACv, EACv ), ScaleMax, 0 ) ), "0.0" ), ",", "." )
+VAR BacMark = SUBSTITUTE ( FORMAT ( MIN ( 99.5, 100 * MAX ( 0, DIVIDE ( BACv, ScaleMax, 1 ) ) ), "0.0" ), ",", "." )
+VAR RestClass = SWITCH ( TRUE (), EACv > BACv, StatusClass, EACv < BACv, StatusClass & " lite", "none" )
 
 RETURN
 "
@@ -69,88 +66,75 @@ RETURN
 html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
 .kc,.kc *{margin:0;padding:0}
 /* --u is one design pixel. The content follows the size of the visual */
-.kc{--u:min(100vw/216,100vh/184);position:relative;width:100%;height:100vh;perspective:calc(1600*var(--u));font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:calc(11*var(--u));line-height:calc(14*var(--u));color:#55677A}
-.fc{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(11*var(--u)) calc(12*var(--u));overflow:hidden;border:1px solid #E1E8EE;border-radius:calc(13*var(--u));background:radial-gradient(calc(112*var(--u)) calc(96*var(--u)) at 78% 42%,var(--w),rgba(255,255,255,0)),#FFFFFF;white-space:nowrap}
-.fc::after{content:'';position:absolute;inset:0;border-radius:calc(12*var(--u));box-shadow:inset 0 0 0 1px var(--h);opacity:0;transition:opacity .3s;pointer-events:none}
-.kc:hover .fc::after{opacity:1}
-.tl{font-size:calc(13.5*var(--u));line-height:calc(18*var(--u));font-weight:600;color:#16324F}
+.kc{--u:min(100vw/216,100vh/184);position:relative;width:100%;height:100vh;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:calc(10.5*var(--u));line-height:calc(14*var(--u));color:#55677A}
+.fc{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(11*var(--u));overflow:hidden;border:1px solid #E1E8EE;border-radius:calc(13*var(--u));background:#FFFFFF;white-space:nowrap}
+.kc:hover .fc{border-color:#A3CFE6}
+.kc b{font-weight:600;color:#16324F}
 
-/* status */
-.pl{align-self:flex-start;display:flex;align-items:center;gap:calc(5*var(--u));height:calc(18*var(--u));margin-top:calc(4*var(--u));padding:0 calc(8*var(--u));border-radius:calc(9*var(--u));font-weight:600}
-.pl i,.lb i{flex:none;width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background:currentColor}
-.pl.good{background:#E2F3EF;color:#0B6E5D}.pl.warn{background:#FDF0DC;color:#8A5200}.pl.bad{background:#FBE9E9;color:#B23434}.pl.info{background:#E4F1F8;color:#005F8A}
-.up,.dn{display:inline-block;width:0;height:0;margin-left:calc(4*var(--u));border:calc(3.5*var(--u)) solid transparent;border-top:0;border-bottom:calc(5*var(--u)) solid currentColor;vertical-align:calc(1*var(--u))}
-.dn{transform:rotate(180deg)}
+/* icon, title, status */
+.hd{display:flex;align-items:center;gap:calc(10*var(--u))}
+.ic{flex:none;position:relative;width:calc(34*var(--u));height:calc(34*var(--u));border-radius:calc(11*var(--u));background:#E9F4FA;color:#0073A5;transition:background .35s,color .35s,transform .45s cubic-bezier(.3,1.5,.4,1)}
+.ic svg{position:absolute;left:calc(7*var(--u));top:calc(7*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s cubic-bezier(.3,1.3,.4,1),opacity .3s}
+.ic .f{fill:currentColor;fill-opacity:.13;stroke:none}
+.kc:hover .ic{background:#0073A5;color:#FFFFFF;transform:scale(1.06)}
+.tl{font-size:calc(13.5*var(--u));line-height:calc(17*var(--u));font-weight:600;color:#16324F}
+.pl{display:flex;align-items:center;gap:calc(5*var(--u));font-size:calc(11*var(--u));line-height:calc(15*var(--u));font-weight:600}
+.pl i{width:calc(6*var(--u));height:calc(6*var(--u));border-radius:50%}
+.kc .good{color:#0B6E5D}.kc .warn{color:#A05C00}.kc .bad{color:#C23636}.kc .info{color:#005F8A}
+.good i{background:#0F8F78}.warn i{background:#E39016}.bad i{background:#D94A4A}.info i{background:#0073A5}
 
-/* main figure */
+/* figure and the line below it */
 .fg{margin:auto 0}
-.lb{display:flex;align-items:center;gap:calc(5*var(--u))}
-.lb i{width:calc(6*var(--u));height:calc(6*var(--u));color:#9DB0C1}
-.good .lb i{color:#0F8F78}.warn .lb i{color:#E39016}.bad .lb i{color:#D94A4A}
-.vl{font-size:calc(27*var(--u));line-height:calc(32*var(--u));font-weight:600;letter-spacing:-.02em;color:#16324F}
-.vl em{margin-left:calc(2*var(--u));font-size:calc(12.5*var(--u));font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
+.lr{display:flex;align-items:baseline;justify-content:space-between}
+.vl{font-size:calc(28*var(--u));line-height:calc(33*var(--u));font-weight:600;letter-spacing:-.02em;color:#16324F}
+.vl em{margin-left:calc(2*var(--u));font-size:calc(12.5*var(--u));line-height:1;font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
+.dv{font-size:calc(13*var(--u))}
+.br{position:relative;height:calc(4*var(--u));margin-top:calc(6*var(--u));border-radius:calc(2*var(--u));background:#E3EBF2}
+.br p{position:absolute;left:0;top:0;height:100%;overflow:hidden;border-radius:calc(2*var(--u));background:#0073A5;transition:left 1s cubic-bezier(.3,.8,.3,1),width 1s cubic-bezier(.3,.8,.3,1),opacity .3s}
+.br .warn{background-color:#E39016}.br .bad{background-color:#D94A4A}
+.br u{position:absolute;top:calc(-3*var(--u));width:calc(2*var(--u));height:calc(10*var(--u));margin-left:calc(-1*var(--u));border-radius:calc(1*var(--u));background:#16324F;box-shadow:0 0 0 calc(1.5*var(--u)) #FFFFFF;transition:opacity .3s}
 
-/* strip with the supporting figures */
-.st{display:flex;align-items:center;justify-content:space-between;height:calc(39*var(--u));padding:0 calc(9*var(--u));border-radius:calc(9*var(--u));background:#F2F6FA}
-.st b{display:block;font-size:calc(12.5*var(--u));line-height:calc(15*var(--u));font-weight:600;color:#16324F}
-.st b em{margin-left:calc(3*var(--u));font-size:.88em;font-weight:400;font-style:normal}
-.st b.good{color:#0B6E5D}.st b.warn{color:#8A5200}.st b.bad{color:#C23636}
+/* supporting figures */
+.st{display:flex;align-items:center;justify-content:space-between;height:calc(39*var(--u));padding:0 calc(9*var(--u));border-radius:calc(9*var(--u));background:#F4F7FA}
+.st b{display:block;font-size:calc(12.5*var(--u));line-height:calc(15*var(--u))}
+.st b em{margin-left:calc(3*var(--u));font-size:.88em;line-height:1;font-weight:400;font-style:normal;color:#55677A}
 
-/* key of a line in the picture */
-.ky{display:inline-block;width:calc(2.5*var(--u));height:calc(9*var(--u));margin-right:calc(4*var(--u));border-radius:calc(2*var(--u));background:#16324F;vertical-align:calc(-1*var(--u))}
+/* every 8 seconds the icon makes one small movement and a soft light runs along the line. The cards take turns */
+.br p::after{content:'';position:absolute;left:0;top:0;width:42%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-101%);animation:light 8s ease-in-out var(--w) infinite}
+.br .lo::after{content:none}
+@keyframes light{0%{transform:translateX(-101%)}18%,100%{transform:translateX(240%)}}
+.kc{--w:6s}
+.mv{transform-origin:14.6px 14.6px;animation:coin 8s var(--w) infinite}
+.t{fill:#E9F4FA;stroke:none;transition:fill .35s}
+.kc:hover .t{fill:#0073A5}
+@keyframes coin{0%{transform:none;animation-timing-function:cubic-bezier(.5,0,.8,.5)}8%{transform:scaleX(.36);animation-timing-function:cubic-bezier(.2,.5,.5,1)}16%,100%{transform:none}}
+.lo{width:100%}
+.hi{width:" & LineBlue & "%}
+.br .good{background-color:#0F8F78}.br .lite{opacity:.4}.br .none{opacity:0}
+@starting-style{.br p{width:0}.ic svg{opacity:0;transform:scale(.7)}}
 
-/* picture: 30% of the card */
-.ob{position:absolute;right:calc(12*var(--u));top:calc(50% - calc(44*var(--u)));width:calc(64*var(--u));height:calc(64*var(--u));transition:transform .4s cubic-bezier(.3,.8,.3,1)}
-.kc:hover .ob{transform:translateY(calc(-1.5*var(--u)))}
-.ob svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-.ob text{font-size:17px;font-weight:600;fill:#55677A;text-anchor:middle}
-/* the only movement that repeats: a slow pulse when the status needs attention. Good status: no pulse */
-@keyframes glow{50%{opacity:1}}
-.kc{--w:#FDF0D5;--h:#EDB04A}
-/* columns: they rise from the base. Red is EAC above BAC, green is what is left below BAC */
-.co{transition:transform 1s cubic-bezier(.3,.8,.3,1)}
-.c2{transition-delay:.25s}
-@starting-style{.co{transform:translateY(96px)}.lv{opacity:0}}
-.lv{transition:opacity .4s .9s}
-.kc:hover .lv{animation:seen .4s .7s both}
-@keyframes seen{from{opacity:0}}
-.kc:hover .c2{animation:rise .9s cubic-bezier(.3,.8,.3,1)}
-@keyframes rise{from{transform:translateY(96px)}}
-.gh{opacity:0;animation:glow 3.6s ease-in-out 1.4s infinite}
-.gh.save{display:none}
-.over .f{fill:#D94A4A}.over .s{fill:#B23434}.over .t{fill:#F6AAA4}
-.save path{fill:#0F8F78;fill-opacity:.34;stroke:#0F8F78;stroke-opacity:.55;stroke-width:.8;stroke-linejoin:round}.save .s{fill-opacity:.5}.save .t{fill-opacity:.18}
-.same{display:none}
-
-/* summary side: the card turns over. The side that comes up shows at once, the other one leaves when the turn is done */
-.fc{-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .7s cubic-bezier(.35,.1,.2,1),visibility 0s}
-.bk,#flipCostForecast:checked~.kc .ft{transition-delay:0s,.7s}
-#flipCostForecast:checked~.kc .bk{transition-delay:0s}
-.bk{visibility:hidden;transform:rotateY(180deg);background:#16324F;border-color:#16324F;color:#B9CADA;white-space:normal}
+/* summary side: the card turns over. The sides change places at the moment the card is seen from its edge */
+.fc{transition:transform .7s cubic-bezier(.35,.1,.2,1),visibility 0s .220s,border-color .35s}
+.kc .bk{visibility:hidden;transform:perspective(calc(800*var(--u))) rotateY(180deg);background:#16324F;border-color:#16324F;color:#B9CADA;white-space:normal}
 #flipCostForecast{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-#flipCostForecast:checked~.kc .ft{visibility:hidden;transform:rotateY(-180deg)}
-#flipCostForecast:checked~.kc .bk{visibility:visible;transform:rotateY(0)}
+#flipCostForecast:checked~.kc .ft{visibility:hidden;transform:perspective(calc(800*var(--u))) rotateY(-180deg)}
+#flipCostForecast:checked~.kc .bk{visibility:visible;transform:none}
 #flipCostForecast:focus-visible~.kc .go{outline:2px solid #0073A5;outline-offset:2px}
 .hit{position:absolute;inset:0;z-index:2;cursor:pointer}
-.go{display:none;position:absolute;right:calc(9*var(--u));top:calc(9*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));align-items:center;justify-content:flex-end;overflow:hidden;padding-right:calc(5*var(--u));border-radius:calc(10*var(--u));background:#16324F;color:#FFFFFF;font-weight:600;transition:width .35s cubic-bezier(.3,.9,.3,1)}
-#flipCostForecast~.kc .go{display:flex}
-.go span{margin-right:calc(3*var(--u));font-size:calc(10*var(--u));opacity:0;transition:opacity .25s}
-.kc:hover .go{width:calc(67*var(--u))}
-.kc:hover .bk .go{width:calc(48*var(--u))}
-.kc:hover .go span{opacity:1}
 .st{position:relative;z-index:3}
-.go svg{flex:none;width:calc(10*var(--u));height:calc(10*var(--u));fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.bk::after{display:none}
-.bk .tl{color:#FFFFFF}
-.bk .go{justify-content:flex-start;padding:0 0 0 calc(5*var(--u));background:#FFFFFF;color:#16324F}
-.bk .go span{margin:0 0 0 calc(3*var(--u))}
-.bk p{position:relative;margin:calc(7*var(--u)) 0 auto;font-size:calc(10.5*var(--u));line-height:calc(14*var(--u));color:#DCE7F1}
-.bk .rw{position:relative;display:flex;align-items:center;justify-content:space-between;padding-top:calc(4*var(--u));border-top:1px solid rgba(255,255,255,.16)}
-.bk .rw b{font-size:calc(12.5*var(--u));line-height:calc(15*var(--u));font-weight:600;color:#FFFFFF}
-.sea{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(40*var(--u))}
-.sea path{fill:none;stroke:#FFFFFF;stroke-opacity:.05}
-.sea .f{fill:#FFFFFF;fill-opacity:.035;stroke:none}
-.sea .l{stroke:#70BBFF;stroke-opacity:.26;stroke-width:1.4;vector-effect:non-scaling-stroke}
+.go{display:none;position:absolute;right:calc(11*var(--u));top:calc(11*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));align-items:center;justify-content:center;border-radius:50%;background:#EEF4F8;color:#0073A5;transition:background .35s,color .35s}
+#flipCostForecast~.kc .go{display:flex}
+.go svg{width:calc(10*var(--u));height:calc(10*var(--u));fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s}
+.kc:hover .go{background:#0073A5;color:#FFFFFF}
+.kc:hover .ft .go svg{transform:translateX(calc(1*var(--u)))}
+.bk .go{background:rgba(255,255,255,.14);color:#FFFFFF}
+.kc:hover .bk .go{background:#FFFFFF;color:#16324F}
+.kc:hover .bk .go svg{transform:translateX(calc(-1*var(--u)))}
+.kc .bk .tl,.kc .bk b{color:#FFFFFF}
+.kc .bk .pl{color:#DCE7F1}
+.bk p{margin:calc(9*var(--u)) 0 auto;line-height:calc(14.5*var(--u));color:#DCE7F1}
+.bk .rw{display:flex;align-items:center;justify-content:space-between;padding-top:calc(5*var(--u));border-top:1px solid rgba(255,255,255,.16)}
+.bk .rw b{font-size:calc(12.5*var(--u));line-height:calc(15*var(--u))}
 
 /* print and reduced motion: the final state, nothing moves */
 @media print,(prefers-reduced-motion:reduce){.kc *,.kc *::after{animation:none !important;transition:none !important}}
@@ -160,40 +144,20 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 <div class='kc'>
 
   <div class='fc ft'>
-    <div class='tl'>Cost status index</div>
-    <div class='pl " & StatusClass & "'><i></i>" & StatusText & "</div>
-    <div class='fg'><div class='" & EACClass & "' title='Estimate at Completion'><div class='lb'>EAC<i></i></div><div class='vl' style='font-size:calc(" & FigureSize & "*var(--u))'>" & FORMAT ( EAC_B, "0.00" ) & "<em>B</em></div><div>Estimate at completion</div></div></div>
-    <div class='st'><div title='Budget at Completion'>BAC<b style='font-size:calc(" & StripSize & "*var(--u))'>" & FORMAT ( BAC_B, "0.00" ) & " B</b></div><div title='Variance at Completion'>VAC<b class='" & StatusClass & "' style='font-size:calc(" & StripSize & "*var(--u))'>" & SUBSTITUTE ( FORMAT ( VAC_B, "+0.00;-0.00;0.00" ), "-", "&minus;" ) & " B</b></div><div title='To-Complete Performance Index'>TCPI<b class='" & TCPIClass & "'>" & FORMAT ( TCPIv, "0.00" ) & "</b></div></div>
-    <div class='ob'>
-<svg viewBox='0 0 112 112'>
-<defs>
-<linearGradient id='k1' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFD268'/><stop offset='.6' stop-color='#EFA32C'/></linearGradient>
-<linearGradient id='k2' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#4E83B0'/><stop offset='.6' stop-color='#1F476C'/></linearGradient>
-<radialGradient id='k3'><stop offset='0' stop-color='#965F0A' stop-opacity='.2'/><stop offset='1' stop-color='#965F0A' stop-opacity='0'/></radialGradient>
-<clipPath id='kb'><path d='M0-30H112V79H51L41 86H0z'/></clipPath><clipPath id='ke'><path d='M0-30H112V79H97L87 86H0z'/></clipPath>
-</defs>
-<ellipse cx='56' cy='95' rx='56' ry='7' fill='url(#k3)'/>
-<path d='M4 89L17 77.5h95L99 89z' fill='#FFFFFF'/><path d='M4 89h95v5H6.5A2.5 2.5 0 0 1 4 91.5z' fill='#EADFC9'/><path d='M99 89l13-11.5v4.5L99 94z' fill='#D9CBAE'/>
-<g clip-path='url(#kb)'><g class='co'><g transform='translate(14 " & BacY & ")'><path d='M0 0h27v110H0z' fill='url(#k2)'/><path d='M27 0l10-7v110l-10 7z' fill='#16324F'/><path d='M0 0l10-7h27L27 0z' fill='#8DB3D3'/><path d='M.9 110V.9h25.2' fill='none' stroke='#FFFFFF' stroke-opacity='.32' stroke-width='1.8'/></g></g></g>
-<g clip-path='url(#ke)'><g class='co c2'><g transform='translate(60 " & GoldY & ")'><path d='M0 0h27v110H0z' fill='url(#k1)'/><path d='M27 0l10-7v110l-10 7z' fill='#CC8318'/><path d='M0 0l10-7h27L27 0z' fill='#FFE9AE'/><path d='M.9 110V.9h25.2' fill='none' stroke='#FFFFFF' stroke-opacity='.32' stroke-width='1.8'/></g>
-<g class='" & CapClass & "'><path class='f' d='M60 " & CapY & "h27v" & CapH & "h-27z'/><path class='s' d='M87 " & CapY & "l10-7v" & CapH & "l-10 7z'/><path class='t' d='M60 " & CapY & "l10-7h27l-10 7z'/></g>
-<path class='gh " & CapClass & "' d='M60 " & CapY & "h27v" & CapH & "h-27z' fill='#FFFFFF' fill-opacity='.32'/></g></g>
-<path class='lv' d='M52.5 " & BacY & "h34.5' stroke='#16324F' stroke-width='2.2' stroke-dasharray='4 3'/>
-<text x='29' y='110'>BAC</text><text x='76' y='110'>EAC</text>
-</svg>
-    </div>
-    <div class='go'><span>Summary</span><svg viewBox='0 0 24 24'><path d='M9 18l6-6-6-6'/></svg></div>
+    <div class='hd'><div class='ic'><svg viewBox='0 0 24 24'><circle cx='8.1' cy='8.1' r='5.8'/><g class='mv'><circle class='t' cx='14.6' cy='14.6' r='6.4'/><circle class='f' cx='14.6' cy='14.6' r='6.4'/><circle cx='14.6' cy='14.6' r='6.4'/><circle cx='14.6' cy='14.6' r='2.6'/></g></svg></div><div><div class='tl'>Cost status index</div><div class='pl " & StatusClass & "'><i></i>" & StatusText & "</div></div></div>
+    <div class='fg'><div title='Estimate at Completion'>Estimate at completion (EAC)</div><div class='vl' style='font-size:calc(" & FigureSize & "*var(--u))'>" & FORMAT ( EAC_B, "0.00" ) & "<em>B</em></div><div class='br'><p class='lo " & RestClass & "'></p><p class='hi'></p><u style='left:" & BacMark & "%'></u></div></div>
+    <div class='st'><div title='Budget at Completion'>BAC<b style='font-size:calc(" & StripSize & "*var(--u))'>" & FORMAT ( BAC_B, "0.00" ) & "<em>B</em></b></div><div title='Variance at Completion'>VAC<b class='" & VACClass & "' style='font-size:calc(" & StripSize & "*var(--u))'>" & SUBSTITUTE ( FORMAT ( VAC_B, "+0.00;-0.00;0.00" ), "-", "&minus;" ) & "<em>B</em></b></div><div title='To-Complete Performance Index: " & TCPIText & "'>TCPI<b>" & FORMAT ( TCPIv, "0.00" ) & "</b></div></div>
+    <div class='go'><svg viewBox='0 0 24 24'><path d='M9 18l6-6-6-6'/></svg></div>
   </div>
 
   <div class='fc bk'>
-    <svg class='sea' viewBox='0 0 261 54' preserveAspectRatio='none'><path d='M0 18h261M0 36h261M37 0v54M74 0v54M111 0v54M148 0v54M185 0v54M222 0v54'/><path class='f' d='M0 51C96 50 112 37 142 25S206 5 261 3V54H0z'/><path class='l' d='M0 51C96 50 112 37 142 25S206 5 261 3'/></svg>
     <div class='tl'>Cost summary</div>
     <div class='pl " & StatusClass & "'><i></i>" & StatusText & "</div>
     <p>" & SummaryText & "</p>
     <div class='rw'>Forecast variance<b>" & SUBSTITUTE ( FORMAT ( OverrunPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "</b></div>
-    <div class='go'><svg viewBox='0 0 24 24'><path d='M15 18l-6-6 6-6'/></svg><span>Back</span></div>
+    <div class='go'><svg viewBox='0 0 24 24'><path d='M15 18l-6-6 6-6'/></svg></div>
   </div>
 
-  <label class='hit' for='flipCostForecast' title='Red is EAC above BAC, green is what is left below BAC. Click for the summary.'></label>
+  <label class='hit' for='flipCostForecast' title='EAC is " & EACText & ". Dark mark: BAC. Click to turn the card.'></label>
 </div>
 "

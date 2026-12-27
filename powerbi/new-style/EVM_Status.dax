@@ -4,8 +4,8 @@ EVM Status HTML =
    Canvas 1280 x 720 (16:9). Visual: X 416, Y 64, width 216, height 184.
    Visual settings: padding 0, title off, background off.
    Uses [CPI.] [SPI.] [CV%] [SV%]. Status rules and texts are unchanged.
-   Matrix: the crossing is 1.00. Up is better cost, right is better
-   schedule. The edge is 0.20 away, values beyond it stay on the edge.
+   Lines: the dark mark is 1.00, the ends are 0.80 and 1.20.
+   Needle in the icon: the lower of the two, upright is 1.00.
    ========================================================= */
 
 VAR CPIv = COALESCE ( [CPI.], 0 )
@@ -22,10 +22,14 @@ VAR HealthText =
         "At risk"
     )
 VAR HealthClass = SWITCH ( HealthText, "Healthy", "good", "Watch", "warn", "bad" )
-VAR CPIClass = SWITCH ( TRUE (), CPIv >= 1, "good", CPIv >= 0.95, "warn", "bad" )
-VAR SPIClass = SWITCH ( TRUE (), SPIv >= 1, "good", SPIv >= 0.95, "warn", "bad" )
-VAR CVClass = IF ( CVPct >= 0, "good", "bad" )
-VAR SVClass = IF ( SVPct >= 0, "good", "bad" )
+VAR CPIText = SWITCH ( TRUE (), CPIv >= 1, "healthy", CPIv >= 0.95, "watch", "at risk" )
+VAR SPIText = SWITCH ( TRUE (), SPIv >= 1, "healthy", SPIv >= 0.95, "watch", "at risk" )
+
+/* ---------- One status colour per card: below target takes the colour of the card ---------- */
+VAR CPIClass = IF ( CPIv >= 1, "", HealthClass )
+VAR SPIClass = IF ( SPIv >= 1, "", HealthClass )
+VAR CVClass = IF ( CVPct >= 0, "", HealthClass )
+VAR SVClass = IF ( SVPct >= 0, "", HealthClass )
 
 /* ---------- Executive summary ---------- */
 VAR SummaryText =
@@ -50,11 +54,14 @@ VAR SummaryText =
         "The project remains generally stable, but continued monitoring is required to maintain performance and prevent further deterioration."
     )
 
-/* ---------- Matrix: position in pixels, and the tile the project is in ---------- */
-VAR PosX = SUBSTITUTE ( FORMAT ( 37 * MIN ( 1, MAX ( -1, ( SPIv - 1 ) / 0.2 ) ), "0.0" ), ",", "." )
-VAR PosY = SUBSTITUTE ( FORMAT ( -37 * MIN ( 1, MAX ( -1, ( CPIv - 1 ) / 0.2 ) ), "0.0" ), ",", "." )
-VAR TileX = IF ( SPIv >= 1, "66.5", "23.5" )
-VAR TileY = IF ( CPIv >= 1, "5.5", "48.5" )
+/* ---------- Lines: the middle is 1.00, the ends are 0.80 and 1.20. Needle: the lower index, upright is 1.00 ---------- */
+VAR CPISide = 50 * MIN ( 1, MAX ( -1, ( CPIv - 1 ) / 0.2 ) )
+VAR SPISide = 50 * MIN ( 1, MAX ( -1, ( SPIv - 1 ) / 0.2 ) )
+VAR CPIFrom = SUBSTITUTE ( FORMAT ( 50 + MIN ( 0, CPISide ), "0.0" ), ",", "." )
+VAR CPISize = SUBSTITUTE ( FORMAT ( ABS ( CPISide ), "0.0" ), ",", "." )
+VAR SPIFrom = SUBSTITUTE ( FORMAT ( 50 + MIN ( 0, SPISide ), "0.0" ), ",", "." )
+VAR SPISize = SUBSTITUTE ( FORMAT ( ABS ( SPISide ), "0.0" ), ",", "." )
+VAR Needle = SUBSTITUTE ( FORMAT ( 1.2 * MIN ( CPISide, SPISide ), "0.0" ), ",", "." )
 
 RETURN
 "
@@ -63,90 +70,79 @@ RETURN
 html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
 .kc,.kc *{margin:0;padding:0}
 /* --u is one design pixel. The content follows the size of the visual */
-.kc{--u:min(100vw/216,100vh/184);position:relative;width:100%;height:100vh;perspective:calc(1600*var(--u));font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:calc(11*var(--u));line-height:calc(14*var(--u));color:#55677A}
-.fc{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(11*var(--u)) calc(12*var(--u));overflow:hidden;border:1px solid #E1E8EE;border-radius:calc(13*var(--u));background:radial-gradient(calc(112*var(--u)) calc(96*var(--u)) at 78% 42%,var(--w),rgba(255,255,255,0)),#FFFFFF;white-space:nowrap}
-.fc::after{content:'';position:absolute;inset:0;border-radius:calc(12*var(--u));box-shadow:inset 0 0 0 1px var(--h);opacity:0;transition:opacity .3s;pointer-events:none}
-.kc:hover .fc::after{opacity:1}
-.tl{font-size:calc(13.5*var(--u));line-height:calc(18*var(--u));font-weight:600;color:#16324F}
+.kc{--u:min(100vw/216,100vh/184);position:relative;width:100%;height:100vh;font-family:'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:calc(10.5*var(--u));line-height:calc(14*var(--u));color:#55677A}
+.fc{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(11*var(--u));overflow:hidden;border:1px solid #E1E8EE;border-radius:calc(13*var(--u));background:#FFFFFF;white-space:nowrap}
+.kc:hover .fc{border-color:#A3CFE6}
+.kc b{font-weight:600;color:#16324F}
 
-/* status */
-.pl{align-self:flex-start;display:flex;align-items:center;gap:calc(5*var(--u));height:calc(18*var(--u));margin-top:calc(4*var(--u));padding:0 calc(8*var(--u));border-radius:calc(9*var(--u));font-weight:600}
-.pl i,.lb i{flex:none;width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background:currentColor}
-.pl.good{background:#E2F3EF;color:#0B6E5D}.pl.warn{background:#FDF0DC;color:#8A5200}.pl.bad{background:#FBE9E9;color:#B23434}.pl.info{background:#E4F1F8;color:#005F8A}
-.up,.dn{display:inline-block;width:0;height:0;margin-left:calc(4*var(--u));border:calc(3.5*var(--u)) solid transparent;border-top:0;border-bottom:calc(5*var(--u)) solid currentColor;vertical-align:calc(1*var(--u))}
-.dn{transform:rotate(180deg)}
+/* icon, title, status */
+.hd{display:flex;align-items:center;gap:calc(10*var(--u))}
+.ic{flex:none;position:relative;width:calc(34*var(--u));height:calc(34*var(--u));border-radius:calc(11*var(--u));background:#E9F4FA;color:#0073A5;transition:background .35s,color .35s,transform .45s cubic-bezier(.3,1.5,.4,1)}
+.ic svg{position:absolute;left:calc(7*var(--u));top:calc(7*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s cubic-bezier(.3,1.3,.4,1),opacity .3s}
+.ic .f{fill:currentColor;fill-opacity:.13;stroke:none}
+.kc:hover .ic{background:#0073A5;color:#FFFFFF;transform:scale(1.06)}
+.tl{font-size:calc(13.5*var(--u));line-height:calc(17*var(--u));font-weight:600;color:#16324F}
+.pl{display:flex;align-items:center;gap:calc(5*var(--u));font-size:calc(11*var(--u));line-height:calc(15*var(--u));font-weight:600}
+.pl i{width:calc(6*var(--u));height:calc(6*var(--u));border-radius:50%}
+.kc .good{color:#0B6E5D}.kc .warn{color:#A05C00}.kc .bad{color:#C23636}.kc .info{color:#005F8A}
+.good i{background:#0F8F78}.warn i{background:#E39016}.bad i{background:#D94A4A}.info i{background:#0073A5}
 
-/* main figure */
+/* figure and the line below it */
 .fg{margin:auto 0}
-.lb{display:flex;align-items:center;gap:calc(5*var(--u))}
-.lb i{width:calc(6*var(--u));height:calc(6*var(--u));color:#9DB0C1}
-.good .lb i{color:#0F8F78}.warn .lb i{color:#E39016}.bad .lb i{color:#D94A4A}
-.vl{font-size:calc(27*var(--u));line-height:calc(32*var(--u));font-weight:600;letter-spacing:-.02em;color:#16324F}
-.vl em{margin-left:calc(2*var(--u));font-size:calc(12.5*var(--u));font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
+.lr{display:flex;align-items:baseline;justify-content:space-between}
+.vl{font-size:calc(28*var(--u));line-height:calc(33*var(--u));font-weight:600;letter-spacing:-.02em;color:#16324F}
+.vl em{margin-left:calc(2*var(--u));font-size:calc(12.5*var(--u));line-height:1;font-weight:400;font-style:normal;letter-spacing:0;color:#55677A}
+.dv{font-size:calc(13*var(--u))}
+.br{position:relative;height:calc(4*var(--u));margin-top:calc(6*var(--u));border-radius:calc(2*var(--u));background:#E3EBF2}
+.br p{position:absolute;left:0;top:0;height:100%;overflow:hidden;border-radius:calc(2*var(--u));background:#0073A5;transition:left 1s cubic-bezier(.3,.8,.3,1),width 1s cubic-bezier(.3,.8,.3,1),opacity .3s}
+.br .warn{background-color:#E39016}.br .bad{background-color:#D94A4A}
+.br u{position:absolute;top:calc(-3*var(--u));width:calc(2*var(--u));height:calc(10*var(--u));margin-left:calc(-1*var(--u));border-radius:calc(1*var(--u));background:#16324F;box-shadow:0 0 0 calc(1.5*var(--u)) #FFFFFF;transition:opacity .3s}
 
-/* strip with the supporting figures */
-.st{display:flex;align-items:center;justify-content:space-between;height:calc(39*var(--u));padding:0 calc(9*var(--u));border-radius:calc(9*var(--u));background:#F2F6FA}
-.st b{display:block;font-size:calc(12.5*var(--u));line-height:calc(15*var(--u));font-weight:600;color:#16324F}
-.st b em{margin-left:calc(3*var(--u));font-size:.88em;font-weight:400;font-style:normal}
-.st b.good{color:#0B6E5D}.st b.warn{color:#8A5200}.st b.bad{color:#C23636}
+/* supporting figures */
+.st{display:flex;align-items:center;justify-content:space-between;height:calc(39*var(--u));padding:0 calc(9*var(--u));border-radius:calc(9*var(--u));background:#F4F7FA}
+.st b{display:block;font-size:calc(12.5*var(--u));line-height:calc(15*var(--u))}
+.st b em{margin-left:calc(3*var(--u));font-size:.88em;line-height:1;font-weight:400;font-style:normal;color:#55677A}
 
-/* key of a line in the picture */
-.ky{display:inline-block;width:calc(2.5*var(--u));height:calc(9*var(--u));margin-right:calc(4*var(--u));border-radius:calc(2*var(--u));background:#16324F;vertical-align:calc(-1*var(--u))}
+/* every 8 seconds the icon makes one small movement and a soft light runs along the line. The cards take turns */
+.br p::after{content:'';position:absolute;left:0;top:0;width:42%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-101%);animation:light 8s ease-in-out var(--w) infinite}
+.br .lo::after{content:none}
+@keyframes light{0%{transform:translateX(-101%)}18%,100%{transform:translateX(240%)}}
+.kc{--w:4s}
+@keyframes needle{0%,17%,100%{transform:none}5%{transform:rotate(-18deg)}11%{transform:rotate(8deg)}}
+.nd,.mv{transform-origin:12px 13.1px}
+.nd{transform:rotate(" & Needle & "deg);transition:transform 1.1s cubic-bezier(.3,1.3,.5,1)}
+.mv{animation:needle 8s ease-in-out var(--w) infinite}
 
-/* picture: 30% of the card */
-.ob{position:absolute;right:calc(12*var(--u));top:calc(50% - calc(44*var(--u)));width:calc(64*var(--u));height:calc(64*var(--u));transition:transform .4s cubic-bezier(.3,.8,.3,1)}
-.kc:hover .ob{transform:translateY(calc(-1.5*var(--u)))}
-.ob svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-.ob text{font-size:17px;font-weight:600;fill:#55677A;text-anchor:middle}
-/* the only movement that repeats: a slow pulse when the status needs attention. Good status: no pulse */
-@keyframes glow{50%{opacity:1}}
-.kc{--w:#DDF1EE;--h:#3BB79C}
-/* matrix: the gaps are 1.00, the edge is 0.20 away. Up is better cost, right is better schedule */
-.ob::before{content:'';position:absolute;right:0;top:0;width:84%;height:84%;border-radius:calc(12*var(--u));background:linear-gradient(145deg,#FFFFFF,#F1F6FA);box-shadow:0 calc(6*var(--u)) calc(11*var(--u)) calc(-4*var(--u)) rgba(10,60,70,.28)}
-.qd{fill:#E3ECF4}.qg{fill:#D3EFE6}
-.on,.bp{color:#D94A4A}.on.warn,.bp.warn{color:#E39016}.on.good,.bp.good{color:#0F8F78}
-.on{fill:currentColor}
-.bp{transform:translate(" & PosX & "px," & PosY & "px);transition:transform 1.1s cubic-bezier(.3,.8,.3,1) .2s}
-@starting-style{.bp{transform:translate(0,0)}}
-.bp .e{fill:none;stroke:#FFFFFF;stroke-width:2.4;transform-origin:65px 47px;opacity:0;animation:echo 3.6s ease-out 1.4s infinite}
-@keyframes echo{0%{transform:scale(1);opacity:.75}60%,100%{transform:scale(2.2);opacity:0}}
-.bp.good .e{animation:none}
-.kc:hover .bp{animation:fly 1s cubic-bezier(.3,.8,.3,1)}
-@keyframes fly{from{transform:translate(0,0)}}
-.vl{font-size:calc(24*var(--u));line-height:calc(28*var(--u))}
-.vl span{margin-left:calc(5*var(--u));font-size:calc(11*var(--u));font-weight:400;letter-spacing:0;color:#55677A}
-.vl i{display:inline-block;width:calc(6*var(--u));height:calc(6*var(--u));margin-left:calc(4*var(--u));border-radius:50%;vertical-align:calc(1*var(--u))}
-.vl.good i{background:#0F8F78}.vl.warn i{background:#E39016}.vl.bad i{background:#D94A4A}
+/* two columns: cost on the left, schedule on the right */
+.tw{display:grid;grid-template-columns:calc(88*var(--u)) 1fr;column-gap:calc(12*var(--u))}
+.st.tw{grid-template-columns:calc(79*var(--u)) 1fr}
+.st .good{color:#16324F}
+.c1 p{left:" & CPIFrom & "%;width:" & CPISize & "%}
+.c2 p{left:" & SPIFrom & "%;width:" & SPISize & "%}
+@starting-style{.br p{left:50%;width:0}.nd{transform:rotate(-75deg)}.ic svg{opacity:0;transform:scale(.7)}}
 
-/* summary side: the card turns over. The side that comes up shows at once, the other one leaves when the turn is done */
-.fc{-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .7s cubic-bezier(.35,.1,.2,1),visibility 0s}
-.bk,#flipEVM:checked~.kc .ft{transition-delay:0s,.7s}
-#flipEVM:checked~.kc .bk{transition-delay:0s}
-.bk{visibility:hidden;transform:rotateY(180deg);background:#16324F;border-color:#16324F;color:#B9CADA;white-space:normal}
+/* summary side: the card turns over. The sides change places at the moment the card is seen from its edge */
+.fc{transition:transform .7s cubic-bezier(.35,.1,.2,1),visibility 0s .220s,border-color .35s}
+.kc .bk{visibility:hidden;transform:perspective(calc(800*var(--u))) rotateY(180deg);background:#16324F;border-color:#16324F;color:#B9CADA;white-space:normal}
 #flipEVM{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-#flipEVM:checked~.kc .ft{visibility:hidden;transform:rotateY(-180deg)}
-#flipEVM:checked~.kc .bk{visibility:visible;transform:rotateY(0)}
+#flipEVM:checked~.kc .ft{visibility:hidden;transform:perspective(calc(800*var(--u))) rotateY(-180deg)}
+#flipEVM:checked~.kc .bk{visibility:visible;transform:none}
 #flipEVM:focus-visible~.kc .go{outline:2px solid #0073A5;outline-offset:2px}
 .hit{position:absolute;inset:0;z-index:2;cursor:pointer}
-.go{display:none;position:absolute;right:calc(9*var(--u));top:calc(9*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));align-items:center;justify-content:flex-end;overflow:hidden;padding-right:calc(5*var(--u));border-radius:calc(10*var(--u));background:#16324F;color:#FFFFFF;font-weight:600;transition:width .35s cubic-bezier(.3,.9,.3,1)}
-#flipEVM~.kc .go{display:flex}
-.go span{margin-right:calc(3*var(--u));font-size:calc(10*var(--u));opacity:0;transition:opacity .25s}
-.kc:hover .go{width:calc(67*var(--u))}
-.kc:hover .bk .go{width:calc(48*var(--u))}
-.kc:hover .go span{opacity:1}
 .st{position:relative;z-index:3}
-.go svg{flex:none;width:calc(10*var(--u));height:calc(10*var(--u));fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.bk::after{display:none}
-.bk .tl{color:#FFFFFF}
-.bk .go{justify-content:flex-start;padding:0 0 0 calc(5*var(--u));background:#FFFFFF;color:#16324F}
-.bk .go span{margin:0 0 0 calc(3*var(--u))}
-.bk p{position:relative;margin:calc(7*var(--u)) 0 auto;font-size:calc(10.5*var(--u));line-height:calc(14*var(--u));color:#DCE7F1}
-.bk .rw{position:relative;display:flex;align-items:center;justify-content:space-between;padding-top:calc(4*var(--u));border-top:1px solid rgba(255,255,255,.16)}
-.bk .rw b{font-size:calc(12.5*var(--u));line-height:calc(15*var(--u));font-weight:600;color:#FFFFFF}
-.sea{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(40*var(--u))}
-.sea path{fill:none;stroke:#FFFFFF;stroke-opacity:.05}
-.sea .f{fill:#FFFFFF;fill-opacity:.035;stroke:none}
-.sea .l{stroke:#70BBFF;stroke-opacity:.26;stroke-width:1.4;vector-effect:non-scaling-stroke}
+.go{display:none;position:absolute;right:calc(11*var(--u));top:calc(11*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));align-items:center;justify-content:center;border-radius:50%;background:#EEF4F8;color:#0073A5;transition:background .35s,color .35s}
+#flipEVM~.kc .go{display:flex}
+.go svg{width:calc(10*var(--u));height:calc(10*var(--u));fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s}
+.kc:hover .go{background:#0073A5;color:#FFFFFF}
+.kc:hover .ft .go svg{transform:translateX(calc(1*var(--u)))}
+.bk .go{background:rgba(255,255,255,.14);color:#FFFFFF}
+.kc:hover .bk .go{background:#FFFFFF;color:#16324F}
+.kc:hover .bk .go svg{transform:translateX(calc(-1*var(--u)))}
+.kc .bk .tl,.kc .bk b{color:#FFFFFF}
+.kc .bk .pl{color:#DCE7F1}
+.bk p{margin:calc(9*var(--u)) 0 auto;line-height:calc(14.5*var(--u));color:#DCE7F1}
+.bk .rw{display:flex;align-items:center;justify-content:space-between;padding-top:calc(5*var(--u));border-top:1px solid rgba(255,255,255,.16)}
+.bk .rw b{font-size:calc(12.5*var(--u));line-height:calc(15*var(--u))}
 
 /* print and reduced motion: the final state, nothing moves */
 @media print,(prefers-reduced-motion:reduce){.kc *,.kc *::after{animation:none !important;transition:none !important}}
@@ -156,34 +152,19 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 <div class='kc'>
 
   <div class='fc ft'>
-    <div class='tl'>Performance index</div>
-    <div class='pl " & HealthClass & "'><i></i>" & HealthText & "</div>
-    <div class='fg'><div class='vl " & CPIClass & "' title='Cost Performance Index'>" & FORMAT ( CPIv, "0.00" ) & "<span>CPI</span><i></i></div><div class='vl " & SPIClass & "' title='Schedule Performance Index'>" & FORMAT ( SPIv, "0.00" ) & "<span>SPI</span><i></i></div></div>
-    <div class='st'><div title='Cost Variance, percent'>Cost variance<b class='" & CVClass & "'>" & SUBSTITUTE ( FORMAT ( CVPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "<i class='" & IF ( CVPct < 0, "dn", "up" ) & "'></i></b></div><div title='Schedule Variance, percent'>Schedule variance<b class='" & SVClass & "'>" & SUBSTITUTE ( FORMAT ( SVPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "<i class='" & IF ( SVPct < 0, "dn", "up" ) & "'></i></b></div></div>
-    <div class='ob'>
-<svg viewBox='0 0 112 112'>
-<defs><linearGradient id='e1' x1='0' y1='0' x2='.4' y2='1'><stop offset='0' stop-color='#FFFFFF' stop-opacity='.42'/><stop offset='1' stop-color='#FFFFFF' stop-opacity='0'/></linearGradient></defs>
-<rect class='qd' x='23.5' y='5.5' width='40' height='40' rx='10'/><rect class='qg' x='66.5' y='5.5' width='40' height='40' rx='10'/><rect class='qd' x='23.5' y='48.5' width='40' height='40' rx='10'/><rect class='qd' x='66.5' y='48.5' width='40' height='40' rx='10'/>
-<path d='M80 26l5 5 9.5-10.5' fill='none' stroke='#0F8F78' stroke-opacity='.75' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/>
-<rect class='on " & HealthClass & "' x='" & TileX & "' y='" & TileY & "' width='40' height='40' rx='10'/><rect x='" & TileX & "' y='" & TileY & "' width='40' height='40' rx='10' fill='url(#e1)'/>
-<path d='M65 47l" & PosX & " " & PosY & "' stroke='#FFFFFF' stroke-width='2.2' stroke-dasharray='3 3'/>
-<circle cx='65' cy='47' r='4.2' fill='#FFFFFF' stroke='#16324F' stroke-width='3'/>
-<g class='bp " & HealthClass & "'><circle class='e' cx='65' cy='47' r='8'/><circle cx='66' cy='49' r='8.8' fill='#16324F' fill-opacity='.18'/><circle cx='65' cy='47' r='8.4' fill='#FFFFFF'/><circle cx='65' cy='47' r='4.9' fill='currentColor'/></g>
-<g fill='none' stroke='#8296A8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 26V9M2 13l4-4.5 4 4.5M88 105h17M100.5 101l4.5 4-4.5 4'/></g>
-<text transform='translate(11.5 50) rotate(-90)'>CPI</text><text x='65' y='110.5'>SPI</text>
-</svg>
-    </div>
-    <div class='go'><span>Summary</span><svg viewBox='0 0 24 24'><path d='M9 18l6-6-6-6'/></svg></div>
+    <div class='hd'><div class='ic'><svg viewBox='0 0 24 24'><path class='f' d='M4.9 18.9a9.2 9.2 0 1 1 14.2 0z'/><path d='M4.9 18.9a9.2 9.2 0 1 1 14.2 0'/><g class='nd'><path class='mv' d='M12 13.1V7.7'/></g><circle cx='12' cy='13.1' r='1.4' fill='currentColor'/></svg></div><div><div class='tl'>Performance index</div><div class='pl " & HealthClass & "'><i></i>" & HealthText & "</div></div></div>
+    <div class='fg tw'><div class='c1'>CPI<div class='vl'>" & FORMAT ( CPIv, "0.00" ) & "</div><div class='br'><p class='" & CPIClass & "'></p><u style='left:50%'></u></div></div><div class='c2'>SPI<div class='vl'>" & FORMAT ( SPIv, "0.00" ) & "</div><div class='br'><p class='" & SPIClass & "'></p><u style='left:50%'></u></div></div></div>
+    <div class='st tw'><div title='Cost Variance, percent'>Cost variance<b class='" & CVClass & "'>" & SUBSTITUTE ( FORMAT ( CVPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "</b></div><div title='Schedule Variance, percent'>Schedule variance<b class='" & SVClass & "'>" & SUBSTITUTE ( FORMAT ( SVPct, "+0.0%;-0.0%;0.0%" ), "-", "&minus;" ) & "</b></div></div>
+    <div class='go'><svg viewBox='0 0 24 24'><path d='M9 18l6-6-6-6'/></svg></div>
   </div>
 
   <div class='fc bk'>
-    <svg class='sea' viewBox='0 0 261 54' preserveAspectRatio='none'><path d='M0 18h261M0 36h261M37 0v54M74 0v54M111 0v54M148 0v54M185 0v54M222 0v54'/><path class='f' d='M0 51C96 50 112 37 142 25S206 5 261 3V54H0z'/><path class='l' d='M0 51C96 50 112 37 142 25S206 5 261 3'/></svg>
     <div class='tl'>EVM summary</div>
     <div class='pl " & HealthClass & "'><i></i>" & HealthText & "</div>
     <p>" & SummaryText & "</p>
-    <div class='go'><svg viewBox='0 0 24 24'><path d='M15 18l-6-6 6-6'/></svg><span>Back</span></div>
+    <div class='go'><svg viewBox='0 0 24 24'><path d='M15 18l-6-6 6-6'/></svg></div>
   </div>
 
-  <label class='hit' for='flipEVM' title='The crossing is 1.00. Up is better cost, right is better schedule. Click for the summary.'></label>
+  <label class='hit' for='flipEVM' title='CPI: " & CPIText & ". SPI: " & SPIText & ". Dark mark: 1.00. Click to turn the card.'></label>
 </div>
 "
