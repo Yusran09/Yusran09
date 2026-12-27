@@ -31,4 +31,4 @@ export function dense(sp, fs, top = 1) {
 }
 
 /** as a thread: gets { sp, fs, top }, gives the mesh back; or { sp, test }, gives the quantities and clashes of the areas in the list, one after the other */
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = ({ data: q }) => { if (q.test) { const sp = Object.assign({}, q.sp, { items: (u) => q.sp.list[u] || [] }); for (const u of q.test) self.postMessage(count(sp, u)); return; } const d = dense(q.sp, q.fs, q.top); self.postMessage(d, ['p', 'n', 'c', 'o', 'ix', 'lp', 'lo', 'lc'].map((k) => d[k].buffer)); };
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = ({ data: q }) => { self.postMessage(0); if (q.test) { const sp = Object.assign({}, q.sp, { items: (u) => q.sp.list[u] || [] }); for (const u of q.test) self.postMessage(count(sp, u)); return; } const d = dense(q.sp, q.fs, q.top); self.postMessage(d, ['p', 'n', 'c', 'o', 'ix', 'lp', 'lo', 'lc'].map((k) => d[k].buffer)); };

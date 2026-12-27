@@ -564,10 +564,10 @@ async function build(main, ctx) {
 }
 /** the plant of every area for the picture of the whole vessel (dense.js). It is drawn in a thread of its own while the light drawing is on the screen; without threads the light drawing stays */
 async function denser(k) {
-  const live = () => K === k && k.root.isConnected, { B, D, E } = k; let w = null, url = ''; const end = () => { if (w) w.terminate(); if (url) URL.revokeObjectURL(url); w = null; };
+  const live = () => K === k && k.root.isConnected, { B, D, E } = k; let w = null, url = '', tm = 0; const end = () => { clearTimeout(tm); if (w) w.terminate(); if (url) URL.revokeObjectURL(url); w = null; }, wait = (ms) => { clearTimeout(tm); tm = setTimeout(() => { tm = setTimeout(() => { end(); E.more = false; }, 1500); }, ms); };          // no sign of life, or no drawing after a minute: the light one stays. Two steps, because the device may just have been asleep
   try {
     const m = await HUB.loadModule('plant'); if (!live()) return; url = URL.createObjectURL(new Blob([m.code], { type: 'text/javascript' })); w = new Worker(url); const list = {}; for (const u of B.mods.map((x) => x.u).concat(B.spec.unit.trt || [])) list[u] = B.items(u);
-    w.onerror = (e) => { e.preventDefault(); end(); E.more = false; }; w.onmessage = ({ data: d }) => { end(); if (K !== k || d.count !== k.V.O.length) { E.more = false; return; } d.n1 = D.n1; d.shut = D.shut; E.upgrade(d); }; E.more = true; w.postMessage(JSON.parse(JSON.stringify({ sp: Object.assign({}, B.spec, { q: k.lo ? 0 : 1, list }), fs: B.fieldSpec, top: k.lo ? 0 : 2 })));
+    w.onerror = (e) => { e.preventDefault(); end(); E.more = false; }; w.onmessage = ({ data: d }) => { if (!d) { wait(60000); return; } end(); if (K !== k || d.count !== k.V.O.length) { E.more = false; return; } d.n1 = D.n1; d.shut = D.shut; E.upgrade(d); }; E.more = true; wait(4000); w.postMessage(JSON.parse(JSON.stringify({ sp: Object.assign({}, B.spec, { q: k.lo ? 0 : 1, list }), fs: B.fieldSpec, top: k.lo ? 0 : 2 })));
   } catch (_) { end(); E.more = false; }
 }
 document.addEventListener('adh:theme', () => setTimeout(themed, 0)); addEventListener('resize', resized);

@@ -199,6 +199,7 @@ export function engine(cv, opt) {
   /** number of the next picture, 0 = the lights are still to be made, -1 = finished */
   const next = () => {
     if (E.look < 2 || !O.fine) return part < O.smooth ? part + 1 : -1; if (ser) return part < (paper ? O.fine >> 1 : O.fine) ? 101 + part : -1; if (paper) return rays.ok && rays.no === sunNo ? 101 : 0;
+    if (part === 1 && !P && (!step || (X && !X.done))) return 2;          // without helpers the corner shading is made here, before the second picture
     return part ? (rays.ok && rays.no === sunNo ? 101 : part < 4 ? part + 1 : 0) : 1;
   };
   /** depth pictures of the lights: one for each helper that is free, or as many as fit into a moment. True = go on here */
