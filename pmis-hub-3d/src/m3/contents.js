@@ -5,6 +5,7 @@ import { TYPE, typeOf } from './plant.js';
 import { GRP } from './bind.js';
 import { DIM } from './fpso.js';
 import { punchOf } from './stats.js';
+import { quantity } from './quantity.js';
 
 /** groups of the list, in this order */
 const PART = { lq: 'Accommodation', eq: 'Equipment', moor: 'Mooring equipment', vlv: 'Valves', ins: 'Instruments', pip: 'Piping', str: 'Structure', ei: 'Cables, lighting and detection', saf: 'Fire and safety' };
@@ -58,7 +59,7 @@ function card(r, u, D, s) {
       block('Installation', i ? [['Installed', pc(i.pct, 0)], ['Last step', i.last], ['Baseline finish', day(i.blF)], ['Forecast finish', day(i.fcF)]] : own.length ? [['Work done', pc(B.part(own, B.D0), 0)], ['Plan', pc(B.part(own, B.D0, true), 0)], ['Baseline finish', bl ? day(B.iso(bl)) : ''], ['Forecast finish', end ? day(B.iso(end), end - bl) : '', bl && end > bl ? R.delay(end - bl) : '']] : []) +
       block('Completion', [['ITR A required', a ? F.int(a) : ''], ['ITR B required', q ? F.int(q) : ''], ['Open punch items', n == null ? '' : F.int(n), n ? 'warn' : '']]);
   } else { const x = B.k(workOf(o)), g = groupOf(o); h = block(g == null ? 'Area' : GRP[g][1] + ' in this area', [['Stands on', lv], x && ['Progress', pc(x.act)], x && ['Plan', pc(x.plan)], x && x.spi != null && ['SPI', F.num(x.spi, 2), R.idx(x.spi)], x && x.fc && ['Forecast finish', day(x.fc, x.delay), R.delay(x.delay)]]); }
-  return '<div class="m3-card"><div class="m3-card__b">' + (o ? b('zoom', K.in ? 'Go there' : 'Zoom', 'm3-focus') + b('one', S.one ? 'Show all' : 'Show only', 'eye') + b('hide', 'Hide', 'm3-hide') : '<p>Not on the drawing.</p>') + '</div>' + (S.free && o && !K.in ? '<p class="m3-card__n">Parts in front are cut away. <button type="button" class="m3-link" data-ia="full">Show them</button></p>' : '') + h + (r.q ? '<button type="button" class="m3-link" data-ia="rec">Open the full record</button>' : '') + '</div>';
+  return '<div class="m3-card"><div class="m3-card__b">' + (o ? b('zoom', K.in ? 'Go there' : 'Zoom', 'm3-focus') + b('one', S.one ? 'Show all' : 'Show only', 'eye') + b('hide', 'Hide', 'm3-hide') : '<p>Not on the drawing.</p>') + '</div>' + (S.free && o && !K.in ? '<p class="m3-card__n">Parts in front are cut away. <button type="button" class="m3-link" data-ia="full">Show them</button></p>' : '') + (o ? quantity(o, u) : '') + h + (r.q ? '<button type="button" class="m3-link" data-ia="rec">Open the full record</button>' : '') + '</div>';
 }
 
 /* ---------------- clicks ---------------- */

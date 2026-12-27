@@ -10,8 +10,10 @@ export class Mesh {
     this.ix = new Uint32Array(6 << 16); this.nv = 0; this.ni = 0;
     this.lp = new Float32Array(3 << 15); this.lo = new Uint16Array(2 << 15); this.lc = new Uint8Array(4 << 15); this.nl = 0;
     this.id = 0; this.k = 0; this.m = 0; this.s = 255; this.g = 60; this.t0 = 0; this.t1 = 1; this.tf = null; this.edge = true; this.box = [];
-    this.T = null; this.mute = false;
+    this.T = null; this.mute = false; this.Q = null;
   }
+  /** take-off: a part of the plant with its size and place (quantity.js, clash.js). Q is a list only where somebody asks for it */
+  note(t, r) { if (!this.Q || this.mute) return; const p = !r.p ? r.a : Array.isArray(r.p[0]) ? r.p[r.p.length >> 1] : r.p; r.t = t; r.o = this.id; r.at = this.tf ? clamp(this.tf(p), 0, 1) : this.t0; this.Q.push(r); }          // at = its place in the order of assembly
   /** object number, material, gloss */
   obj(id) { this.id = id; if (!this.box[id]) this.box[id] = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; return this; }
   mat(m, shade, gloss) { this.m = m; this.s = shade == null ? 255 : shade; this.g = gloss == null ? 60 : gloss; return this; }
@@ -45,9 +47,9 @@ export class Mesh {
     const N = n || norm(cross(sub(b, a), sub(d, a))), i = this.v(a, N), j = this.v(b, N), k = this.v(c, N), l = this.v(d, N);
     this.tri(i, j, k); this.tri(i, k, l);
   }
-  /** feature line */
-  line(a, b, alpha) {
-    if (this.mute) return; const P = this.w(a), Q = this.w(b);
+  /** feature line. wire = thickness in centimetres of a rope, rail or wire, which is drawn in every style; 0 = edge, drawn only in the drawn styles */
+  line(a, b, alpha, wire) {
+    if (this.mute) return; if (wire == null) wire = alpha >= 130 ? 5 : 0; const P = this.w(a), Q = this.w(b);
     if (this.nl + 2 > this.lp.length / 3) { this.lp = grow(this.lp, (this.nl + 2) * 3); this.lo = grow(this.lo, (this.nl + 2) * 2); this.lc = grow(this.lc, (this.nl + 2) * 4); }
     if ((this.nl + 2) * 2 > this.lo.length) this.lo = grow(this.lo, (this.nl + 2) * 2);
     if ((this.nl + 2) * 4 > this.lc.length) this.lc = grow(this.lc, (this.nl + 2) * 4);
@@ -55,7 +57,7 @@ export class Mesh {
       const i = this.nl++;
       this.lp[i * 3] = p[0]; this.lp[i * 3 + 1] = p[1]; this.lp[i * 3 + 2] = p[2];
       this.lo[i * 2] = this.id; this.lo[i * 2 + 1] = clamp(this.tf ? this.tf(p) : this.t0, 0, 1) * 65535;
-      this.lc[i * 4] = this.m; this.lc[i * 4 + 1] = alpha == null ? 90 : alpha;
+      this.lc[i * 4] = this.m; this.lc[i * 4 + 1] = alpha == null ? 90 : alpha; this.lc[i * 4 + 2] = wire;
     }
   }
   poly(pts, close, alpha) { for (let i = 0; i + 1 < pts.length + (close ? 1 : 0); i++) this.line(pts[i], pts[(i + 1) % pts.length], alpha); }
@@ -145,7 +147,7 @@ export class Mesh {
   }
   /** rolled steel section from a to b: web and two flanges; h height, w width, t thickness, up = direction of the web. Its thin edges belong to a smaller class */
   sec(a, b, h, w, t, up) {
-    const d = norm(sub(b, a)), U = up || (Math.abs(d[2]) > 0.94 ? [1, 0, 0] : [0, 0, 1]), s = norm(cross(d, U)), u = cross(s, d), H = h / 2, W = w / 2, e = t / 2, f = t * 1.4, k = this.k;
+    const d = norm(sub(b, a)), U = up || (Math.abs(d[2]) > 0.94 ? [1, 0, 0] : [0, 0, 1]), s = norm(cross(d, U)), u = cross(s, d), H = h / 2, W = w / 2, e = t / 2, f = t * 1.4, k = this.k; if (this.Q) this.note('sec', { a: this.w(a), b: this.w(b), h, w, e: t, u: this.wn(u) });
     const q = (p, i, j) => [p[0] + s[0] * i + u[0] * j, p[1] + s[1] * i + u[1] * j, p[2] + s[2] * i + u[2] * j], g = (i0, j0, i1, j1, n) => this.quad(q(a, i0, j0), q(b, i0, j0), q(b, i1, j1), q(a, i1, j1), n), S = mul(s, -1), D = mul(u, -1);
     g(-W, H, W, H, u); g(-W, -H, W, -H, D); g(-W, H - f, -e, H - f, D); g(e, H - f, W, H - f, D); g(-W, f - H, -e, f - H, u); g(e, f - H, W, f - H, u); g(-e, f - H, -e, H - f, S); g(e, f - H, e, H - f, s);
     this.k = Math.max(k, 4); g(-W, H - f, -W, H, S); g(W, H - f, W, H, s); g(-W, -H, -W, f - H, S); g(W, -H, W, f - H, s); this.k = k; return this;
@@ -179,13 +181,13 @@ export class Mesh {
   }
   /** handrail as lines */
   rail(pts, close, h) {
-    const H = h || 1.1;
+    const H = h || 1.1, m = this.m; this.m = 16;
     for (let i = 0; i + 1 < pts.length + (close ? 1 : 0); i++) {
       const a = pts[i], b = pts[(i + 1) % pts.length], n = Math.max(1, Math.round(len(sub(b, a)) / 2.6));
-      this.line(add(a, [0, 0, H]), add(b, [0, 0, H]), 120); this.line(add(a, [0, 0, H * 0.5]), add(b, [0, 0, H * 0.5]), 70);
-      for (let k = 0; k <= n; k++) { const p = add(a, mul(sub(b, a), k / n)); this.line(p, add(p, [0, 0, H]), 90); }
+      this.line(add(a, [0, 0, H]), add(b, [0, 0, H]), 120, 5); this.line(add(a, [0, 0, H * 0.5]), add(b, [0, 0, H * 0.5]), 70, 4);
+      for (let k = 0; k <= n; k++) { const p = add(a, mul(sub(b, a), k / n)); this.line(p, add(p, [0, 0, H]), 90, 5); }
     }
-    return this;
+    this.m = m; return this;
   }
   /** triangles by object and class, corners in the order of their use: an area in full detail switches between classes all the time */
   sort() {

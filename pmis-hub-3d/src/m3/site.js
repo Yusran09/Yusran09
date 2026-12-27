@@ -9,8 +9,10 @@ import { S, K, F, C, R, $, esc, ic, pc, dy, bar, fill, stands, inUnit, SUBK, pai
 import { record } from './contents.js';
 import { rowsOf } from './stats.js';
 import { areas, sections, T, tx, num, pct, days, date, plus, two, list, nm } from './brief.js';
-import { QUAY } from './yard.js';
+import { QUAY, BARGE, CROWD, SEATS } from './gear.js';
 import { clamp } from './math.js';
+import { rule } from './measure.js';
+import { playable } from './motion.js';
 
 const CIH = /^[CIH]$/, NIL = [0, 0, 0], GONE = { a: 0, f: 0, off: NIL }, SHADE = { a: 0.12, f: 0, off: NIL, g: 0.68 };
 /** colours and words of the levels */
@@ -36,7 +38,7 @@ export function item(tag, D = today(), plan = S.plan) {
 /** the module has not been lifted in yet: it stands on the quay */
 export const ashore = (u, D = today()) => !!K.mod[u] && harbour(D) && K.B.lifted(u, D, S.plan) === false;
 /** way of a module from its place on board to its slot on the quay, null while it is on board (or somebody walks in it) */
-export const way = (u) => { const mo = K.mod[u]; return mo && !K.in && ashore(u) ? [0, QUAY.dy[mo.side || 0], QUAY.dz] : null; };
+export const way = (u) => { const mo = K.mod[u], a = K.act; return a && a.u === u ? a.off : mo && !K.in && ashore(u) ? [0, QUAY.dy[mo.side || 0], QUAY.dz] : null; };
 /** place of an item in the laydown strip of its module: side by side, the deepest first */
 function laid(o) {
   const D = today(), m = memo(D, S.plan), u = o.u, mo = K.mod[u], fl = mo.k === 'flare'; let L = m.lay.get(u); if (!L) {
@@ -50,8 +52,22 @@ function cells() {
   const B = K.B; if (B.cell) return B.cell; const L = Object.values(B.block).filter((b) => !b.erected && b.pct > 0).sort((a, b) => ((a.fcEr || '') < (b.fcEr || '') ? -1 : 1)).slice(0, QUAY.n); if (!B.full) return L; B.cell = L;
   for (const o of K.V.O) if (o.yd === 'c') { const b = L[o.no]; o.u = b ? b.zone : ''; o.yb = b ? b.block : ''; o.n = b ? 'Hull block ' + b.block : 'Hull block'; } return L;
 }
+/** the lift that comes next (or is made on this very day), and the days until then */
+export function nextLift(D = today(), plan = S.plan) { const B = K.B; let r = null; for (const u in B.lift) { const l = B.lift[u], v = B.N(plan ? l.bl : l.act || l.plan || l.bl); if (v == null || v < D || (r && v >= r.D)) continue; r = { u, l, D: v, d: v - D }; } return r; }
+/** people at work in an area: direct hours of the last four weeks, 60 h a week each */
+export const crew = (u) => { const L = K.B.st !== undefined || S.site ? rowsOf('mh', u) : null; return L ? L.reduce((s, r) => s + (r.a4 || 0), 0) / 240 : null; };
+/** built share of the structure of a module, for its scaffolding: up while the module is assembled, gone when it is painted and complete */
+const steel = (u) => { const o = K.V.O.find((q) => q.u === u && q.k === 'str' && !q.yd); return o ? fill(o, today(), S.plan) : 0; };
+/** what belongs to the site and is not in the tables item by item: cranes, scaffolding, trailers, people */
+function gearOn(o) {
+  const D = today(), q = o.yd, mv = K.act, n = q === 's' || q === 'p' ? null : mv || nextLift(D);
+  if (q === 's') { const w = way(o.mu), f = w ? steel(o.mu) : 0, all = w ? K.B.part(K.B.U[o.mu].a.filter((a) => CIH.test(a.ph)), D, S.plan) : 1; return w && f > 0.04 && all < 0.88 && !(mv && mv.u === o.mu) ? { a: 1, f: Math.min(1, f * 0.95 + 0.12), off: w } : GONE; }
+  if (q === 'p') { const c = D === K.B.D0 && !S.plan ? crew(o.mu) : null; return c >= 1 && !(mv && mv.u === o.mu) ? { a: 1, f: Math.min(1, Math.ceil(c / CROWD) / SEATS), off: way(o.mu) || NIL } : GONE; }
+  if (!n || (!mv && (n.d > 45 || q !== 't'))) return GONE; const mo = K.mod[n.u]; if (q === 't') return { a: 1, f: 1, off: mv ? mv.trail : [mo.x, mo.y + QUAY.dy[mo.side || 0], QUAY.z] };
+  const at = mv.hook; return { a: 1, f: q === 'r' ? (BARGE.top - at[2]) / BARGE.len : 1, off: [at[0], at[1], q === 'h' ? at[2] : 0] };
+}
 function onQuay(o) {
-  if (!harbour() || K.in || S.place !== 'vessel') return GONE; if (o.yd === 'b') return way(o.u) ? { a: 1, f: fill(o, today(), S.plan), off: NIL } : GONE;
+  if (!harbour() || K.in || S.place !== 'vessel') return GONE; if (/[sptwrh]/.test(o.yd)) return gearOn(o); if (o.yd === 'b') return way(o.u) ? { a: 1, f: fill(o, today(), S.plan), off: NIL } : GONE;
   if (o.yd === 'c') { const b = today() === K.B.D0 && !S.plan && cells()[o.no]; return b ? { a: 1, f: Math.max(0.12, b.pct), off: NIL } : GONE; } return { a: 1, f: 1, off: NIL };
 }
 /** an item on the flare boom is up there as soon as the boom reaches it */
@@ -159,7 +175,8 @@ export function spotted(o) {
 /** the date of the model, for the switch above it */
 export const stamp = () => F.date(K.B.iso(today()));
 export function turn(on, quiet) {
-  if (S.site === on) return; S.site = on; S.fd = ''; S.pick = ''; if (on) { S.side = 'site'; if (S.u) S.tab = 'site'; } else { if (S.side === 'site') S.side = 'areas'; if (S.tab === 'site') S.tab = 'prog'; if (S.mode === 'model' && (S.T != null || S.plan)) clock(null, false, true); }
+  rule(false); S.hit = S.pn = null;
+  if (S.site === on) return; S.site = on; S.real = false; S.fd = ''; S.pick = ''; if (on) { S.side = 'site'; if (S.u) S.tab = 'site'; } else { if (S.side === 'site') S.side = 'areas'; if (S.tab === 'site') S.tab = 'prog'; if (S.mode === 'model' && (S.T != null || S.plan)) clock(null, false, true); }
   if (S.o && S.o.yd) S.o = null; paint(); if (!quiet) { const at = S.x ? S.x.at && S.x.at.k : S.u; if (at) flyTo(at, S.o && (S.o.k === 'eq' || S.o.it) ? S.o : null); else if (S.place === 'vessel') view(/^(iso|side|top|bow|aft)$/.test(S.view) ? S.view : front()); } labels(); legend(); info(); url(); state();
 }
 
@@ -187,7 +204,7 @@ function found(k) {
 }
 /** what the panel shows for the whole site or an area */
 export function siteTab(k) {
-  const B = K.B, at = today() === B.D0 && !S.plan, L = status(k), w = k && k.length > 3 && ashore(k), l = k && B.lift[k], pos = !k || k.length < 4 || !l ? '' : '<p class="m3-sp"><b>' + (w ? (begun(k) ? 'On the quay' : 'Not started') : 'On board') + '</b>' + (w ? 'Lift-in planned for ' + F.date(l.plan || l.bl) : 'Lifted in ' + F.date(l.act || l.plan)) + '</p>';
+  const B = K.B, at = today() === B.D0 && !S.plan, L = status(k), w = k && k.length > 3 && ashore(k), l = k && B.lift[k], pos = !k || k.length < 4 || !l ? '' : '<p class="m3-sp"><b>' + (w ? (begun(k) ? 'On the quay' : 'Not started') : 'On board') + '</b>' + (w ? 'Lift-in planned for ' + F.date(l.plan || l.bl) : 'Lifted in ' + F.date(l.act || l.plan)) + (playable(k) ? '<button type="button" class="m3-link" data-an="lift" data-v="' + esc(k) + '">Play the lift</button>' : '') + '</p>';
   const nf = at ? findings(k).length : 0;
   return pos + '<p class="m3-grp__t m3-grp__t--go">Status, ' + stamp() + (S.plan ? ', baseline' : '') + (nf ? '<button type="button" class="m3-link" data-sj>' + many(nf, 'finding') + '</button>' : '') + '</p>' + (L.length ? L.map((r) => rowOf(r, k)).join('') : '<p class="m3-none">No work on site in this contract scope.</p>') + (B.full ? '' : '<p class="m3-none">Reading the project tables…</p>')
     + '<p class="m3-grp__t">Findings</p>' + (at ? found(k) : '<p class="m3-none">Findings belong to the data date. <button type="button" class="m3-link" data-sn>Back to ' + F.date(B.dd) + '</button></p>');

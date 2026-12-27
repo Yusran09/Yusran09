@@ -2,15 +2,15 @@
    The answers come from the triangles that are drawn, in cells of 25 cm. */
 const CS = 0.25, EYE = 1.7;
 
-/** d = detailed mesh (v0 = number of its first corner), b = its box, base = drawing of the whole vessel, of which the objects d.hide are replaced by d. 1 = something stands in this cell, 2 = something to stand on */
-export function ground(d, b, base) {
+/** d = detailed mesh (v0 = number of its first corner), b = its box, base = drawing of the whole vessel, without the objects hide, which are replaced by d. 1 = something stands in this cell, 2 = something to stand on */
+export function ground(d, b, base, hide) {
   const x0 = b[0] - 1, y0 = b[1] - 1, z0 = b[2] - 1, nx = Math.ceil((b[3] + 1 - x0) / CS), ny = Math.ceil((b[4] + 1 - y0) / CS), nz = Math.ceil((b[5] + 3 - z0) / CS), G = new Uint8Array(nx * ny * nz), X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0], out = (V, n) => (V[0] < 0 && V[1] < 0 && V[2] < 0) || (V[0] >= n && V[1] >= n && V[2] >= n);
   const put = ({ p, c, o, ix, ni }, v0, no) => { for (let t = 0; t < ni; t += 3) {
     const k = c[(ix[t] - v0) * 4 + 3], g = k & 8; if ((k & 7) > 3 || (no && no.has(o[ix[t] * 2]))) continue; for (let i = 0; i < 3; i++) { const v = (ix[t + i] - v0) * 3; X[i] = (p[v] - x0) / CS; Y[i] = (p[v + 1] - y0) / CS; Z[i] = (p[v + 2] - z0) / CS; } if (out(X, nx) || out(Y, ny) || out(Z, nz)) continue;
     const ax = X[1] - X[0], ay = Y[1] - Y[0], az = Z[1] - Z[0], bx = X[2] - X[0], by = Y[2] - Y[0], bz = Z[2] - Z[0], cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx, A = Math.hypot(cx, cy, cz) || 1, f = g || Math.abs(cz) / A > 0.85 ? 2 : 1;
-    const e = [Math.hypot(ax, ay, az), Math.hypot(X[2] - X[1], Y[2] - Y[1], Z[2] - Z[1]), Math.hypot(bx, by, bz)], s = e[0] >= e[1] && e[0] >= e[2] ? 0 : e[1] >= e[2] ? 1 : 2, q = (s + 1) % 3, r = (s + 2) % 3, L = e[s], nh = Math.ceil(A / (L || 1) / 0.9), nl = Math.ceil(L / 0.9);
+    const e = [Math.hypot(ax, ay, az), Math.hypot(X[2] - X[1], Y[2] - Y[1], Z[2] - Z[1]), Math.hypot(bx, by, bz)], s = e[0] >= e[1] && e[0] >= e[2] ? 0 : e[1] >= e[2] ? 1 : 2, q = (s + 1) % 3, r = (s + 2) % 3, L = e[s], nh = Math.ceil(A / (L || 1) / 0.7), nl = Math.ceil(L / 0.7);          // so close that no cell is missed between two points
     for (let j = 0; j <= nh; j++) { const v = nh ? j / nh : 0, m = Math.ceil(nl * (1 - v)); for (let i = 0; i <= m; i++) { const u = m ? (i / m) * (1 - v) : 0, gx = (X[s] + (X[q] - X[s]) * u + (X[r] - X[s]) * v) | 0, gy = (Y[s] + (Y[q] - Y[s]) * u + (Y[r] - Y[s]) * v) | 0, gz = (Z[s] + (Z[q] - Z[s]) * u + (Z[r] - Z[s]) * v) | 0; if (gx >= 0 && gy >= 0 && gz >= 0 && gx < nx && gy < ny && gz < nz) G[(gz * ny + gy) * nx + gx] |= f; } }
-  } }; put(d, d.v0 || 0); if (base) put(base, 0, new Set(d.hide));
+  } }; put(d, d.v0 || 0); if (base) put(base, 0, new Set(hide || d.hide));
   const at = (x, y, z) => { const i = Math.floor((x - x0) / CS), j = Math.floor((y - y0) / CS), k = Math.floor((z - z0) / CS); return i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz ? 0 : G[(k * ny + j) * nx + i]; };
   /** height of the floor under a point: the highest one between two heights (middle of its cell), null = none */
   const floor = (x, y, lo, hi) => { for (let z = hi; z >= lo; z -= CS) if (at(x, y, z) & 2) return z0 + (Math.floor((z - z0) / CS) + 0.5) * CS; return null; };
@@ -52,5 +52,22 @@ export function ground(d, b, base) {
     }
     return P;
   };
-  return { step, start, floor, free, at, map };
+  /** shortest way between two eye points over decks and stairs, as a list of eye points in straight pieces; null = there is none */
+  const way = (a, b) => {
+    const N = nx * ny * nz, room = new Uint8Array(N), cost = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), H = [], up = EYE + CS / 2, eye = (c) => { const i = c % nx, j = ((c / nx) | 0) % ny, k = (c / (nx * ny)) | 0; return [x0 + (i + 0.5) * CS, y0 + (j + 0.5) * CS, z0 + (k + 0.5) * CS + up]; };
+    const full = (c) => { for (let h = 3; h < 8; h++) if (G[c + h * nx * ny]) return true; return false; };
+    /** 1 = floor with room for a person, 2 = the same but close to something, 3 = no */
+    const ok = (i, j, k) => { if (i < 1 || j < 1 || k < 0 || i > nx - 2 || j > ny - 2 || k > nz - 9) return 3; const c = (k * ny + j) * nx + i; if (!room[c]) { let r = 3; if (G[c] & 2 && !full(c)) { const w = full(c - 1), e = full(c + 1), s = full(c - nx), n = full(c + nx); r = (w && e) || (s && n) ? 3 : w || e || s || n ? 2 : 1; } room[c] = r; } return room[c]; };
+    /** the cell a step to (i, j) ends in, from floor k */
+    const next = (i, j, k) => { for (let q = k + 3; q >= k - 3; q--) if (ok(i, j, q) < 3) return (q * ny + j) * nx + i; return -1; }, cell = (p) => { const i = Math.floor((p[0] - x0) / CS), j = Math.floor((p[1] - y0) / CS), k = Math.floor((p[2] - up - z0) / CS); for (let r = 0; r < 4; r++) for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) if (Math.max(Math.abs(x), Math.abs(y)) === r) { const c = next(i + x, j + y, k); if (c >= 0) return c; } return -1; };
+    const s = cell(a), e = cell(b); if (s < 0 || e < 0) return null; const E = eye(e), far = (c) => { const p = eye(c); return Math.hypot(p[0] - E[0], p[1] - E[1]) + Math.abs(p[2] - E[2]); }, push = (f, c) => { let i = H.length; H.push([f, c]); while (i) { const j = (i - 1) >> 1; if (H[j][0] <= f) break; H[i] = H[j]; H[j] = [f, c]; i = j; } }, pop = () => { const r = H[0], n = H.pop(); if (H.length) { let i = 0; for (;;) { let j = 2 * i + 1; if (j >= H.length) break; if (j + 1 < H.length && H[j + 1][0] < H[j][0]) j++; if (H[j][0] >= n[0]) break; H[i] = H[j]; i = j; } H[i] = n; } return r[1]; };
+    cost[s] = 0; push(far(s), s); while (H.length) {
+      const c = pop(); if (c === e) break; if (done[c]) continue; done[c] = 1; const i = c % nx, j = ((c / nx) | 0) % ny, k = (c / (nx * ny)) | 0;
+      for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) { if (!x && !y) continue; const n = next(i + x, j + y, k); if (n < 0 || done[n]) continue; const g = cost[c] + CS * (x && y ? 1.415 : 1) * (room[n] === 2 ? 1.5 : 1) + Math.abs(((n / (nx * ny)) | 0) - k) * CS; if (g < cost[n] - 1e-5) { cost[n] = g; from[n] = c; push(g + far(n), n); } }
+    }
+    if (from[e] < 0 && e !== s) return null; const L = []; for (let c = e; c >= 0; c = from[c]) L.unshift(eye(c)); L[L.length - 1] = b; const R = []; let i = 0;
+    const line = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(l / 0.12); if (Math.abs(q[2] - p[2]) > l + 0.3) return false; let k = Math.floor((p[2] - up - z0) / CS); for (let m = 1; m <= n; m++) { const t = m / n, c = next(Math.floor((p[0] + (q[0] - p[0]) * t - x0) / CS), Math.floor((p[1] + (q[1] - p[1]) * t - y0) / CS), k); if (c < 0) return false; k = (c / (nx * ny)) | 0; if (Math.abs(z0 + (k + 0.5) * CS + up - p[2] - (q[2] - p[2]) * t) > 0.36) return false; } return true; };
+    while (i < L.length - 1) { let j = Math.min(L.length - 1, i + 90); while (j > i + 1 && !line(L[i], L[j])) j--; R.push(L[j]); i = j; } return R;
+  };
+  return { step, start, floor, free, at, map, way };
 }

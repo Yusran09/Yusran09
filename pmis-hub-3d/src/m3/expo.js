@@ -12,6 +12,7 @@ import * as rec from './recover.js';
 import * as chg from './change.js';
 import * as act from './todo.js';
 import { printing } from './book.js';
+import { rule } from './measure.js';
 import { LIM, PHASE, chip, phases, sev, why } from './cause.js';
 
 /** the views of the panel; each of them brings its own colours, tags, lists and words */
@@ -79,6 +80,7 @@ export const hint = (l, o) => { const q = l ? tagOf(l.u, l.item) : look(o); retu
 /* ---------------- on, off, one of them ---------------- */
 /** switches it on, starts the round (run), or switches it off again; v = the view it opens with */
 export function expose(run, v) {
+  S.w = ''; S.c = null; rule(false);
   if (S.x) return hide(); stop(); if (K.in) leave(true); const r = K.root, e = K.E;
   const was = { mode: S.mode, pick: S.pick, T: S.T, plan: S.plan, iso: S.iso, u: S.u, o: S.o, tag: S.tag, bk: S.bk, tab: S.tab, cam: Object.assign({}, e.goal() || e.cam), view: S.view, place: S.place, panel: r.getAttribute('data-panel') };
   S.iso = false; if (S.T != null || S.plan) clock(null, false, true); S.x = { v: v || 'late', k: 'sec', ph: '', at: null, was }; if (more() && more().load) more().load(); if (!late().sec.length) S.x.k = Object.keys(KIND).find((k) => late()[k].length) || 'sec';

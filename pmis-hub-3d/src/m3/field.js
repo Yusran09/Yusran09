@@ -20,15 +20,14 @@ const cut = (P, a, b) => P.slice(Math.round(a * (P.length - 1)), Math.round(b * 
 export function field(V, f) {
   const { M, ob, E, S, U, m, plate } = V, q = V.sp.q == null ? 1 : V.sp.q, tag = (L, i) => (L && L[i]) || {};
 
-  /* ground: one block cut out of the field, from the seabed up the slope to the coast, and the water above it as thin edges */
-  const [x0, x1, y0, y1] = BLOCK, foot = BED - 24, ground = (x, y) => { const c = 392 + 7 * Math.sin(x * 0.017) + 4 * Math.sin(x * 0.041 + 1), t = clamp((y - c + 64) / 64, 0, 1), s = t * t * (3 - 2 * t), b = BED - 2 - 2 * (Math.sin(x * 0.013 + 1) * Math.cos(y * 0.011) + 0.6 * Math.sin(x * 0.031 + y * 0.027)); return b + (1.9 - b) * s; };
+  /* ground: one block cut out of the field, from the seabed up the slope to the coast */
+  const [x0, x1, y0, y1] = BLOCK, foot = BED - 9, ground = (x, y) => { const c = 392 + 7 * Math.sin(x * 0.017) + 4 * Math.sin(x * 0.041 + 1), t = clamp((y - c + 64) / 64, 0, 1), s = t * t * (3 - 2 * t), b = BED - 2 - 2 * (Math.sin(x * 0.013 + 1) * Math.cos(y * 0.011) + 0.6 * Math.sin(x * 0.031 + y * 0.027)); return b + (1.9 - b) * s; };
   ob('', 'bed', 'Seabed', {}); M.edge = false; {
     const nx = q ? 34 : 20, k = q ? 1 : 0.6, I = [], ys = []; for (const [a, b, n] of [[y0, 322, 24 * k], [322, 404, 14 * k], [404, y1, 4]]) for (let i = 0; i < Math.round(n); i++) ys.push(mix(a, b, i / Math.round(n))); ys.push(y1);
     for (const y of ys) for (let i = 0; i <= nx; i++) { const x = mix(x0, x1, i / nx), z = ground(x, y), a = ground(x + 3, y) - ground(x - 3, y), b = ground(x, y + 3) - ground(x, y - 3), l = Math.hypot(a, b, 6); M.mat(z > -2 ? m.land : m.soil, 255, 10); I.push(M.v([x, y, z], [-a / l, -b / l, 6 / l])); }
     for (let j = 0; j + 1 < ys.length; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; M.tri(I[a], I[a + 1], I[a + nx + 2]); M.tri(I[a], I[a + nx + 2], I[a + nx + 1]); }
     M.mat(m.cut, 255, 10); const wall = (P) => { for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]]; M.quad([a[0], a[1], foot], [b[0], b[1], foot], [b[0], b[1], ground(...b)], [a[0], a[1], ground(...a)]); } }, xs = Array.from({ length: nx + 1 }, (_, i) => mix(x0, x1, i / nx)), back = (L) => L.slice().reverse();
     wall(xs.map((x) => [x, y0])); wall(ys.map((y) => [x1, y])); wall(back(xs).map((x) => [x, y1])); wall(back(ys).map((y) => [x0, y]));
-    const sea = (x) => ys.reduce((p, y) => (ground(x, y) < 0 ? y : p), y0) + 4; M.poly([[x0, sea(x0), 0], [x0, y0, 0], [x1, y0, 0], [x1, sea(x1), 0]], 0, 200); for (const x of [x0, x1]) M.line([x, y0, ground(x, y0)], [x, y0, 0], 200);
   }
 
   /* mooring legs: suction pile, ground chain, polyester, top chain; build order from the pile to the turret */

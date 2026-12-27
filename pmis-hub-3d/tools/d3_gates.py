@@ -18,7 +18,7 @@ def gate(name, ok, info=''):
 size = len(b.encode()); gate('size under 2000 KB', size < 2048000, '%d B, room %d B' % (size, 2048000 - size))
 api = lambda t: re.findall(r'(?m)^API_URL\s*=.*$', t); sett = lambda t: re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0)
 gate('API_URL line and settings block identical to the input', len(api(a)) == 1 and api(a) == api(b) and sett(a) == sett(b))
-mods = lambda t: re.findall(r'<script type="text/x-adh-module" data-mod="(\w+)"', t); gate('all page modules kept, two added', mods(b) == mods(a) + ['model', 'ask'], '%d modules' % len(mods(b)))
+mods = lambda t: re.findall(r'<script type="text/x-adh-module" data-mod="(\w+)"', t); gate('all page modules kept, three added', mods(b) == mods(a) + ['model', 'plant', 'ask'], '%d modules' % len(mods(b)))
 
 
 def lib(t, name):

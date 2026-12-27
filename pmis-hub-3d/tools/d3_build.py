@@ -10,7 +10,7 @@ P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 ARG = [a for a in sys.argv[1:] if not a.startswith('--')]; PACK = '--no-pack' not in sys.argv
 ESB = os.environ.get('ESBUILD', 'esbuild'); ENV = dict(os.environ)
 if os.environ.get('NODE'): ENV['PATH'] = str(pathlib.Path(os.environ['NODE']).parent) + ':' + ENV['PATH']
-VER = '1.13'
+VER = '1.14'
 
 
 def esbuild(args, text=None):
@@ -34,7 +34,7 @@ zipped = lambda js: 'HUB.unzip("%s");' % pack(js)
 t = pathlib.Path(ARG[0]).read_text(encoding='utf-8'); size0 = len(t.encode()); settings = re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0)
 
 # remove the blocks of an earlier run
-t = re.sub(r'\n?<style id="x3-css">.*?</style>', '', t, flags=re.S); t = re.sub(r'\n?<script id="x3-layer">.*?</script>', '', t, flags=re.S); t = re.sub(r'\n?<script type="text/x-adh-module" data-mod="(?:model|ask)">.*?</script>', '', t, flags=re.S)
+t = re.sub(r'\n?<style id="x3-css">.*?</style>', '', t, flags=re.S); t = re.sub(r'\n?<script id="x3-layer">.*?</script>', '', t, flags=re.S); t = re.sub(r'\n?<script type="text/x-adh-module" data-mod="(?:model|plant|ask)">.*?</script>', '', t, flags=re.S)
 t = t.replace(',["model","quantity","3D model","3D model"]', '')
 
 # navigation and version
@@ -124,7 +124,9 @@ mod = own('m3-css', 'model.css', 1) + esbuild(['--bundle', '--format=iife', '--m
 stub = '/* ADH PMIS Hub · 3D model (#/model[/<area>][?tag=|block=|part=]) – engine, FPSO model and page */' + zipped(mod)
 talk = own('tk-css', 'ask.css', 0) + esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'talk' / 'ask.js')])
 tstub = '/* ADH PMIS Hub · Question panel – microphone, locked questions, answers from the project tables */' + zipped(talk)
-at = t.rindex('</script>') + 9; t = t[:at] + ''.join('\n<script type="text/x-adh-module" data-mod="%s">%s</script>' % x for x in (('model', stub), ('ask', tstub))) + t[at:]
+work = esbuild(['--bundle', '--format=iife', '--minify', str(SRC / 'm3' / 'dense.js')])          # runs in a thread of its own: the page gets its text
+pstub = '/* ADH PMIS Hub · 3D model, thread that draws every area of the vessel in detail */HUB.register("plant",{code:HUB.unpack("%s")});' % pack(work)
+at = t.rindex('</script>') + 9; t = t[:at] + ''.join('\n<script type="text/x-adh-module" data-mod="%s">%s</script>' % x for x in (('model', stub), ('plant', pstub), ('ask', tstub))) + t[at:]
 
 # make room: minify the two calculation layers after their libraries (both libraries stay byte for byte) and compress the page modules
 if PACK:
@@ -136,7 +138,7 @@ if PACK:
 
     def small(m):
         head, name, body = m.group(1), m.group(2), m.group(3); note = re.match(r'\s*(/\*.*?\*/)', body, re.S)
-        if name in ('model', 'ask') or len(body) < 3000: return m.group(0)
+        if name in ('model', 'plant', 'ask') or len(body) < 3000: return m.group(0)
         if CALL.search(body): return head + CALL.sub(lambda x: zipped(unpack(x.group(1)))[:-1], body) + '</script>'   # packed by an earlier run
         js = body[note.end():] if note else body
         if body.count('\n') >= 20: js = esbuild(['--loader=js', '--minify'], '(function(ADH,HUB){' + body + '\n})(ADH,HUB)')
@@ -145,4 +147,4 @@ if PACK:
 
 assert re.search(r'<script id="hub-settings".*?</script>', t, re.S).group(0) == settings, 'settings changed'
 pathlib.Path(ARG[1]).parent.mkdir(parents=True, exist_ok=True); pathlib.Path(ARG[1]).write_text(t, encoding='utf-8')
-print('in %d B · 3D module %d B (raw %d) · question panel %d B (raw %d) · css %d B · out %d B · room %d B' % (size0, len(stub), len(mod), len(tstub), len(talk), len(css), len(t.encode()), 2048000 - len(t.encode())))
+print('in %d B · 3D module %d B (raw %d) · thread %d B (raw %d) · question panel %d B (raw %d) · css %d B · out %d B · room %d B' % (size0, len(stub), len(mod), len(pstub), len(work), len(tstub), len(talk), len(css), len(t.encode()), 2048000 - len(t.encode())))

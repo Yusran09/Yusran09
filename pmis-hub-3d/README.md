@@ -1,14 +1,15 @@
 # ADH PMIS Hub – ask the project, 3D model, section buttons and look
 
-Source of the 1.13 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds seven things to the screened P8 hub:
+Source of the 1.14 layer of the ADH PMIS Hub, the single-file front end of the project's Apps Script Web App. It adds eight things to the screened P8 hub:
 
 1. **Ask the project**: a microphone on every page. Say, type or choose one of 36 locked questions, in Indonesian or English. The answer appears at once, with figures from the project tables, and is read aloud. Ten commands work the 3D model by voice. See *Ask the project*.
-2. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object. Open an area to see it in full detail, list what it holds, cut through it or walk around inside. Eight statistics colour the model and rank the areas. One click on Exposure shows every section, area, block and equipment item that is late, and flies to the worst ones. A briefing reads the status of the project, a section, an area or one tag aloud while the model shows it.
+2. **3D model** (menu: Overview › 3D model): the FPSO with its subsea field and the onshore facilities, generated from the project data and connected to it both ways. Click an object and its progress appears; choose a record in a table and the camera flies to the object. Open an area to see it in full detail, list what it holds, cut through it or walk around inside. Ten statistics colour the model and rank the areas, the work of the next four weeks among them. One click on Exposure shows every section, area, block and equipment item that is late, and flies to the worst ones. A briefing reads the status of the project, a section, an area or one tag aloud while the model shows it.
 3. **The site as it stands**, a second model beside the design: only what is built, installed or delivered at the data date, and where it stands, with the status in figures and a register of findings. See *The site as it stands*.
 4. **Delay analysis by phase**: every late area is held by engineering, procurement, construction, installation or commissioning, shown on the model, in the panel and in a **detailed report** of as many pages as it takes, one sheet for each block, module and area. See *Late, and because of what* and *Print and PDF*.
-5. **The weekly review** on the model: what changed since the last report, a recovery simulation that runs through the schedule logic to first gas, the decisions with owner and due date, and a one-page PDF of all of it. See *Weekly review*.
-6. **Section buttons** on every page: one button per section instead of one long scroll. 21 pages, 93 sections. The first section of a page holds its figures and its main chart and fits one screen.
-7. **The look**: colours, corners, tiles and plain words for the whole hub, see *Colours and look*.
+5. **Tools on the model**, as in a design review: measure, walk through it as a person, sections, quantities of what is clicked, a clash test tied to the schedule, and animations of the construction sequence and the lifts. See *Tools at the edge of the scene*.
+6. **The weekly review** on the model: what changed since the last report, a recovery simulation that runs through the schedule logic to first gas, the decisions with owner and due date, and a one-page PDF of all of it. See *Weekly review*.
+7. **Section buttons** on every page: one button per section instead of one long scroll. 21 pages, 93 sections. The first section of a page holds its figures and its main chart and fits one screen.
+8. **The look**: colours, corners, tiles and plain words for the whole hub, see *Colours and look*.
 
 | Route | Page |
 |---|---|
@@ -22,6 +23,7 @@ Source of the 1.13 layer of the ADH PMIS Hub, the single-file front end of the p
 | `#/model?show=exposure` | Everything that is late |
 | `#/model?show=changes` · `recovery` · `decisions` | The other views of the exposure panel |
 | `#/model?show=review` | Starts the guided weekly review |
+| `#/model?show=clashes` · `quantities`, also with an area | The panel of that tool |
 | `#/<page>?s=<section>` | Any page with the asked section open, e.g. `#/progress?s=variance-table` |
 
 > **Not in this repository, on purpose**
@@ -39,19 +41,27 @@ Source of the 1.13 layer of the ADH PMIS Hub, the single-file front end of the p
 | `src/look.css` | Menu, bars, buttons, tabs and indicator tiles |
 | `src/words.txt` | Wording: `text in the hub ⇒ text shown`, one per line, each must match exactly once |
 | `src/model.css` | Styles of the 3D page |
-| `src/m3/render.js` | Draws the picture on the processor: surfaces, sun shadow, soft corner shading, transparent parts, lines, outline, picking. No WebGL, no external library |
+| `src/m3/render.js` | Draws the picture on the processor: visible surfaces, materials with their grain, light of sun and sky per pixel, transparent parts, lines, outline, picking. No WebGL, no external library |
 | `src/m3/engine.js` | Camera, object states, pointer and keyboard, picture size and quality, helpers (web workers) |
 | `src/m3/geom.js`, `math.js` | Mesh builder and vector functions |
 | `src/m3/fpso.js` | The whole vessel in a light drawing: hull, living quarters, turret, topsides modules, equipment and piping |
 | `src/m3/area.js`, `plant.js`, `hull.js` | One area in full detail: topsides module; equipment, pipework, electrical and safety; tanks, engine room, bow, living quarters, turret, pipe rack, flare |
 | `src/m3/kit.js` | Parts seen from close by: rolled steel, gratings, handrails, flanged pipework, valves by type, instruments, cable ladders, tag boards |
 | `src/m3/walk.js` | Floors and obstacles of an area, taken from the drawn triangles, and the best place to stand |
+| `src/m3/dense.js` | The whole vessel with the plant of all areas in it, made in a thread of its own; it takes the place of the light drawing while the page is in use |
+| `src/m3/gear.js` | What the site needs besides the modules: scaffolding, people, trailers, crane barge |
+| `src/m3/person.js`, `me.js` | The person who walks: figure, gait, camera behind the shoulder |
+| `src/m3/tools.js`, `measure.js` | Tools at the edge of the scene; distance, chain, area, clearance |
+| `src/m3/takeoff.js`, `survey.js`, `quantity.js` | Quantities taken off the drawing, per part and per area, and their panel and workbooks |
+| `src/m3/clash.js`, `conflict.js`, `report.js` | The clash test, its panel sorted by the schedule, and the reader for Navisworks clash reports (XML) |
+| `src/m3/motion.js` | Animations: construction sequence, assembly of an area, lift-in, turn |
+| `src/m3/ahead.js`, `ready.js`, `cert.js` | Work of the next four weeks, readiness for a lift-in, systems and certificates |
 | `src/m3/field.js` | Mooring, risers, subsea field, wells, export pipeline, onshore facility, LNG train |
 | `src/m3/bind.js` | Project data → model: progress, dates, float, blocks, purchase orders, weights, lifts |
 | `src/m3/page.js`, `theme.js` | The page: panel, colour modes, colour key, names, direction cube, schedule strip, views, layers, section, print, saved picture |
 | `src/m3/contents.js` | Contents of an area: levels, groups, items, record of an item |
 | `src/m3/inside.js` | Going inside: walking, looking, stairs, plan, touch pad |
-| `src/m3/stats.js` | The eight statistics |
+| `src/m3/stats.js` | The ten statistics |
 | `src/m3/expo.js` | Exposure: the panel with its four views, the four lists of what is late, the frame around one of them, the round, the workbook |
 | `src/m3/cause.js` | Late, and because of what: the phases of an area, the phase that holds it, by discipline and by item |
 | `src/m3/site.js`, `yard.js` | The site as it stands: what is there on a day and where, status, findings, workbook; the quay with its slots, laydown strips and block storage |
@@ -82,6 +92,7 @@ Source of the 1.13 layer of the ADH PMIS Hub, the single-file front end of the p
 | `tools/d3_act_expo.py`, `d3_late.py` | Test of the exposure against a count from the tables that uses no code of the hub |
 | `tools/d3_cause.py`, `d3_act_site.py`, `d3_act_book.py` | Cause, site condition and findings counted from the tables without any code of the hub, and the tests that compare the page and the detailed report with it |
 | `tools/d3_act_review.py`, `d3_testlogic.py`, `d3_logic.js` | Tests of changes, recovery, decisions, report, review and commands; schedule relations for the test data; the schedule logic on its own |
+| `tools/d3_act_tools.py` | Tests of the tools: figures of the next four weeks, take-off against the steel formula, clash classes against the schedule, measuring, walking, animations, phone |
 | `tools/d3_act_studio.py`, `d3_mock_hub.py`, `d3_hub_gs.js`, `d3_terms.mjs` | Tests of the studio voice and of `Hub.gs` with stand-ins for the Google services; dictated decisions |
 | `docs/Daftar_Pertanyaan.md` | The locked questions with their figures, source tables and rules, and the commands (Indonesian) |
 | `docs/Hub_Panduan.md` | Set-up of `Hub.gs` (Indonesian) |
@@ -142,7 +153,7 @@ The detailed report has two parts:
 - **Before the sheets**, each of them optional: summary with contents, how late (picture by class of delay), because of what (picture by phase), area by phase as a matrix, the late items of engineering, procurement, construction, installation and commissioning, the site condition with a picture of the second model, and the register of findings.
 - **One sheet for each block, module and area**: its picture cut free from the rest and coloured by what holds each discipline, with tags of the late items; delay by phase and by discipline; the late items with number, baseline, forecast and float; what stands on site and what was found there; the built share over time against the plan.
 
-The last page explains terms, classes and sources. The contents and the bookmarks lead to every page, the text can be searched and copied. The hub writes the file itself: about 2 seconds for a page, 4 MB for 50 pages. The dialog counts the pages before it starts and can stop half way; afterwards the model stands as before. From an opened area the dialog offers the sheet of that area alone, with all of its late items.
+The last page explains terms, classes and sources. The contents and the bookmarks lead to every page, the text can be searched and copied. The hub writes the file itself: 2 to 3 seconds for a page, about 5 MB for 50 pages. The dialog counts the pages before it starts and can stop half way; afterwards the model stands as before. From an opened area the dialog offers the sheet of that area alone, with all of its late items.
 
 ### On the other pages
 
@@ -150,8 +161,9 @@ The print button of a page prints all of its sections, on A4 landscape, whatever
 
 ## How the 3D page is laid out
 
-- **Top**: what the model shows (Model, Construction, Progress, SPI, Delay, Cause, Float, Weight, Discipline), the button Exposure, and the tools: views, layers, open hull, section, go inside, whole vessel, panel.
+- **Top**: what the model shows (Model, Construction, Progress, SPI, Delay, Cause, Float, Weight, Discipline), the button Exposure, briefing, views, layers, whole vessel and panel.
 - **Scene**: the design model in its discipline colours. In the mode Construction: solid = built, red hatch = should be built by now, outline = to come. Names carry the figure of the chosen mode. The cube turns the view to a side.
+- **Tools**, at the right edge of the scene: Measure, Walk, Section, Open hull, Quantity, Clashes, Animate. On a phone they stand behind one button.
 - **Design or Site**, at the upper left of the scene: the model as it is designed, or what stands there at the data date.
 - **Colour key** below the scene: figures per class; a click shows only that class.
 - **Panel** at the right: areas with actual against plan, sorted by area or by the figure of the mode; statistics; the record of the opened area.
@@ -165,8 +177,30 @@ The print button of a page prints all of its sections, on A4 landscape, whatever
 | Area › level | Tab Contents: a level cuts the area open above it |
 | Level › group › item | Equipment, piping, electrical and instruments, structure, safety; every item of the tag register has its own object and its own record: supply, installation, activities, inspection |
 | Item | Zoom, show only, hide. Parts in front of the item are cut away |
-| Go inside | Walk with W A S D or the arrow keys, drag to look, double-click to go to a place, arrows in the bar for the next deck, a small plan with your place. On a phone a touch pad. Walls and equipment stop you, stairs take you up |
+| Walk | A person walks the decks with W A S D or the arrow keys, drag to look, double-click to send them to a place, arrows in the bar for the next deck, a small plan with the place. On a phone a touch pad. Walls and equipment stop them, stairs take them up. With the figure switched off you see through their eyes |
 | Section | A cut along one of three directions, moved with a slider, from either side, for the whole model or the opened area |
+
+### Tools at the edge of the scene
+
+| Tool | What it does |
+|---|---|
+| Measure | Distance (also split into along, across and height), chain, area, and the clearance between two parts. The pointer catches corners |
+| Quantity | A click on a pipe, beam, cable ladder, valve or item shows its size, length, weight, surface and welds and takes it into a list. The panel sums them per area; two workbooks: the areas, and one area part by part |
+| Clashes | Pipework, steel, cable ladders, equipment and the headroom over stairs against each other, area by area |
+| Animate | Construction sequence by the dates of the schedule, assembly of one area, lift-in of each module with a crane barge, a turn around the model |
+
+**Quantities** come from the drawing and say so; the scope and the installed quantity of the project tables stand below them and are never mixed with them. Pipe has the standard wall of ASME B36.10M. Welds: two at a bend and at a flanged joint, one every 12 m.
+
+**Clashes** are sorted by the day on which the part that gives way is installed. That is the first day on which the built share of its trade in the area reaches the place of the part in the order of assembly.
+
+| Class | Meaning |
+|---|---|
+| Installed | The part is in place. A change means taking it out and welding again |
+| Within 60 d | It will be installed within 60 days |
+| Later | There is time to solve it on paper |
+| No date | The schedule has no date for this work |
+
+Tests: overlap from 25 mm (cable ladder to pipe also below 100 mm of free space). What touches by design is left out: branches, nozzles, supports, lines through a deck. The card of a clash names both parts, its place on the vessel, the work it touches with start and float, the welds and manhours to move the line, and makes a decision with owner and date out of it. **Read a report** takes a clash report of Navisworks (Clash Detective, Write report, XML) in place of the own test and sorts it in the same way; the file is read on the device and sent nowhere.
 
 ### The site as it stands
 
@@ -179,6 +213,9 @@ The switch at the upper left of the scene changes from the design to the site at
 | Structure, piping, cables | As far as they are built. What is still to come is left out |
 | Equipment | In its module when its installation has started, in the laydown strip when it is delivered and waits, not drawn without a delivery |
 | Mooring, risers, subsea, onshore | As far as they are installed |
+| Scaffolding | Around a module while its steel is built and its work is not complete |
+| People | At their area, one figure for several people: direct hours of the last four weeks at 60 h a week |
+| Trailers | Under the module that is lifted next, from 45 days before the lift |
 
 The order in which steel, deck, equipment, piping and cables appear inside a module is the usual order of assembly, not a survey. The panel says how much is built in figures, so nothing has to be read off the picture.
 
@@ -250,9 +287,11 @@ Space pauses and goes on, Escape ends. The buttons of the strip go one sentence,
 
 | Statistic | Same figure as the page | By discipline |
 |---|---|---|
+| Next 4 weeks | current schedule, 28 days from the data date | yes |
 | Installed quantities | Yard fabrication | yes |
 | Manhours and productivity | Productivity | yes |
 | Inspection records | Completion & handover | |
+| Systems and certificates | Completion & handover | |
 | Punch items | Completion & handover | |
 | Welding | weekly weld tests | |
 | Documents | Engineering | yes |
@@ -260,6 +299,10 @@ Space pauses and goes on, Escape ends. The buttons of the strip go one sentence,
 | Items and weight | tag register | |
 
 A click on a statistic colours the model by it, breaks it down and ranks the areas, worst first. It works for the project, a facility, an area and a contract. A table that is not in the workbook is named as missing; nothing is estimated in its place.
+
+**Next 4 weeks** shows what the schedule expects to be built in that time: points, activities that start and finish, critical ones, lift-ins and hull blocks. On the model it is violet. For the area that is open in full detail it also counts the metres of pipe, tonnes of steel and metres of cable ladder of these weeks, in the order of assembly.
+
+The Weight tab of a module that is still to be lifted answers whether it is ready: yard work done by the day of the lift, manhours that go on board as carry-over, items that are not delivered by then, open punch items A.
 
 ## How the model gets its data
 
@@ -276,19 +319,21 @@ There is no 3D file to maintain. The model is generated when the page opens, fro
 | Weight, lift-in, purchase orders, installation | Weight, Yard, Procurement and Marine pages | module, tag and purchase order number |
 
 Because every figure comes from the engine of the existing pages, a number in the 3D page equals the number in the tables.
-The shape follows typical general arrangement drawings. It is a schematic model for progress analysis, not a survey or design model: names, numbers and figures come from the records, positions and shapes do not. That is why the page has no measuring tool, and why a valve or an instrument is not reported as installed just because it is drawn.
+The shape follows typical general arrangement drawings. It is a schematic model for progress analysis, not a survey or design model: names, numbers and figures come from the records, positions and shapes do not. Measurements, quantities and clashes therefore hold for this drawing, and their panels say so; contract quantities are those of the tables, and the clash list of the real design is read from its Navisworks report. A valve or an instrument is not reported as installed just because it is drawn.
 
 ## How the picture is drawn
 
 Release 1.7 drew the model with WebGL. When the graphics process of a browser stops, Chrome restores a WebGL scene once and then blocks 3D for the whole site, so the scene stayed white. Since 1.7.1 the model does not use the graphics card at all:
 
 - `render.js` computes every pixel on the processor and puts the finished picture into a normal 2D canvas.
-- While something moves, the picture is only as large as the device can draw smoothly. When it stands still, it is drawn at full size, gets its soft corner shading, and eight slightly shifted pictures are averaged for smooth edges. After that nothing runs until something changes.
+- While something moves, the picture is only as large as the device can draw smoothly. When it stands still, it is drawn at full size and in real light: each pixel looks up how much of the sky it sees in 32 stored directions and how much of the sun, with the colour, roughness and grain of its material. 16 slightly shifted pictures are averaged for smooth edges and soft shadows. After that nothing runs until something changes. Pictures for a report take 8, and leave out what nobody sees in between.
+- A change of colour or a move to the site takes the same time on a slow device, in fewer pictures.
+- The background is a plain neutral grey. There is no water, sky or scenery.
 - Helpers (web workers) each draw one strip of the picture. They only make it faster. The first pictures, saved and printed pictures, and every picture of a browser that refuses helpers are drawn by the page itself. A helper that has an error or does not answer within some seconds is dropped, and the page goes on without helpers.
-- The whole vessel is a light drawing. An area is drawn in full detail (up to 240,000 triangles) when it is opened from close by, when its contents are listed or when somebody goes inside. The last three areas stay ready. Parts smaller than a pixel are left out, so bolts and handrails cost nothing from afar.
+- The page starts with a light drawing of the vessel. A thread then makes the dense one, with the plant of every area, and exchanges it while the page is in use. An area is drawn in full detail (up to 250,000 triangles) when it is opened from close by, when its contents are listed or when somebody goes inside. The last three areas stay ready. Parts smaller than a pixel are left out, so bolts and handrails cost nothing from afar.
 - A phone and a device with fewer than four processor cores get a lighter drawing with the same items.
 - The name tags (`callouts()` in `page.js`) never lie on each other and no leader line runs through a tag. Where the scene is too small for all of them, the tags that say most stay: most days late, most serious findings, furthest behind plan.
-- On a phone with a low screen the tool column keeps the tools that are used most. Open hull, Section and Go inside move into the View menu. Every menu ends above the bottom bar and scrolls.
+- On a phone the tools stand behind one button. The panel goes down when a tool needs the scene. Every menu ends above the bottom bar and scrolls.
 - `HUB.out.model.E.info()` in the browser console tells how the pictures are made: number of helpers, time per strip, picture size.
 
 ## Build
@@ -325,6 +370,7 @@ python3 -I tools/d3_act_expo.py $H lists           # exposure: every row against
 python3 -I tools/d3_act_site.py $H cause            # what holds each area, delay by phase and discipline, against d3_cause.py; also: site (status, findings, workbook, places), back, phone, tags and small (name tags at six screen sizes), low (tools and menus on low phone screens)
 python3 -I tools/d3_act_book.py $H book            # the detailed report against d3_cause.py: figures, margins, links, pictures; also: stop, modes, dark, phone, and whole (every late area, about two minutes)
 python3 -I tools/d3_act_review.py $H change        # against a count from the tables; also: recover, decide, share, report, review, command, phone; D3_SCOPE for one contract
+python3 -I tools/d3_act_tools.py $H weeks          # the tools; also: take, clash, rule, walk, move, phone; D3_SCOPE for one contract
 python3 -I tools/d3_act_studio.py $H marks         # the studio voice with a simulated service; also: play, away, round
 node tools/d3_logic.js build/readable.html $D3_DS  # the schedule logic against an own calculation (readable.html: d3_build.py … --no-pack)
 node tools/d3_hub_gs.js                            # Hub.gs with stand-ins for Sheets, Drive, cache and the speech services

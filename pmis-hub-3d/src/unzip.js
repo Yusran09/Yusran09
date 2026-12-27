@@ -1,6 +1,6 @@
 /* Page modules are stored compressed (deflate, then five characters for four bytes, see tools/d3_pack.py) and unpacked on the first visit.
    The small decoder below needs no feature of the browser. */
-window.HUB.unzip = function (t) {
+window.HUB.unpack = function (t) {
   'use strict';
   var M = [], N = t.length, s = new Uint8Array(Math.ceil(N / 5) * 4), z = 0, i, j, k = 0;
   for (i = 33; i < 126; i++) if ('"$&\'<>\\`'.indexOf(String.fromCharCode(i)) < 0) M[i] = k++;
@@ -26,8 +26,9 @@ window.HUB.unzip = function (t) {
       var len = LB[k] + (k < 8 || k === 28 ? 0 : bits((k - 4) >> 2)), d = next(B), far = DB[d] + (d < 4 ? 0 : bits((d - 2) >> 1)); room(len); while (len--) { out[n] = out[n - far]; n++; }
     }
   } while (!last);
-  return new Function('ADH', 'HUB', new TextDecoder().decode(out.subarray(0, n)))(window.ADH, window.HUB);
+  return new TextDecoder().decode(out.subarray(0, n));
 };
+window.HUB.unzip = function (t) { return new Function('ADH', 'HUB', window.HUB.unpack(t))(window.ADH, window.HUB); };
 /** styles of a page module: they come with the module, once, before or behind those of the view layer */
 window.HUB.css = function (id, t, front) {
   var D = document, x = D.getElementById('x3-css'), s = D.getElementById(id); if (s) return;

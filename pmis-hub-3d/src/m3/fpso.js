@@ -6,7 +6,7 @@ import { area } from './area.js';
 import { hull } from './hull.js';
 import { clamp, rng, sub, cross, norm, step } from './math.js';
 
-export const MT = { hull: 0, boot: 1, anti: 2, deck: 3, steel: 4, grate: 5, ves: 6, mach: 7, gas: 8, liq: 9, wat: 10, tray: 11, white: 12, glass: 13, org: 14, green: 15, yel: 16, red: 17, dark: 18, chain: 19, rope: 20, soil: 21, conc: 22, alu: 23, encl: 24, inner: 25, pack: 26, buoy: 27, sub: 28, land: 29, bore: 30, tank: 31, cut: 32 };
+export const MT = { hull: 0, boot: 1, anti: 2, deck: 3, steel: 4, grate: 5, ves: 6, mach: 7, gas: 8, liq: 9, wat: 10, tray: 11, white: 12, glass: 13, org: 14, green: 15, yel: 16, red: 17, dark: 18, chain: 19, rope: 20, soil: 21, conc: 22, alu: 23, encl: 24, inner: 25, pack: 26, buoy: 27, sub: 28, land: 29, bore: 30, tank: 31, cut: 32, plank: 33, skin: 34, cover: 35, vest: 36, primer: 37, rubber: 38 };
 const KZ = -19, DZ = 13, HB = 31, A0 = -170, A1 = -126, F0 = 100, F1 = 170, TX = 117, ZB = 20;     // ZB: lower module deck
 const ML = 29, MW = 22.4, IN = 6.6, L2 = 8, L3 = 15.4;                                              // topsides module: length, width, distance to the centre line, upper decks
 export const DIM = { KZ, DZ, HB, A0, F1, TX, ZB };
@@ -23,8 +23,6 @@ const Y = (s, z) => {
 };
 
 const HBX = (x, z) => { const s = x > F0 ? F0 + ((x - F0) * (F1 - F0)) / (xf(z) - F0) : x < A1 ? A0 + ((x - xa(z)) * (A1 - A0)) / (A1 - xa(z)) : x; return s > F1 || s < A0 ? 0 : Y(s, z); };
-/** outline of the hull at the water line: first x, step, half breadths */
-DIM.WL = [A0, 2].concat(Array.from({ length: (F1 - A0) / 2 + 1 }, (_, i) => HBX(A0 + i * 2, 0)));
 
 /** kinds of topsides module, recognised by name; rank = order from the turret (process) to the living quarters (safe) */
 export const KIND = [
@@ -33,10 +31,10 @@ export const KIND = [
   ['ehs', /e-?house|ler|switch|electric|control|instrument/i, 12], ['pwr', /power|generat/i, 11], ['utl', /utilit|heating|cooling|nitrogen|air/i, 10], ['oth', /./, 9]];
 export const kindOf = (name) => KIND.find((k) => k[1].test(name || '')) || KIND[KIND.length - 1];
 
-/** sp.only = code of one area: only this area is built, in full detail (see area.js) */
+/** sp.only = code of one area: only this area is built, in full detail (see area.js). sp.note = its parts are noted down for quantities and the clash test (M.Q) */
 export function vessel(sp) {
   const only = sp.only, on = (u) => !only || u === only, q = sp.q == null ? 1 : sp.q, S = (n) => Math.max(6, Math.round(n * (q ? 1 : 0.66)));
-  const M = new Mesh(), O = [], m = MT, rnd = rng(sp.seed || 2026);
+  const M = new Mesh(), O = [], m = MT; M.mid = !!sp.mid; if (sp.note) M.Q = []; const rnd = rng(sp.seed || 2026);
   /** new object: unit (area code), kind, name, extra fields */
   const ob = (u, k, n, x) => { M.mute = !on(u); const o = Object.assign({ i: M.mute ? 0 : O.length, u, k, n }, x); if (M.mute) return o; O.push(o); M.obj(o.i); return o; };
   const U = (k, d) => (sp.unit && sp.unit[k]) || d || 'F10';
@@ -284,7 +282,7 @@ export function vessel(sp) {
   /* central pipe rack */
   const rk = sp.modules.find((x) => x.k === 'rack') || { u: U('deck') }, RA = RX[0] - 2, RB = RX[1] + 3, RZ = [ZB, ZB + 6, ZB + 11.5, ZB + 17], bx = (p) => clamp((p[0] - RA) / (RB - RA), 0, 1);
   /** lines of the rack: place, radius and service per level */
-  const LN = []; [[[-3.9, 0.5, m.gas], [-2.7, 0.5, m.gas], [-1.5, 0.42, m.gas], [-0.4, 0.36, m.liq], [0.6, 0.36, m.liq], [1.5, 0.3, m.liq], [2.4, 0.24, m.wat]], [[-3.9, 0.42, m.wat], [-2.8, 0.42, m.wat], [-1.8, 0.3, m.liq], [-1, 0.24, m.gas], [-0.2, 0.36, m.gas], [0.9, 0.36, m.gas], [1.9, 0.24, m.wat]], [[-3.8, 0.22, m.wat], [-3.1, 0.22, m.wat], [-2.3, 0.3, m.gas], [-1.4, 0.3, m.gas], [2, 0.36, m.liq], [3, 0.3, m.liq], [3.9, 0.26, m.wat]]].forEach((L, j) => L.forEach(([y, r, c], i) => { const z = RZ[j] + 0.35 + r, a = RA + 1 + (i % 3) * 3, b = RB - 1 - (i % 4) * 4, lp = -20 + i * 1.6; LN.push({ r, c, pts: j === 2 && i < 4 ? [[a, y, z], [lp, y, z], [lp, y, z + 2.2 + i * 0.4], [lp + 10 - i * 2, y, z + 2.2 + i * 0.4], [lp + 10 - i * 2, y, z], [b, y, z]] : [[a, y, z], [b, y, z]] }); }));
+  const LN = []; [[[-3.9, 0.5, m.gas], [-2.7, 0.5, m.gas], [-1.5, 0.42, m.gas], [-0.4, 0.36, m.liq], [0.6, 0.36, m.liq], [1.5, 0.3, m.liq], [2.4, 0.24, m.wat]], [[-3.9, 0.42, m.wat], [-2.5, 0.42, m.wat], [-1.72, 0.3, m.liq], [-1, 0.24, m.gas], [-0.2, 0.36, m.gas], [0.9, 0.36, m.gas], [1.9, 0.24, m.wat]], [[-3.8, 0.22, m.wat], [-3.1, 0.22, m.wat], [-2.3, 0.3, m.gas], [-1.4, 0.3, m.gas], [2, 0.36, m.liq], [3, 0.3, m.liq], [3.9, 0.26, m.wat]]].forEach((L, j) => L.forEach(([y, r, c], i) => { const z = RZ[j] + 0.35 + r, a = RA + 1 + (i % 3) * 3, b = RB - 1 - (i % 4) * 4, lp = -20 + i * 1.6; LN.push({ r, c, pts: j === 2 && i < 4 ? [[a, y, z], [lp, y, z], [lp, y, z + 2.2 + i * 0.4], [lp + 10 - i * 2, y, z + 2.2 + i * 0.4], [lp + 10 - i * 2, y, z], [b, y, z]] : [[a, y, z], [b, y, z]] }); }));
   if (D && on(rk.u)) DH.rack(rk.u, { RA, RB, RZ, ord: bx, lines: LN, tops });
   const ru = D ? '' : rk.u; ob(ru, 'str', 'Pipe rack structure', { d: 'STR' }); M.ord(bx); M.mat(m.steel, 255, 45); { const e = M.edge; M.edge = false; for (let x = RA + 1; x <= RB; x += 8.4) { for (const y of [-4.7, 4.7]) M.beam([x, y, DZ], [x, y, RZ[3]], 0.55, 0.55); for (const z of RZ) M.beam([x, -4.7, z], [x, 4.7, z], 0.4, 0.6); } for (const z of RZ) for (const y of [-4.7, 4.7]) M.beam([RA + 1, y, z], [RB - 1, y, z], 0.36, 0.5); for (let x = RA + 1, k = 0; x + 8.4 <= RB; x += 8.4, k++) if (k % 3 === 0) for (const y of [-4.7, 4.7]) for (let j = 0; j < 3; j++) M.beam([x, y, RZ[j]], [x + 8.4, y, RZ[j + 1]], 0.26, 0.26); M.edge = e; }
   M.mat(m.grate, 250); plate(RA + 1, 3.1, RB - 1, 4.5, ZB + 6.4, 0.12, 8); plate(RA + 1, -0.8, RB - 1, 0.8, RZ[3] + 0.5, 0.12, 8); M.rail([[RA + 1, 0.8, RZ[3] + 0.5], [RB - 1, 0.8, RZ[3] + 0.5]], 0); M.rail([[RA + 1, -0.8, RZ[3] + 0.5], [RB - 1, -0.8, RZ[3] + 0.5]], 0);

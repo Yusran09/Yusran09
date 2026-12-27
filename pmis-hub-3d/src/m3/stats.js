@@ -5,6 +5,8 @@ import { S, K, F, C, $, esc, pc, bar, groupOf, inUnit, paint, legend, info, stat
 import { GRP } from './bind.js';
 import { record } from './contents.js';
 import { clamp } from './math.js';
+import * as ahead from './ahead.js';
+import * as cert from './cert.js';
 
 export const SHARE = [['m3-s1', '0–20%'], ['m3-s2', '20–40%'], ['m3-s3', '40–60%'], ['m3-s4', '60–80%'], ['m3-s5', '80–100%']];
 /** colour of a surface for a status word */
@@ -16,6 +18,10 @@ const disc = (c) => (K.B.d.disc[c] || {}).disc_name || c || 'Other', n0 = (v) =>
 /** t = name, h = heading of the figure, g = figures per discipline too, key = title and classes of the colour key, note = how the figure is made.
     sum(rows) = totals; see(total) = v figure, s explanation, a share done, p mark on the bar, c colour class, r status, o order (worst first); split(rows) = lines of the breakdown */
 export const STAT = {
+  next: {
+    t: 'Next 4 weeks', h: 'To build', key: ['', 'Work on site in the next 4 weeks', [['done', 'Built'], ['nx', 'Next 4 weeks'], ['todo', 'Later']]], note: 'Forecast of the current schedule, four weeks from the data date, weighted by budget. Bar: built now, mark: built after four weeks.',
+    sum: ahead.total, see: ahead.see, split: ahead.split, more: ahead.parts,
+  },
   qty: {
     t: 'Installed quantities', h: 'Installed', g: 1, key: ['', 'Installed quantities, by area and discipline', SHARE], note: 'Measured steps times their weight. The share of an area is weighted by budget hours.',
     sum: (L) => ({ n: L.length, a: div(L.reduce((s, r) => s + r.w * Math.min(1, r.i / r.q), 0), tot(L, 'w')) }), see: (t) => ({ v: pc(t.a), s: many(t.n, 'measured activity', 'measured activities'), a: t.a, c: five(t.a), o: t.a }),
@@ -30,6 +36,10 @@ export const STAT = {
     t: 'Inspection records', h: 'ITR A', key: ['', 'ITR A complete, by area', SHARE], note: 'ITR A closes construction, ITR B closes pre-commissioning. Records are kept per system and shared between its areas by the records their tags need. Mark: plan.',
     sum: (L) => ({ aS: tot(L, 'aS'), aD: tot(L, 'aD'), aP: tot(L, 'aP'), bS: tot(L, 'bS'), bD: tot(L, 'bD') }), see: (t) => { const a = div(t.aD, t.aS) || 0, p = div(t.aP, t.aS), r = t.aP ? K.B.X.ragHi(t.aD / t.aP, 0.95, 0.9) : 'neutral'; return { v: pc(a, 0), s: 'A ' + n0(t.aD) + ' of ' + n0(t.aS) + ', B ' + n0(t.bD) + ' of ' + n0(t.bS), a, p, c: five(a), r, o: a }; },
     split: (L) => by(L, (r) => r.id).map(([id, Q]) => { const t = STAT.itr.sum(Q), v = STAT.itr.see(t); return { n: Q[0].n || id, v: v.v, s: id + ' · ' + v.s, a: v.a, p: v.p, r: v.r, w: t.aS }; }).sort((a, b) => b.w - a.w),
+  },
+  cert: {
+    t: 'Systems and certificates', h: 'RFSU', key: ['', 'Ready for start-up against the baseline, by area', [['sv-0', 'On time'], ['sv-1', '1–14 d'], ['sv-2', '15–30 d'], ['sv-3', '31–60 d'], ['sv-4', '> 60 d'], ['cs-0', 'No system']]], note: 'MCC mechanical completion, RFC ready for commissioning, RFSU ready for start-up. A system covers the areas of its tags. Bar: certificates signed.',
+    sum: cert.total, see: cert.see, split: cert.split,
   },
   pun: {
     t: 'Punch items', h: 'Open', key: ['', 'Open punch items, by area', [['sv-0', 'None'], ['sv-1', '1–5'], ['sv-2', '6–10'], ['sv-3', '11–20'], ['sv-4', '> 20']]], note: 'Open at the data date. A must be closed before mechanical completion, B before start-up.',
@@ -60,6 +70,8 @@ export const STAT = {
 
 /* ---------------- rows of each figure: u = area, g = discipline group ---------------- */
 const LOAD = {
+  next: ahead.load,
+  async cert(B, X, inK, k) { return cert.load(B, await comp(B), k); },
   async qty(B, X, inK) {
     const d4 = C.addDays(B.dd, -28), A = {}, Z = {}, sum = (M) => { const o = {}; Object.values(M).forEach((r) => { o[r.activity_id] = (o[r.activity_id] || 0) + (C.n(r.qty_cum) || 0) * (C.n(r.step_weight_pct) || 0); }); return o; };
     (await X.qty()).forEach((r) => { const k = r.activity_id + '|' + r.roc_step_id, w = r.w$ || (r.w$ = C.d10(r.week_ending)); if (!A[k] || w > A[k].w$) A[k] = r; if (w <= d4 && (!Z[k] || w > Z[k].w$)) Z[k] = r; });
@@ -90,7 +102,7 @@ const comp = (B) => B.comp || (B.comp = HUB.loadModule('completion').then((m) =>
 /** rows of a figure; null while they are loading */
 function rows(m) {
   const B = K.B, D = B.st || (B.st = {}); if (D[m] !== undefined) return D[m]; D[m] = null; B.vals = {};
-  LOAD[m](B, B.X, B.X.inK(B.scope), K).then((L) => { L.forEach((r) => { if (STAT[m].g) r.g = gi(r.disc); }); D[m] = L; }, () => { D[m] = []; }).then(() => { if (!K || K.B !== B) return; B.vals = {}; if (K.news) K.news(); clearTimeout(B.tm); B.tm = setTimeout(() => { if (K && K.B === B) fresh(S.mode === m); }, 50); }); return null;
+  LOAD[m](B, B.X, B.X.inK(B.scope), K).then((L) => { L.forEach((r) => { if (STAT[m].g) r.g = gi(r.disc); }); D[m] = L; }, () => { D[m] = []; }).then(() => { if (!K || K.B !== B) return; B.vals = {}; if (K.news) K.news(); if (S.mode === m || (S.site && m === 'mh')) B.dye = true; clearTimeout(B.tm); B.tm = setTimeout(() => { const all = B.dye; B.dye = false; if (K && K.B === B) fresh(all); }, 50); }); return null;          // several tables arrive together: one of them may colour the model or bring the people on site
 }
 const fresh = (all) => { if (all) paint(); if (all || S.site) { values(); callouts(); } if (all || STAT[S.mode]) legend(); if (S.u ? S.tab === 'stat' || S.tab === 'items' : S.side === 'stat' || STAT[S.mode]) info(); else if (S.site && (S.u ? S.tab : S.side) === 'site') info(); };
 /** a figure of the project (k = ''), a facility or an area; g = one discipline group. null = nothing in the tables */
@@ -107,15 +119,15 @@ export const statHead = (m) => [STAT[m].h, (x, w, k) => { const v = val(m, k ===
 export const punchOf = (tag) => { const L = rows('pun'); return L && K.B.pun ? L.filter((r) => r.tag === tag).length : null; };
 
 /* ---------------- lists ---------------- */
-const lines = (L) => { let top = ''; return L.map((r) => { const h = r.top && r.top !== top ? '<p class="m3-st__t">' + (top = r.top) + '</p>' : ''; return h + '<div class="m3-st__l"><span>' + esc(r.n) + '</span><b' + (r.r ? ' data-rag="' + r.r + '"' : '') + '>' + esc(r.v) + '</b>' + (r.a == null ? '' : bar(r.a, r.p, r.r)) + (r.s ? '<small>' + esc(r.s) + '</small>' : '') + '</div>'; }).join(''); };
+const lines = (L) => { let top = ''; return L.map((r) => { const h = r.top && r.top !== top ? '<p class="m3-st__t">' + (top = r.top) + '</p>' : ''; return h + '<div class="m3-st__l"><span>' + esc(r.n) + '</span><b' + (r.r ? ' data-rag="' + r.r + '"' : '') + '>' + esc(r.v) + '</b>' + (r.a == null ? '' : bar(r.a, r.p, r.b || r.r)) + (r.s ? '<small>' + esc(r.s) + '</small>' : '') + '</div>'; }).join(''); };
 function part(m, k) {
   const q = STAT[m], L = rows(m), v = L && val(m, k), on = S.st === m; if (!v) return '<div class="m3-st" data-none><div class="m3-st__h"><span>' + q.t + '</span><small>' + (L ? 'No data in the tables' : 'Loading…') + '</small></div></div>';
-  return '<div class="m3-st"' + (on ? ' data-on' : '') + '><button type="button" class="m3-st__h" data-st="' + m + '" aria-expanded="' + on + '"><span>' + q.t + '</span><b' + (v.r ? ' data-rag="' + v.r + '"' : '') + '>' + v.v + '</b>' + (v.a == null ? '' : bar(v.a, v.p, v.r)) + '<small>' + esc(v.s) + '</small></button>' + (on ? '<div class="m3-st__b">' + lines(q.split(pick(m, k))) + '<p class="m3-st__n">' + q.note + '</p></div>' + (k.length > 3 ? '' : rank(m, k)) : '') + '</div>';
+  return '<div class="m3-st"' + (on ? ' data-on' : '') + '><button type="button" class="m3-st__h" data-st="' + m + '" aria-expanded="' + on + '"><span>' + q.t + '</span><b' + (v.r ? ' data-rag="' + v.r + '"' : '') + '>' + v.v + '</b>' + (v.a == null ? '' : bar(v.a, v.p, v.b || v.r)) + '<small>' + esc(v.s) + '</small></button>' + (on ? '<div class="m3-st__b">' + (q.more ? q.more(k) : '') + lines(q.split(pick(m, k))) + '<p class="m3-st__n">' + q.note + '</p></div>' + (k.length > 3 ? '' : rank(m, k)) : '') + '</div>';
 }
 /** the areas in order, the one that needs attention first */
 function rank(m, k) {
   const L = Object.values(K.B.U).filter((u) => (!k || u.f === k) && K.has[u.k] && !/-A00$/.test(u.k)).map((u) => ({ u, v: val(m, u.k) })).filter((r) => r.v).sort((a, b) => a.v.o - b.v.o); if (L.length < 2) return '';
-  return '<p class="m3-grp__t">By area</p>' + L.map(({ u, v }) => '<button type="button" class="m3-row m3-row--s" data-u="' + esc(u.k) + '"><span class="m3-row__c">' + esc(u.k) + '</span><span class="m3-row__n">' + esc(u.name) + '</span><span class="m3-row__v"' + (v.r ? ' data-rag="' + v.r + '"' : '') + '>' + v.v + '</span>' + (v.a == null ? '<i class="m3-dye" style="--c:var(--' + v.c + ')"></i>' : bar(v.a, v.p, v.r)) + '</button>').join('');
+  return '<p class="m3-grp__t">By area</p>' + L.map(({ u, v }) => '<button type="button" class="m3-row m3-row--s" data-u="' + esc(u.k) + '"><span class="m3-row__c">' + esc(u.k) + '</span><span class="m3-row__n">' + esc(u.name) + '</span><span class="m3-row__v"' + (v.r ? ' data-rag="' + v.r + '"' : '') + '>' + v.v + '</span>' + (v.a == null ? '<i class="m3-dye" style="--c:var(--' + v.c + ')"></i>' : bar(v.a, v.p, v.b || v.r)) + '</button>').join('');
 }
 const all = (k) => '<p class="m3-st__n">Choose a figure to colour the model by it.</p>' + Object.keys(STAT).map((m) => part(m, k)).join('');
 export const statList = () => all(''), statArea = (k) => all(k);

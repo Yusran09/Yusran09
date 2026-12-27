@@ -10,13 +10,14 @@ export function kit(M, m, lo) {
   /* ---------------- steel ---------------- */
   /** floor of a level: plate or grating, with beams below; the fine mesh lets the corner shading show what stands on it */
   const deck = (x0, y0, x1, y1, z, solid, beams = 2.07) => {
-    const nx = Math.max(1, Math.round((x1 - x0) / 1.1)), ny = Math.max(1, Math.round((y1 - y0) / 1.1)); M.mat(solid ? m.deck : m.grate, solid ? 250 : 255, 30).cls(solid ? 0 : 8);
+    const fine = M.mid ? 2.4 : 1.1, nx = Math.max(1, Math.round((x1 - x0) / fine)), ny = Math.max(1, Math.round((y1 - y0) / fine)); M.mat(solid ? m.deck : m.grate, solid ? 250 : 255, 30).cls(solid ? 0 : 8);
     for (const [zz, n] of [[z, 1], [z - 0.05, -1]]) { const I = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) I.push(M.v([x0 + ((x1 - x0) * i) / nx, y0 + ((y1 - y0) * j) / ny, zz], [0, 0, n])); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; M.tri(I[a], I[a + 1], I[a + nx + 2]); M.tri(I[a], I[a + nx + 2], I[a + nx + 1]); } }
-    M.mat(m.steel, 235, 45).cls(2).block(x0, y0, z - 0.08, x1, y1, z + (solid ? 0.1 : 0.01), 'zZ'); if (!solid) { M.cls(4); for (let x = x0 + 1; x < x1; x += 1) M.block(x - 0.012, y0, z - 0.05, x + 0.012, y1, z + 0.004, 'yYz'); }
+    M.note('deck', { a: M.w([x0, y0, z]), b: M.w([x1, y1, z]), s: solid ? 1 : 0 }); M.mat(m.steel, 235, 45).cls(2).block(x0, y0, z - 0.08, x1, y1, z + (solid ? 0.1 : 0.01), 'zZ'); if (!solid) { M.cls(4); for (let x = x0 + 1; x < x1; x += 1) M.block(x - 0.012, y0, z - 0.05, x + 0.012, y1, z + 0.004, 'yYz'); }
     if (beams) { const n = Math.round((x1 - x0) / beams); M.mat(m.steel, 245, 45).cls(1); for (let i = 1; i < n; i++) { const x = x0 + ((x1 - x0) * i) / n; M.sec([x, y0, z - 0.25], [x, y1, z - 0.25], 0.32, 0.18, 0.016); } }
   };
-  /** handrail of tube with knee rail and toe plate */
+  /** handrail of tube with knee rail and toe plate; M.mid = drawing of the whole vessel: rails and ladders are lines */
   const hand = (pts, close, h = 1.1) => {
+    if (M.Q) M.note('rail', { p: (close ? pts.concat([pts[0]]) : pts).map((p) => M.w(p)) }); if (M.mid) { M.rail(pts, close, h); return; }
     M.mat(m.yel, 235, 70); for (let i = 0; i + 1 < pts.length + (close ? 1 : 0); i++) {
       const a = pts[i], b = pts[(i + 1) % pts.length], L = len(sub(b, a)), n = Math.max(1, Math.round(L / 1.7)), d = norm(sub(b, a)); if (L < 0.2) continue; const up = (p, k) => [p[0], p[1], p[2] + k];
       M.cls(3); bar(up(a, h), up(b, h), 0.026, 6); M.cls(4); bar(up(a, h * 0.52), up(b, h * 0.52), 0.02, 5); M.cls(3); for (let k = 0; k <= n; k++) { const p = at(a, d, (L * k) / n); bar(p, up(p, h), 0.024, 5); } if (Math.abs(d[2]) < 0.1) M.cls(3).beam(up(a, 0.07), up(b, 0.07), 0.012, 0.13);
@@ -24,29 +25,30 @@ export function kit(M, m, lo) {
   };
   /** stair along x from z0 to z1 between y and y + 1 */
   const stair = (x, y, z0, z1, l) => {
-    const n = Math.round((z1 - z0) / 0.21), w = 0.95; M.mat(m.steel, 235, 45).cls(1); for (const o of [0, w]) M.sec([x, y + o, z0 - 0.02], [x + l, y + o, z1 - 0.02], 0.28, 0.09, 0.014); M.mat(m.grate, 255, 30).cls(10); for (let i = 1; i < n; i++) { const c = x + (l * i) / n, z = z0 + ((z1 - z0) * i) / n; M.block(c - 0.14, y + 0.02, z - 0.035, c + 0.14, y + w - 0.02, z); }
+    M.note('stair', { a: M.w([x, y + 0.475, z0]), b: M.w([x + l, y + 0.475, z1]) }); const n = Math.round((z1 - z0) / 0.21), w = 0.95; M.mat(m.steel, 235, 45).cls(1); for (const o of [0, w]) M.sec([x, y + o, z0 - 0.02], [x + l, y + o, z1 - 0.02], 0.28, 0.09, 0.014); M.mat(m.grate, 255, 30).cls(10); for (let i = 1; i < n; i++) { const c = x + (l * i) / n, z = z0 + ((z1 - z0) * i) / n; M.block(c - 0.14, y + 0.02, z - 0.035, c + 0.14, y + w - 0.02, z); }
     for (const o of [0, w]) hand([[x, y + o, z0 + 0.05], [x + l, y + o, z1 + 0.05]], 0, 1.05);
   };
   /** ladder with safety cage; d = side of the climber */
   const ladder = (x, y, z0, z1, d) => {
-    const s = [-d[1], d[0], 0], p = (z, a, b) => [x + s[0] * a + d[0] * b, y + s[1] * a + d[1] * b, z]; M.mat(m.yel, 235, 70).cls(3); for (const o of [-0.23, 0.23]) M.beam(p(z0, o, 0), p(z1 + 1.1, o, 0), 0.012, 0.06, 1); M.cls(4); for (let z = z0 + 0.3; z < z1 + 0.05; z += 0.3) bar(p(z, -0.23, 0), p(z, 0.23, 0), 0.013, 5);
+    const s = [-d[1], d[0], 0], p = (z, a, b) => [x + s[0] * a + d[0] * b, y + s[1] * a + d[1] * b, z]; M.note('ladder', { a: M.w([x, y, z0]), b: M.w([x, y, z1]) }); if (M.mid) { M.mat(m.yel); for (const o of [-0.23, 0.23]) M.line(p(z0, o, 0), p(z1 + 1.1, o, 0), 150, 6); for (let z = z0 + 0.6; z < z1; z += 0.6) M.line(p(z, -0.23, 0), p(z, 0.23, 0), 150, 4); if (z1 - z0 > 3.4) for (const o of [-0.3, 0, 0.3]) M.line(p(z0 + 2.3, o, 0.66), p(z1 + 1.1, o, 0.66), 150, 4); return; } M.mat(m.yel, 235, 70).cls(3); for (const o of [-0.23, 0.23]) M.beam(p(z0, o, 0), p(z1 + 1.1, o, 0), 0.012, 0.06, 1); M.cls(4); for (let z = z0 + 0.3; z < z1 + 0.05; z += 0.3) bar(p(z, -0.23, 0), p(z, 0.23, 0), 0.013, 5);
     if (z1 - z0 < 3.4) return; const C = [-1, -0.75, -0.4, 0, 0.4, 0.75, 1].map((k) => [0.36 * Math.sin(k * 1.7), 0.08 + 0.62 * Math.cos(k * 1.7)]); M.cls(3); for (let z = z0 + 2.3; z < z1 + 1.1; z += 0.9) for (let i = 0; i + 1 < C.length; i++) M.beam(p(z, ...C[i]), p(z, ...C[i + 1]), 0.05, 0.01); for (const i of [0, 2, 3, 4, 6]) M.beam(p(z0 + 2.3, ...C[i]), p(z1 + 1.1, ...C[i]), 0.035, 0.01);
   };
 
   /* ---------------- pipework ---------------- */
   /** pair of flanges with stud bolts */
   const flg = (p, d, r, one) => keep(() => {
+    M.note('flg', { p: M.w(p), r, one: one ? 1 : 0 });
     const R = r * 1.45 + 0.065, t = 0.035 + r * 0.13, n = r > 0.25 ? 12 : r > 0.1 ? 8 : 4, s = G(R); M.s = 225; M.cls(r > 0.2 ? 1 : r > 0.07 ? 2 : 3); bar(at(p, d, -t), at(p, d, -0.01), R, s); if (!one) bar(at(p, d, 0.01), at(p, d, t), R, s);
     if (r < 0.05) return; M.mat(m.dark, 255, 130).cls(5); for (const [q] of M.ring(p, d, R - 0.03 - r * 0.07, n)) bar(at(q, d, -t * 1.6), at(q, d, one ? 0.02 : t * 1.6), 0.014 + r * 0.032, 4);
   });
   /** line with smooth bends and weld seams; o.ins = insulated: metal jacket with bands */
   const line = (pts, r, mt, o = {}) => {
-    const g = o.ins ? r + 0.06 : r, c = g > 0.14 ? 0 : g > 0.06 ? 2 : 4; M.mat(o.ins ? m.alu : mt, 255, o.ins ? 150 : 110).cls(c).pipe(pts, g, G(g), g * 3, g > 0.09 ? 5 : 3); if (g < 0.09) return;
+    if (M.Q) M.note('pipe', { p: pts.filter((p, i) => !i || len(sub(p, pts[i - 1])) > 1e-4).map((p) => M.w(p)), r, ins: o.ins ? 1 : 0 }); const g = o.ins ? r + 0.06 : r, c = g > 0.14 ? 0 : g > 0.06 ? 2 : 4; M.mat(o.ins ? m.alu : mt, 255, o.ins ? 150 : 110).cls(c).pipe(pts, g, G(g), g * 3, g > 0.09 ? 5 : 3); if (g < 0.09) return;
     for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], L = len(sub(b, a)), d = norm(sub(b, a)), e = Math.min(g * 3, L * 0.45), L0 = i ? e : 0, L1 = L - (i + 2 < pts.length ? e : 0), n = o.ins ? Math.floor((L1 - L0) / 0.9) : 0; const w = (k, l, q) => M.cyl(at(a, d, k - l), at(a, d, k + l), g * q, g * q, G(g), 0); M.mat(o.ins ? m.alu : mt, o.ins ? 205 : 185, 60).cls(5); if (i) w(L0, 0.014, 1.03); if (i + 2 < pts.length) w(L1, 0.014, 1.03); M.cls(4); for (let k = 1; k <= n; k++) w(L0 + ((L1 - L0) * k) / (n + 1), 0.02, 1.02); if (o.band && L > 3) { M.mat(o.band, 255, 60).cls(3); w(L / 2, 0.11, 1.015); } }
   };
   /** support below a horizontal run: shoe on a beam, carried by a post on the floor z0 or hung from above (z0 > pipe) */
   const sup = (p, ax, r, z0) => keep(() => {
-    const c = ax ? X : Y, h = p[2] - r - 0.1, w = r + 0.22, q = [p[0], p[1], h - 0.07]; M.mat(m.steel, 230, 45).cls(3); const l = ax ? [0.02, 0.18] : [0.18, 0.02]; M.block(p[0] - l[0], p[1] - l[1], h, p[0] + l[0], p[1] + l[1], p[2] - r * 0.8); M.cls(2).sec(at(q, c, -w), at(q, c, w), 0.14, 0.14, 0.014);
+    M.note('sup', { p: M.w(p), r }); const c = ax ? X : Y, h = p[2] - r - 0.1, w = r + 0.22, q = [p[0], p[1], h - 0.07]; M.mat(m.steel, 230, 45).cls(3); const l = ax ? [0.02, 0.18] : [0.18, 0.02]; M.block(p[0] - l[0], p[1] - l[1], h, p[0] + l[0], p[1] + l[1], p[2] - r * 0.8); M.cls(2).sec(at(q, c, -w), at(q, c, w), 0.14, 0.14, 0.014);
     if (z0 > p[2]) { M.cls(4); for (const k of [-1, 1]) bar(at(q, c, k * (w - 0.04)), at([q[0], q[1], z0], c, k * (w - 0.04)), 0.014, 5); } else if (h - z0 > 0.3) { M.sec([q[0], q[1], z0], [q[0], q[1], h - 0.14], 0.15, 0.15, 0.015); M.cls(3).cube(q[0], q[1], z0, 0.32, 0.32, 0.025); }
   });
   const wheel = (p, u, R) => { M.mat(m.red, 255, 80).cls(2).torus(p, u, R, 0.012 + R * 0.055, G(R * 2), 5); const s = Math.abs(u[2]) > 0.9 ? X : Z, t = norm(cross(u, s)), q = cross(t, u); M.cls(3); for (const d of [t, q]) bar(at(p, d, -R), at(p, d, R), 0.008 + R * 0.03, 5); bar(at(p, u, -R * 0.12), at(p, u, R * 0.16), R * 0.16, 7); };
@@ -65,8 +67,9 @@ export function kit(M, m, lo) {
     /** butterfly valve with lever */
     lev(p, d, u, r) { flg(at(p, d, -0.06), d, r); flg(at(p, d, 0.06), d, r); M.mat(m.dark, 255, 90).cls(2); bar(at(p, d, -0.05), at(p, d, 0.05), r * 1.4, G(r)); bar(p, at(p, u, r * 2.6), r * 0.2 + 0.01, 6); M.mat(m.yel, 255, 60).cls(3).beam(at(p, u, r * 2.5), at(p, u, r * 2.5, d, r * 2.2 + 0.18), 0.035, 0.02, 1); },
   };
+  for (const y of Object.keys(VLV)) { const f = VLV[y]; VLV[y] = (p, d, u, r) => { M.note('vlv', { y, p: M.w(p), d: M.wn(d), r }); f(p, d, u, r); }; }
   /** relief valve on a riser of radius r: inlet from below at p, bonnet with cap, outlet towards o. Returns the centre of the outlet flange */
-  const psv = (p, r, o) => { const q = at(p, Z, r * 3), g = G(r); flg(p, Z, r); M.mat(m.mach, 245, 100).cls(1); M.cyl(p, q, r * 1.05, r * 1.5, g, 0); bar(at(q, Z, -r), at(q, Z, r), r * 1.55, g); M.cyl(q, at(q, o, r * 3.2), r * 1.35, r * 1.4, g, 0); M.cyl(at(q, Z, r), at(q, Z, r * 5.5), r * 1.05, r * 0.95, g, 2); M.mat(m.red, 255, 80).cls(2); M.cyl(at(q, Z, r * 5.5), at(q, Z, r * 7), r * 0.7, r * 0.5, g, 2); M.beam(at(q, Z, r * 6.6), at(q, Z, r * 7.4, o, -r * 2.2), 0.03, 0.02, 1); const e = at(q, o, r * 3.2); M.mat(m.mach, 245, 100); flg(e, o, r * 1.3); return e; };
+  const psv = (p, r, o) => { M.note('vlv', { y: 'psv', p: M.w(p), d: Z, r }); const q = at(p, Z, r * 3), g = G(r); flg(p, Z, r); M.mat(m.mach, 245, 100).cls(1); M.cyl(p, q, r * 1.05, r * 1.5, g, 0); bar(at(q, Z, -r), at(q, Z, r), r * 1.55, g); M.cyl(q, at(q, o, r * 3.2), r * 1.35, r * 1.4, g, 0); M.cyl(at(q, Z, r), at(q, Z, r * 5.5), r * 1.05, r * 0.95, g, 2); M.mat(m.red, 255, 80).cls(2); M.cyl(at(q, Z, r * 5.5), at(q, Z, r * 7), r * 0.7, r * 0.5, g, 2); M.beam(at(q, Z, r * 6.6), at(q, Z, r * 7.4, o, -r * 2.2), 0.03, 0.02, 1); const e = at(q, o, r * 3.2); M.mat(m.mach, 245, 100); flg(e, o, r * 1.3); return e; };
 
   /* ---------------- instruments and electrical ---------------- */
   /** transmitter on a pipe stand; to = tapping point on the pipe or vessel */
@@ -87,6 +90,7 @@ export function kit(M, m, lo) {
   };
   /** cable ladder from a to b (one direction), w wide, with n cables; d = side of the rungs that carries the cables */
   const tray = (a, b, w, n, u = Z, st) => {
+    M.note('tray', { a: M.w(a), b: M.w(b), w, n, u: M.wn(u) });
     const d = norm(sub(b, a)), s = norm(cross(d, u)), L = len(sub(b, a)); M.mat(m.tray, 255, 70).cls(1); for (const k of [-1, 1]) M.beam(at(a, s, (k * w) / 2), at(b, s, (k * w) / 2), 0.02, 0.12, 1); M.cls(4); for (let k = 0.2; k < L; k += st || (lo ? 0.6 : 0.3)) M.beam(at(a, d, k, s, -w / 2, u, -0.03), at(a, d, k, s, w / 2, u, -0.03), 0.035, 0.02);
     for (let i = 0; i < n; i++) { const r = 0.02 + ((i * 7) % 5) * 0.005, o = -w / 2 + 0.06 + (i * (w - 0.12)) / Math.max(1, n - 1); M.mat(i % 7 === 3 ? m.org : i % 5 === 1 ? m.steel : m.dark, 235, 50).cls(4).pipe(run(at(a, s, o, u, r - 0.01), at(b, s, o, u, r - 0.01), 4), r, 5, 0); }
   };

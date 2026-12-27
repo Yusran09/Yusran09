@@ -5,7 +5,7 @@ try: import zopfli.zlib as _z                                                  #
 except ImportError: _z = None
 
 ABC = ''.join(chr(c) for c in range(33, 126) if chr(c) not in '"$&\'<>\\`'); NUM = {c: i for i, c in enumerate(ABC)}; assert len(ABC) == 85
-CALL = re.compile(r'HUB\.unzip\("([^"]+)"\)')
+CALL = re.compile(r'HUB\.un(?:zip|pack)\("([^"]+)"\)')
 
 
 def b85(b):

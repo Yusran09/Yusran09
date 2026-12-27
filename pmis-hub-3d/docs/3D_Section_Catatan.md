@@ -1,3 +1,85 @@
+# Catatan rilis 1.14: model desain yang lebih nyata, quantity, clash detection, dan alat kerja di model
+
+Dasar: hub 1.13. Angka, rumus, dan koneksi ke Web App tidak berubah. `Hub.gs` juga sama, jadi Apps Script tidak perlu di-deploy ulang.
+
+## Baru di 1.14
+
+### 1. Model yang tampil seperti model desain
+
+- Seluruh kapal digambar rapat sekaligus: baja dan bracing, grating, handrail, tangga, spool dengan flange dan support, valve menurut jenisnya, cable ladder, dan equipment. Sebelumnya detail ini baru muncul di area yang dibuka.
+- Setiap piksel dihitung menurut materialnya: cat, baja galvanis, insulasi, grating, beton. Sudut yang sempit gelap, tepi bayangan lembut, logam memantulkan cahaya.
+- Latarnya abu-abu polos seperti di Navisworks. Model tidak berdiri di air, dan tidak ada langit atau pemandangan.
+- Di model Site hanya ada yang punya data: scaffolding di modul yang masih dirakit, orang menurut jam kerja empat minggu terakhir, trailer di bawah modul yang diangkat berikutnya, dan crane barge saat lift-in diputar.
+- Menu View punya tiga gaya gambar: Full render, Shaded with edges, dan Hidden line.
+
+### 2. Alat di sisi kanan model
+
+| Alat | Kegunaan |
+|---|---|
+| Measure | Jarak, rantai titik, luas, dan clearance antara dua benda. Titik menempel ke sudut terdekat. Jarak juga dibagi menjadi arah memanjang, melintang, dan tinggi |
+| Walk | Orang dengan helm dan rompi berjalan di deck dan naik tangga. Klik dua kali di lantai, orangnya berjalan ke sana. Orangnya bisa dimatikan untuk melihat dari matanya sendiri |
+| Section, Open hull | Potongan model dan lambung terbuka |
+| Quantity | Lihat bagian 3 |
+| Clashes | Lihat bagian 4 |
+| Animate | Construction sequence dari tanggal di jadwal, perakitan satu area, putaran mengelilingi model, dan lift-in setiap modul |
+
+Animasi lift-in memindahkan modul dari quay ke tempatnya di kapal dengan crane barge. Tanggal, berat, dan persentase kapasitas crane berasal dari tabel. Kecepatan gerakannya bukan durasi kerja.
+
+### 3. Quantity saat bagian diklik
+
+Klik pipa, balok, cable ladder, valve, atau equipment. Kartunya menampilkan ukuran, panjang, berat, permukaan, dan las dari bagian itu.
+
+- Bagian yang sama bisa dimasukkan ke daftar sendiri. Daftarnya dijumlah dan bisa diekspor ke Excel.
+- Panel Quantity menampilkan jumlah per area: piping, baja, deck, handrail, cable ladder, valve, support, equipment. Di bawahnya ada scope dan yang sudah terpasang dari tabel proyek.
+- Untuk area yang dibuka ada Excel berisi semua bagian satu per satu, dalam empat lembar.
+- Pipa dihitung dengan dinding standar ASME B36.10M. Las: dua di setiap elbow dan sambungan flange, satu setiap 12 m.
+
+### 4. Clash detection yang terhubung ke jadwal
+
+Setiap area diuji: pipa terhadap baja, pipa, cable ladder, equipment, dan ruang kepala di atas tangga. Item 1 merah, Item 2 hijau, sisanya pucat.
+
+Yang membedakan dari daftar clash biasa: setiap clash dikelompokkan menurut kapan bagian yang harus mengalah dipasang di lapangan.
+
+| Kelas | Artinya |
+|---|---|
+| Installed | Bagian itu sudah terpasang. Perbaikannya berarti bongkar dan las ulang |
+| Within 60 d | Dipasang dalam 60 hari. Keputusan dibutuhkan sekarang |
+| Later | Masih ada waktu untuk memperbaiki di gambar |
+| No date | Tidak ada tanggal di jadwal |
+
+- Kartunya memuat ukuran dan nomor bagian, overlap, tempatnya di kapal, pekerjaan yang terkena beserta tanggal mulai dan float, serta las dan manhour untuk memindahkan pipanya.
+- Dari satu clash bisa dibuat keputusan dengan penanggung jawab dan tenggat. Seluruh daftar bisa diekspor ke Excel.
+- **Read a report** membaca laporan Clash Detective dari Navisworks (XML). Isinya dipakai menggantikan uji di halaman ini, dikelompokkan dengan cara yang sama. Filenya dibaca di perangkat Anda dan tidak dikirim ke mana pun.
+
+### 5. Informasi tambahan untuk project control
+
+| Tambahan | Isi |
+|---|---|
+| Next 4 weeks | Look-ahead dari forecast jadwal: poin progres, aktivitas yang mulai, selesai, dan critical, lift-in, blok lambung. Di model berwarna ungu. Untuk area yang dibuka: panjang pipa, tonase baja, dan cable ladder yang harus terpasang dalam empat minggu |
+| Systems and certificates | MCC, RFC, dan RFSU per sistem terhadap baseline, dan area mana yang termasuk di dalamnya |
+| Ready for the lift-in | Di tab Weight setiap modul: pekerjaan yard yang selesai saat lift-in, manhour yang ikut naik sebagai carry-over, item yang belum datang, dan punch A |
+
+### 6. Lainnya
+
+- Kalau satu kontrak dipilih, pekerjaan kontrak lain sekarang abu-abu juga di mode Construction dan Next 4 weeks, dengan label Other contracts. Sebelumnya hijau.
+- Pergantian Design ke Site, atau satu warna ke warna lain, berlangsung sama lamanya di perangkat cepat dan lambat.
+- Di HP alat-alat ini ada di balik satu tombol. Panel turun sendiri saat alat butuh layar penuh.
+- Gambar di laporan PDF memakai model yang sama detailnya.
+
+## Batas model ini
+
+Model digambar dari tabel proyek, bukan dari file desain. Nama, nomor, tanggal, berat, dan progres adalah catatan proyek. Bentuk, posisi, ukuran pipa, dan jarak adalah gambar. Karena itu hasil Measure, Quantity, dan Clashes berlaku untuk gambar ini dan panelnya mengatakannya. Untuk clash yang sebenarnya, pakai laporan XML dari model desain Anda. Untuk quantity kontrak, pakai scope dari tabel yang tampil di bawahnya.
+
+## Hasil uji 1.14
+
+| Yang diuji | Hasil |
+|---|---|
+| Next 4 weeks: poin, aktivitas, critical, lift-in, blok lambung | Sama dengan hitungan terpisah langsung dari tabel, untuk semua kontrak dan setiap kontrak |
+| Quantity: berat pipa dan baja, las, jumlah bagian | Sama dengan rumus berat baja dan hitungan dia-inch, juga setelah diekspor ke Excel |
+| Clash: kelas waktu, jumlah per jenis, tanda di model, Excel, laporan XML contoh | Jumlahnya cocok di panel, di label, dan di Excel. Laporan XML contoh terbaca |
+| Measure, Walk, Animate, dan semuanya di layar HP | Lolos. Angka di HP sama dengan di desktop |
+| Laporan detail PDF | 2 sampai 3 detik per halaman |
+
 # Catatan rilis 1.13: kondisi lapangan di model kedua, penyebab delay per blok, dan laporan detail
 
 Dasar: hub 1.12. Angka, rumus, dan koneksi ke Web App tidak berubah. `Hub.gs` juga sama, jadi Apps Script tidak perlu di-deploy ulang.
