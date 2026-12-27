@@ -1,7 +1,7 @@
 EVM Status HTML = 
 /* =========================================================
    EVM STATUS CARD
-   Canvas 1280 x 720 (16:9). Visual: X 416, Y 64, width 216, height 184.
+   Canvas 1280 x 720 (16:9). Visual: X 461, Y 64, width 261, height 184.
    Visual settings: padding 0, title off, background off.
    Uses [CPI.] [SPI.] [CV%] [SV%]. Status rules and texts are unchanged.
    Lines: the dark mark is 1.00, the ends are 0.80 and 1.20.
@@ -114,8 +114,8 @@ html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:t
 .mv{animation:needle 8s ease-in-out var(--w) infinite}
 
 /* two columns: cost on the left, schedule on the right */
-.tw{display:grid;grid-template-columns:calc(88*var(--u)) 1fr;column-gap:calc(12*var(--u))}
-.st.tw{grid-template-columns:calc(79*var(--u)) 1fr}
+.tw{display:grid;grid-template-columns:minmax(calc(88*var(--u)),1fr) minmax(calc(92*var(--u)),1fr);column-gap:calc(12*var(--u))}
+.st.tw{grid-template-columns:minmax(calc(79*var(--u)),1fr) minmax(calc(83*var(--u)),1fr)}
 .st .good{color:#16324F}
 .c1 p{left:" & CPIFrom & "%;width:" & CPISize & "%}
 .c2 p{left:" & SPIFrom & "%;width:" & SPISize & "%}

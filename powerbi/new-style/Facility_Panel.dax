@@ -1,7 +1,8 @@
 Facility_Panel_HTML = 
 /* =========================================================
    FACILITY PANEL
-   Canvas 1280 x 720 (16:9). Visual: X 1100, Y 64, width 168, height 184.
+   The animation of the navigator as a separate visual, for another page.
+   The summary page does not use it. Keep the ratio 168 x 184.
    Visual settings: padding 0, title off, background off.
    Animated illustration of an onshore oil and gas facility.
    It uses no table and no measure.

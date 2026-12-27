@@ -1,7 +1,7 @@
 Delay Notice HTML = 
 /* =========================================================
    DELAY NOTICE CARD
-   Canvas 1280 x 720 (16:9). Visual: X 872, Y 64, width 216, height 184.
+   Canvas 1280 x 720 (16:9). Visual: X 1007, Y 64, width 261, height 184.
    Visual settings: padding 0, title off, background off.
    Uses [Critical Path Delay Days] [Open Delay Events]
    [Total Cost Impact Delay] [Total Delay Days].

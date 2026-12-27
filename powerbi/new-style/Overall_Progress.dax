@@ -1,7 +1,7 @@
 Overall Progress HTML = 
 /* =========================================================
    OVERALL PROGRESS CARD
-   Canvas 1280 x 720 (16:9). Visual: X 188, Y 64, width 216, height 184.
+   Canvas 1280 x 720 (16:9). Visual: X 188, Y 64, width 261, height 184.
    Visual settings: padding 0, title off, background off.
    Uses [Overall Earned %] [Overall Planned %] [Engineering Earned %]
    [Procurement Earned %] [Construction Earned %].

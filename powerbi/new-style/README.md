@@ -7,29 +7,30 @@ Each file is one measure.
 |---|---|---|---|---|---|---|
 | Page navigator | your existing one | `Page_Navigator.dax` | 0 | 0 | 176 | 720 |
 | Page header | your existing one | `Page_Header.dax` | 176 | 0 | 1104 | 52 |
-| Overall progress | `Overall Progress HTML` | `Overall_Progress.dax` | 188 | 64 | 216 | 184 |
-| Performance index | `EVM Status HTML` | `EVM_Status.dax` | 416 | 64 | 216 | 184 |
-| Cost status index | `Cost Forecast HTML` | `Cost_Status_Index.dax` | 644 | 64 | 216 | 184 |
-| Delay notice | `Delay Notice HTML` | `Delay_Notice.dax` | 872 | 64 | 216 | 184 |
-| Facility animation | `Facility_Panel_HTML` | `Facility_Panel.dax` | 1100 | 64 | 168 | 184 |
+| Overall progress | `Overall Progress HTML` | `Overall_Progress.dax` | 188 | 64 | 261 | 184 |
+| Performance index | `EVM Status HTML` | `EVM_Status.dax` | 461 | 64 | 261 | 184 |
+| Cost status index | `Cost Forecast HTML` | `Cost_Status_Index.dax` | 734 | 64 | 261 | 184 |
+| Delay notice | `Delay Notice HTML` | `Delay_Notice.dax` | 1007 | 64 | 261 | 184 |
 | S-curve | `Engineering S-Curve Trend` | `S_Curve.dax` | 188 | 260 | 1080 | 448 |
 
-Width check: menu 176 + 12 + four cards 864 + facility 168 + four gaps 48 + 12 = 1280.
+Width check: menu 176 + 12 + four cards 1044 + three gaps 36 + 12 = 1280.
+
+The oil and gas animation is part of the navigator, below "Risk & opportunity". It needs no visual of
+its own. `Facility_Panel.dax` is the same animation as a separate visual, for another page.
 
 The content of every block follows the size of its visual. For another 16:9 canvas, multiply every
 number in the table: by 1.25 for 1600 × 900, by 1.5 for 1920 × 1080.
 
 `canvas_reference.png` has the size and position of every block, and three ways to add more blocks
 next to the S-curve. `preview.png` shows the page with sample data. `cards_animation.gif` shows the
-four cards: opening, the icons in turn, hover, discipline tabs and the Summary side. `facility_animation.gif` shows the
-movement of the facility panel.
+four cards: opening, the icons in turn, hover, discipline tabs and the Summary side.
+`facility_animation.gif` shows the animation below the menu.
 
 ## Apply
 
 1. Format page > Canvas settings > Type: 16:9. That is 1280 × 720.
    Canvas background: `#F2F5F8`, transparency 0.
 2. Open the existing measure, delete all of it, paste the whole file. The measure names are the same.
-   If you do not have `Facility_Panel_HTML` yet: New measure, paste, put it in an HTML Content visual.
 3. Format visual > General > Properties: enter the size and position from the table, padding 0.
    Under General, turn off the title and the background.
 
@@ -43,7 +44,7 @@ movement of the facility panel.
 | Delay notice | `[Critical Path Delay Days]` `[Open Delay Events]` `[Total Cost Impact Delay]` `[Total Delay Days]` |
 | S-curve | `[PMIS Cut-Off Date]` `[ENG Periodic Plan]` `[ENG Periodic Actual]` `'S-Curve Engineering'[Date]` |
 
-The navigator, the header and the facility animation read no table and no measure.
+The navigator, its animation and the header read no table and no measure.
 
 ## How to read the cards
 
@@ -85,6 +86,6 @@ values, their lines with the figures on 5,580 points, the S-curve on 16 data sit
 a line. With display scaling from 100% to 200%, the text is as sharp as on a card without animation.
 On 972 card sides, no card shows more than two colours.
 
-All blocks together keep the browser's main thread about 0.3% busy. Measured in Chromium.
+All blocks together keep the browser's main thread about 0.4% busy. Measured in Chromium.
 
 Not tested in Power BI Desktop.

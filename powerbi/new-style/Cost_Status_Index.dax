@@ -1,7 +1,7 @@
 Cost Forecast HTML = 
 /* =========================================================
    COST STATUS CARD
-   Canvas 1280 x 720 (16:9). Visual: X 644, Y 64, width 216, height 184.
+   Canvas 1280 x 720 (16:9). Visual: X 734, Y 64, width 261, height 184.
    Visual settings: padding 0, title off, background off.
    Uses [BAC] [EAC] [VAC] [TCPI]. Status rules and texts are unchanged.
    Values are shown in billions (B). Line: EAC on a scale from zero,
