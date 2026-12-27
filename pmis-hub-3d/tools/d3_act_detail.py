@@ -95,3 +95,4 @@ with sync_playwright() as pw:
             by = ev(ROW, 'pun')['by']; ok('ranking starts with the area that needs attention', [int(v) for _, v in by] == sorted((int(v) for _, v in by), reverse=True), by[:4]); page.wait_for_timeout(300); rest(); page.screenshot(path=str(OUT / 'stats.png')); page.click('.m3-row--s'); page.wait_for_timeout(700); there(by[0][0]); r = ev(ROW, 'pun'); ok('a click on it opens the area with the same figure', by[0][0] in hsh() and r['v'] == by[0][1], (hsh(), r['v'])); page.wait_for_timeout(300); page.screenshot(path=str(OUT / 'stats_area.png'))
     err = ev('(HUB.errors || []).map((e) => String(e && (e.stack || e.message) || e).slice(0, 300))'); ok('no console errors', not quiet(LOG) and not err, quiet(LOG)[:4] + err); br.close()
 print('FAILED: ' + ', '.join(bad) if bad else 'all ok'); (RUN / ('det_%s.html' % tag)).unlink(missing_ok=True)
+sys.exit(1 if bad else 0)

@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     idle = lambda: page.wait_for_function('!HUB.out.model.E.busy()', timeout=30000)
     done = lambda: page.wait_for_function('HUB.out.model.E.done()', timeout=45000); info = lambda: page.evaluate('HUB.out.model.E.info()'); idle()
     if part == 'mouse':
-        p = page.evaluate(PT, "o.k==='blk'||o.k==='str'"); print(p); page.mouse.move(p['x'], p['y'], steps=4); page.wait_for_timeout(500); tip = page.evaluate('(() => { const t = document.querySelector(".m3-tip"); return t.hidden ? "" : t.innerText.replace(/\\n/g, " | ") })()'); ok('hover shows a tip', bool(tip), tip)
+        p = page.evaluate(PT, "o.k==='blk'||o.k==='str'"); print(p); page.mouse.move(p['x'], p['y'], steps=4); page.wait_for_timeout(300); [page.wait_for_timeout(100) for _ in range(40) if page.evaluate('document.querySelector(".m3-tip").hidden')]; tip = page.evaluate('(() => { const t = document.querySelector(".m3-tip"); return t.hidden ? "" : t.innerText.replace(/\\n/g, " | ") })()'); ok('hover shows a tip', bool(tip), tip)
         c0 = cam(); page.mouse.click(p['x'], p['y']); page.wait_for_timeout(500); ok('click opens the area', p['u'] in hsh() and bool(h2()), hsh() + ' · ' + h2()); ok('click keeps the camera', cam() == c0)
         page.mouse.dblclick(p['x'], p['y']); page.wait_for_timeout(700); idle(); ok('double click zooms', cam()[5] < c0[5], '%s → %s' % (c0[5], cam()[5])); page.screenshot(path=str(OUT / 'dbl.png'))
         c0 = cam(); page.mouse.move(500, 500); page.mouse.down(); page.mouse.move(640, 540, steps=6); page.mouse.up(); page.wait_for_timeout(300); c1 = cam(); ok('drag turns', abs(c1[3] - c0[3]) > .3 and abs(c1[4] - c0[4]) > .05, '%s → %s' % (c0[3:5], c1[3:5]))
@@ -108,3 +108,4 @@ with sync_playwright() as pw:
     if part in ('frame', 'csp'): LOG = [m for m in LOG if not any(k in m for k in ('can escape its sandboxing', 'focus-without-user-activation', 'Creating a worker from'))]          # notes about the frames and the policy of this test
     err = page.evaluate('(HUB.errors || []).map(e => String(e && (e.stack || e.message) || e).slice(0, 300))'); ok('no console errors', not quiet(LOG) and not err, quiet(LOG)[:4] + err); br.close()
 print('FAILED: ' + ', '.join(bad) if bad else 'all ok'); [(RUN / (n % part)).unlink(missing_ok=True) for n in ('act_%s.html', 'outer_%s.html', 'inner_%s.html')]
+sys.exit(1 if bad else 0)

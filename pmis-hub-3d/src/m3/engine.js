@@ -217,7 +217,7 @@ export function engine(cv, opt) {
   const note = (v) => { if (O.mem) O.mem(v); };
   /** the card fails or is not good enough: the processor goes on at once, with a quick picture before the other one disappears */
   const lose = (C, why) => {
-    if (dead || (C !== G && C !== gp)) return; const was = C === G; if (was) { G = null; up = null; } else gp = null; E.card = why; note(why); sig = ''; part = ser = 0; stale(); rays.no = -1; if (!P) hired = false; if (was) { glide = 0; follow(9); } live = performance.now() + 60; if (was) frame(true); if (E.cb.card) E.cb.card(false);
+    if (dead || (C !== G && C !== gp)) return; const was = C === G; if (was) { G = null; up = null; } else gp = null; E.card = why; note(why); sig = ''; part = ser = 0; stale(); rays.no = -1; if (!P) hired = false; if (was) { glide = 0; follow(9); } rested = false; live = performance.now() + 60; if (was) frame(true); if (E.cb.card) E.cb.card(false);
     C.end(); if (later) { const m = later; later = null; E.upgrade(m); } E.draw();
   };
   const shutOf = (m) => (id) => m.shut[id], areaMesh = (d) => { split(d); const L = d.L.map((k) => ({ ...k, id: k.id + d.n0 })); return G.mesh(d, L, (id) => d.shut[id - d.n0], d.n0); };
@@ -330,7 +330,7 @@ export function engine(cv, opt) {
       }
       ver++; if (sh) stale(); if (d) more = true; else E.trans = false;
     }
-    if (more) live = now + 60; if (now < live) rested = false; else if (!rested && !pts.size) { rested = true; if (E.cb.rest) E.cb.rest(); if (over && E.cb.hover) hoverSoon(); }          // the pointer may have come to rest on something while the scene still moved
+    if (more) live = now + 60; if (now < live) rested = false; else if (!rested && !pts.size) { rested = true; if (E.cb.rest) E.cb.rest(); }
     const on = G ? paint(now < live) : frame(now < live); told(); if (E.frames && !asked) court(); if (!P && !G && !gp && E.frames && !hired) { hired = true; hire(E.mesh); } if ((more || on || !rested) && !(P && P.on && P.left)) E.draw();
   };
   E.draw = () => { if (!raf && !dead) raf = requestAnimationFrame(tick); };
@@ -358,8 +358,9 @@ export function engine(cv, opt) {
 
   /* ---------------- pointer and keyboard ---------------- */
   let down = null, pinch = null, hov = 0, over = null;
-  const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, moved = () => { E.mine = true; live = performance.now() + 90; E.draw(); };                // mine: the user has turned the scene by hand
-  const hoverSoon = () => { if (!hov) hov = requestAnimationFrame(() => { hov = 0; if (over && !pts.size && !dead) E.cb.hover(E.pick(over[0], over[1]), over); }); };
+  const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, moved = () => { E.mine = true; rested = false; live = performance.now() + 90; E.draw(); };                // mine: the user has turned the scene by hand
+  let again = 0;          // while the scene moves nothing is named under the pointer; it is asked again until the scene stands still
+  const hoverSoon = () => { if (!hov) hov = requestAnimationFrame(() => { hov = 0; if (!over || pts.size || dead) return; const b = E.busy(); E.cb.hover(b ? null : E.pick(over[0], over[1]), over); clearTimeout(again); if (b) again = setTimeout(hoverSoon, 100); }); };
   const lim = () => { const c = E.cam, b = E.area; c.dist = clamp(c.dist, 6, 3400); c.pitch = clamp(c.pitch, -0.35, 1.5); c.t = [clamp(c.t[0], b[0], b[2]), clamp(c.t[1], b[1], b[3]), clamp(c.t[2], -b[4], 120)]; };
   const pan = (dx, dy) => { const c = E.cam, b = basis(c), k = (2 * Math.tan(fov() / 2) * c.dist) / (cv.clientHeight || 1); c.t = add(c.t, add(mul(b.r, -dx * k), mul(b.u, dy * k))); lim(); };
   const zoom = (f, x, y) => {
