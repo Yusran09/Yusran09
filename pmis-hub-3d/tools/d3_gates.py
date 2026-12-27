@@ -85,6 +85,13 @@ gone = sorted(i for i in ids if not re.search(r'["\'`]%s["\'`]|id=\\?["\']?%s\b'
 
 # 6. the locked questions of the microphone: each has a page and an answer and stands, in both languages, in the list for the user
 Q = re.findall(r"^  \['(\w+)', '\w+', '(\w+)', '([^']*)', '([^']*)'", (SRC / 'talk' / 'match.js').read_text(encoding='utf-8'), re.M); ans = (SRC / 'talk' / 'answers.js').read_text(encoding='utf-8'); doc = (SRC.parent / 'docs' / 'Daftar_Pertanyaan.md').read_text(encoding='utf-8')
+def hiding(root):
+    """functions with a name F of their own that still ask it for num(), date() …: that is the formatter of the hub, and the page would stop there"""
+    own = re.compile(r'^(?:export )?(?:async )?function \w+\((?:[^)]*, ?)?F\b|^  (?:const|let) (?:[^;]*?, )?F = ', re.M)
+    return [q.name + ': ' + re.sub(r'\s+', ' ', t)[:60] for q in sorted(root.rglob('*.js')) for t in re.split(r'\n(?=(?:export )?(?:async )?(?:function|const|let)\b)', q.read_text(encoding='utf-8')) if own.search(t) and re.search(r'\bF\.(?:num|date|int|usd)\(', t)]
+
+
+bad_f = hiding(SRC); gate('no local name hides the number formatter', not bad_f, bad_f[:3])
 miss = [q for q, page, en, lo in Q if not re.search(r'^  async \*?%s\(' % q, ans, re.M) or '"%s"' % page not in b or '*%s*' % en not in doc or '| %s<br>' % lo not in doc]; gate('every locked question has a page, an answer and a line in the list', len(Q) > 30 and not miss, ', '.join(miss) or '%d questions' % len(Q))
 DO = re.findall(r"^  \['(\w+)', '([^']*)', '([^']*)'\]", re.search(r'export const DO = \[(.*?)\n\];', (SRC / 'talk' / 'match.js').read_text(encoding='utf-8'), re.S).group(1), re.M); act = (SRC / 'm3' / 'command.js').read_text(encoding='utf-8')
 miss = [d for d, en, lo in DO if not re.search(r'(?:^  |^  .*?, )(?:async )?%s\b' % d, act, re.M) or '*%s*' % en.replace('{place}', 'M03') not in doc or '| %s<br>' % lo.replace('{place}', 'M03') not in doc]; gate('every command for the model does something and stands in the list', len(DO) > 6 and not miss, ', '.join(miss) or '%d commands' % len(DO))
