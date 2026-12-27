@@ -99,7 +99,7 @@ export function stage(q) { if (!S.x) return; if (S.x.ph && !q.ph && (!q.r || !q.
 export function hide(at) {
   const w = S.x.was; stop(); S.x.go = 1; quietly(() => select('')); if (w.T != null || w.plan) clock(w.T, w.plan, true); tint(w.mode, w.pick);
   if (at) return at.k && select(at.k, at.bk ? K.V.O.find((o) => o.block === at.bk) : null, 'data', at.bk || '', at.tag || '');
-  if (w.panel === 'off') { K.root.setAttribute('data-panel', 'off'); curve(); } S.iso = w.iso && !!w.u; if (w.u) quietly(() => { select(w.u, w.o, '', w.bk, w.tag); S.tab = w.tab; info(); }); if (w.place !== S.place) view(w.view, 0); S.view = w.view; K.E.go(Object.assign({}, w.cam, { pad: pads() }), calm() ? 0 : 700); state();
+  if (w.panel === 'off') { K.root.setAttribute('data-panel', 'off'); curve(); } S.iso = w.iso && !!w.u; if (w.u) quietly(() => { select(w.u, w.o, '', w.bk, w.tag); S.tab = w.tab; info(); }); if (w.place !== S.place) view(w.view, 0); S.view = w.view; K.E.go(Object.assign({}, w.cam, { pad: pads() }), calm() ? 0 : 520); state();
 }
 /** the frame around one row of the lists: the camera flies there; null = all of the list */
 export function spot(r, k) {

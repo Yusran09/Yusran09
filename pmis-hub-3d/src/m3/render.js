@@ -9,39 +9,23 @@
    that takes the place of the light one, with sharper depth pictures and its own corner shading. A small third set (B.extra) stands in
    the scene without being part of the drawing: the walking person, parts that are marked.
    E.look: 2 = real materials and light, 1 = plain colours with drawn edges, 0 = drawing, white with edges. */
-/** mesh.shut[object] = 1: closed part, its far side is never seen. S = state per object (16 numbers, see engine.js). E = camera, light, section box and theme */
-export function renderer(E, mesh, S, mat, inv) {
+/** chunks = function of split.js. mesh.shut[object] = 1: closed part, its far side is never seen. S = state per object (16 numbers, see engine.js). E = camera, light, section box and theme */
+export function renderer(E, mesh, S, mat, inv, chunks) {
   const F32 = Float32Array, ceil = Math.ceil, MANY = 65535, CUT = 32 * 3;             // CUT: material of section faces
-  const SIZE = [1e9, 0.5, 0.2, 0.09, 0.04, 0.015];           // size of the details per class (4th colour byte, bits 0-2) in metres: too small on the screen = not drawn. Bit 3: grating, bit 4: sheet
   let NEAR = 0.5, CL = null, GR = 0, SOL = false, pic = 0, deep = false;   // nearest distance, section box, way to draw gratings (SOL: closed), number of the picture in its series
   /** closed part: only its front is drawn. Bit 4 of the class marks a sheet inside a closed part */
   const one = (k) => shut[k.id] && !(k.f & 16);
   const upTo = (f) => (f >= 0.9999 ? MANY : f <= 0 ? -1 : MANY * (f + 0.0002));             // build order that is reached at a progress
   /** light curve like film, linear light -> screen value: soft in the bright parts, clear in the shade. Its other direction is in theme.js (tinted) */
-  const TONE = new Uint8Array(16385); for (let i = 0; i < 16385; i++) { const x = (i / 4096) * 0.72, v = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14); TONE[i] = Math.pow(v > 1 ? 1 : v, 0.4545) * 255 + 0.5; }
+  const TONE = new Uint8Array(16385); for (let i = 0; i < 16385; i++) { const x = (i / 4096) * 0.72, v = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14); const c = Math.pow(v > 1 ? 1 : v, 0.4545); TONE[i] = (c + (c * c * (3 - 2 * c) - c) * 0.22) * 255 + 0.5; }
 
   let { p, n, c, o, ix, nv, ni, lp, lc, lo, nl, shut } = mesh, o0 = mesh.o0, o1 = mesh.o1;
-  /** triangles ia to ib in chunks of one object and one class: corner range, bounding sphere, triangles sorted by build order (o0 = lowest corner,
-      o1 = highest). All triangles get the same direction, so the front of a triangle can be told from its outline */
-  function chunks(ia, ib) {
-    const L = [], K = new Float64Array(200), I = new Uint32Array(600), Q = [];
-    for (let a = ia; a < ib;) {
-      const id = o[ix[a] * 2], f = c[ix[a] * 4 + 3]; let e = a, v0 = 1e9, v1 = 0, last = -1, up = true, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
-      for (; e < ib && e - a < 600 && o[ix[e] * 2] === id && c[ix[e] * 4 + 3] === f; e += 3) {
-        let j = ix[e + 1], k = ix[e + 2]; const i = ix[e], A = i * 3, J = j * 3, G = k * 3, r = i * 4, s = j * 4, u = k * 4, ax = p[J] - p[A], ay = p[J + 1] - p[A + 1], az = p[J + 2] - p[A + 2], bx = p[G] - p[A], by = p[G + 1] - p[A + 1], bz = p[G + 2] - p[A + 2];
-        if ((ay * bz - az * by) * (n[r] + n[s] + n[u]) + (az * bx - ax * bz) * (n[r + 1] + n[s + 1] + n[u + 1]) + (ax * by - ay * bx) * (n[r + 2] + n[s + 2] + n[u + 2]) < 0) { ix[e + 1] = k; ix[e + 2] = j; }
-        const q0 = o[i * 2 + 1], q1 = o[j * 2 + 1], q2 = o[k * 2 + 1], lo = Math.min(q0, q1, q2), t = e / 3; o0[t] = lo; o1[t] = Math.max(q0, q1, q2); if (lo < last) up = false; last = lo; K[(e - a) / 3] = lo;
-        for (const v of [i, j, k]) { if (v < v0) v0 = v; if (v > v1) v1 = v; const w = v * 3, x = p[w], y = p[w + 1], z = p[w + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-      }
-      if (!up) { const m = (e - a) / 3; Q.length = 0; for (let i = 0; i < m; i++) Q.push(i); Q.sort((u, v) => K[u] - K[v]); I.set(ix.subarray(a, e)); const h = o1.slice(a / 3, e / 3); Q.forEach((s, i) => { const g = a + i * 3; ix[g] = I[s * 3]; ix[g + 1] = I[s * 3 + 1]; ix[g + 2] = I[s * 3 + 2]; o0[g / 3] = K[s]; o1[g / 3] = h[s]; }); }
-      L.push({ id, a, e, v0, v1: v1 + 1, f, d: SIZE[f & 7], g: f & 8, m: 0, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 }); a = e;
-    }
-    return L;
-  }
-  if (!mesh.L) { o0 = mesh.o0 = new Uint16Array(ni / 3); o1 = mesh.o1 = new Uint16Array(ni / 3); mesh.L = chunks(0, ni); }
+  const split = (q) => { if (q.L) return; q.o0 = new Uint16Array(q.ni / 3); q.o1 = new Uint16Array(q.ni / 3); q.L = chunks(q, 0, q.ni); }; split(mesh); o0 = mesh.o0; o1 = mesh.o1;
+  /** ob = surface of every triangle number of a picture: its object and the side it faces (six ways), 0 = nothing; cn = its chunk (k.no); seen = picture that showed a chunk last */
+  let ob = new Uint16Array(ni / 3 + 1), cn = new Uint16Array(ni / 3 + 1); const seen = new Uint32Array(65536), owner = (L, no) => { for (const k of L) { k.no = no++ & 65535; cn.fill(k.no, k.a / 3 + 1, k.e / 3 + 1); } for (const k of L) for (let a = k.a, t = a / 3 + 1, i = k.id * 8; a < k.e; a += 3, t++) { const v = ix[a] * 4, w = ix[a + 1] * 4, x = n[v] + n[w], y = n[v + 1] + n[w + 1], z = n[v + 2] + n[w + 2], X = x < 0 ? -x : x, Y = y < 0 ? -y : y, Z = z < 0 ? -z : z; ob[t] = i + (X > Y ? (X > Z ? (x < 0 ? 1 : 2) : z < 0 ? 5 : 6) : Y > Z ? (y < 0 ? 3 : 4) : z < 0 ? 5 : 6); } };
   const L0 = mesh.L, nv0 = nv, ni0 = ni, nl0 = nl; let ALL = L0, L1 = [], L2 = [], BASE = L0, V1 = nv, I1 = ni, XQ = null;            // chunks of the vessel, of the area in full detail, of the third set; BASE: the first two; V1, I1: where the third one begins
   let X = new F32(nv), Y = new F32(nv), Z = new F32(nv), ao = new F32(nv).fill(0.8); const B = { ao };
-  let F = 0, T, J, ex = 0, ey = 0, ez = 0, acc = [0, 0, 0], vis = [];
+  owner(L0, 0); let F = 0, T, J, ex = 0, ey = 0, ez = 0, acc = [0, 0, 0], vis = [];
   /** put the parts of an area in full detail in the place of its light parts. q = mesh with own object numbers from q.n0 on, q.hide = objects it replaces; no q = back to the light vessel */
   const fit = (a, m) => { if (a.length >= m) return a; const b = new a.constructor(Math.ceil(m * 1.15)); b.set(a); return b; };
   B.slot = (q) => {
@@ -50,15 +34,14 @@ export function renderer(E, mesh, S, mat, inv) {
     p = fit(p, V * 3); n = fit(n, V * 4); c = fit(c, V * 4); o = fit(o, V * 2); ix = fit(ix, I); o0 = fit(o0, I / 3); o1 = fit(o1, I / 3); lp = fit(lp, G * 3); lo = fit(lo, G * 2); lc = fit(lc, G * 4); shut = fit(shut, q.n0 + q.shut.length); ao = B.ao = fit(ao, V);
     if (X.length < V) { const m = Math.ceil(V * 1.15); X = new F32(m); Y = new F32(m); Z = new F32(m); }
     nv = X.length; p.set(q.p, nv0 * 3); n.set(q.n, nv0 * 4); c.set(q.c, nv0 * 4); o.set(q.o, nv0 * 2); shut.set(q.shut, q.n0); ao.fill(0.8, nv0); for (let i = nv0 * 2; i < V * 2; i += 2) o[i] += q.n0; lp.set(q.lp, nl0 * 3); lo.set(q.lo, nl0 * 2); lc.set(q.lc, nl0 * 4); for (let i = nl0 * 2; i < G * 2; i += 2) lo[i] += q.n0; nl = G;
-    if (q.L && (q.v0 !== nv0 || q.i0 !== ni0)) { for (let i = 0; i < q.ni; i++) q.ix[i] -= q.v0; q.L = null; }                  // it was fitted to another drawing of the vessel
-    if (q.L) { ix.set(q.ix, ni0); o0.set(q.o0, ni0 / 3); o1.set(q.o1, ni0 / 3); L1 = q.L; } else { for (let i = 0; i < q.ni; i++) ix[ni0 + i] = q.ix[i] + nv0; L1 = q.L = chunks(ni0, I); q.ix = ix.slice(ni0, I); q.v0 = nv0; q.i0 = ni0; q.o0 = o0.slice(ni0 / 3, I / 3); q.o1 = o1.slice(ni0 / 3, I / 3); }
-    const off = new Set(q.hide); BASE = L0.filter((k) => !off.has(k.id)).concat(L1); V1 = V; I1 = I; B.extra(XQ);
+    split(q); for (let i = 0; i < q.ni; i++) ix[ni0 + i] = q.ix[i] + nv0; o0.set(q.o0, ni0 / 3); o1.set(q.o1, ni0 / 3); L1 = q.L.map((k) => ({ ...k, id: k.id + q.n0, a: k.a + ni0, e: k.e + ni0, v0: k.v0 + nv0, v1: k.v1 + nv0 }));
+    const off = new Set(q.hide); BASE = L0.filter((k) => !off.has(k.id)).concat(L1); ob = fit(ob, I / 3 + 1); cn = fit(cn, I / 3 + 1); owner(L1, L0.length); V1 = V; I1 = I; B.extra(XQ);
   };
   /** the third set: q = corners, triangles and object numbers as they are in the states; null = nothing. The lights do not see it and it cannot be picked */
   B.extra = (q) => {
     XQ = q || null; L2 = []; if (q) {
       const V = V1 + q.nv, I = I1 + q.ni; p = fit(p, V * 3); n = fit(n, V * 4); c = fit(c, V * 4); o = fit(o, V * 2); ix = fit(ix, I); o0 = fit(o0, I / 3); o1 = fit(o1, I / 3); ao = B.ao = fit(ao, V); if (X.length < V) { const m = Math.ceil(V * 1.15); X = new F32(m); Y = new F32(m); Z = new F32(m); nv = m; }
-      p.set(q.p, V1 * 3); n.set(q.n, V1 * 4); c.set(q.c, V1 * 4); o.set(q.o, V1 * 2); ao.fill(0.86, V1, V); for (let i = 0; i < q.ni; i++) ix[I1 + i] = q.ix[i] + V1; L2 = chunks(I1, I); for (const k of L2) k.ex = 1;
+      p.set(q.p, V1 * 3); n.set(q.n, V1 * 4); c.set(q.c, V1 * 4); o.set(q.o, V1 * 2); ao.fill(0.86, V1, V); for (let i = 0; i < q.ni; i++) ix[I1 + i] = q.ix[i] + V1; L2 = chunks({ p, n, c, o, ix, o0, o1 }, I1, I); for (const k of L2) k.ex = 1; ob = fit(ob, I / 3 + 1); cn = fit(cn, I / 3 + 1); owner(L2, L0.length + L1.length);
     } ALL = L2.length ? BASE.concat(L2) : BASE;
   };
 
@@ -104,6 +87,13 @@ export function renderer(E, mesh, S, mat, inv) {
   };
   /** a triangle and the section box: 0 inside, 1 crossing, 2 outside */
   const side = (i, j, l, cm, d) => { let r = 0; for (let b = 0; b < 3; b++) { const u = p[i * 3 + b] + d[b], v = p[j * 3 + b] + d[b], w = p[l * 3 + b] + d[b]; if (cm & (1 << b)) { const g = CL[b], k = (u < g) + (v < g) + (w < g); if (k === 3) return 2; if (k) r = 1; } if (cm & (8 << b)) { const g = CL[b + 3], k = (u > g) + (v > g) + (w > g); if (k === 3) return 2; if (k) r = 1; } } return r; };
+  /** what stands behind others is not drawn: tz = farthest place in each tile of 16 x 16 pixels of what is there so far. A chunk whose nearest point lies behind that in all of its tiles cannot be seen */
+  let tz = null, tw = 0; const tiles = () => { tw = (W + 15) >> 4; const h = (H + 15) >> 4; if (!tz || tz.length !== tw * h) tz = new F32(tw * h); tz.fill(9); for (let y = 0, q = 0; y < H; y++) { const r = (y >> 4) * tw; for (let x = 0; x < W; q++, x++) { const i = r + (x >> 4); if (D[q] < tz[i]) tz[i] = D[q]; } } };
+  const behind = (k, m, dx, dy, dz) => {
+    const x = k.x + dx, y = k.y + dy, z = k.z + dz, r = k.r, A = Math.abs, w = m[3] * x + m[7] * y + m[11] * z + m[15], ew = r * (A(m[3]) + A(m[7]) + A(m[11])), w0 = w - ew, w1 = w + ew; if (w0 < NEAR) return false;
+    const cx = m[0] * x + m[4] * y + m[8] * z + m[12], hx = r * (A(m[0]) + A(m[4]) + A(m[8])), cy = m[1] * x + m[5] * y + m[9] * z + m[13], hy = r * (A(m[1]) + A(m[5]) + A(m[9])), lo = (v) => v / (v < 0 ? w0 : w1), hi = (v) => v / (v < 0 ? w1 : w0);
+    const a = (((lo(cx - hx) + 1) * W) / 2 - 1) >> 4, b = (((hi(cx + hx) + 1) * W) / 2 + 1) >> 4, c = (((1 - hi(cy + hy)) * H) / 2 - 1) >> 4, d = (((1 - lo(cy - hy)) * H) / 2 + 1) >> 4, th = tz.length / tw, i1 = b < tw ? b : tw - 1, j1 = d < th ? d : th - 1, n = 1 / w0; for (let j = c > 0 ? c : 0; j <= j1; j++) for (let i = a > 0 ? a : 0; i <= i1; i++) if (tz[j * tw + i] <= n) return false; return true;
+  };
   /** outline touches no pixel centre */
   const tiny = (a, b, c, max) => { const lo = a < b ? (a < c ? a : c) : b < c ? b : c, hi = a > b ? (a > c ? a : c) : b > c ? b : c; return hi < 0.5 || lo > max || ceil(lo - 0.5) === ceil(hi - 0.5); };
   /** the part of a chunk that is built; id = 0: triangle numbers; one = front sides only (never at a section: there the inside is seen) */
@@ -134,7 +124,7 @@ export function renderer(E, mesh, S, mat, inv) {
     for (const [c, a] of [[8, 0.36], [16, 0.26], [32, 0.17], [64, 0.12], [128, 0.09]]) { const st = 256 / c; for (let y = 0, i = 0; y < 256; y++) { const v = y / st, b = v | 0, fy = v - b, gy = fy * fy * (3 - 2 * fy), b1 = ((b + 1) % c) * 256 + c, b0 = b * 256 + c; for (let x = 0; x < 256; x++, i++) { const u = x / st, k = u | 0, fx = u - k, gx = fx * fx * (3 - 2 * fx), k1 = (k + 1) % c, p = R[b0 + k], q = R[b0 + k1], r = R[b1 + k], t = R[b1 + k1]; TX[i] += a * (p + (q - p) * gx + (r - p) * gy + (p - q - r + t) * gx * gy); } } }
     let lo = 9, hi = -9; for (let i = 0; i < 65536; i++) { if (TX[i] < lo) lo = TX[i]; if (TX[i] > hi) hi = TX[i]; } for (let i = 0; i < 65536; i++) TX[i] = (TX[i] - lo) / (hi - lo);
   }
-  const tex = (M, u, v) => { const a = Math.floor(u), b = Math.floor(v), x = u - a, y = v - b, i = a & 255, j = (a + 1) & 255, k = (b & 255) << 8, l = ((b + 1) & 255) << 8, p = M[k | i], q = M[k | j], r = M[l | i]; return p + (q - p) * x + (r - p) * y + (p - q - r + M[l | j]) * x * y; };
+  B.grain = TX; const tex = (M, u, v) => { const a = Math.floor(u), b = Math.floor(v), x = u - a, y = v - b, i = a & 255, j = (a + 1) & 255, k = (b & 255) << 8, l = ((b + 1) & 255) << 8, p = M[k | i], q = M[k | j], r = M[l | i]; return p + (q - p) * x + (r - p) * y + (p - q - r + M[l | j]) * x * y; };
   /** share of a pixel of width f that is covered by lines of width b, one every s metres */
   const row = (v, s, b, f) => { if (f > s * 0.7) return b / s; const t = v / s, d = Math.abs(t - Math.round(t)) * s, a = (b + f) / 2 - d; return a <= 0 ? 0 : a >= f ? 1 : (a >= b ? b : a) / f; };
 
@@ -182,15 +172,24 @@ export function renderer(E, mesh, S, mat, inv) {
     for (let r = 0; r < 4; r++) { const w = [0.012, 0.09, 0.24, 0.5][r]; for (let j = 0; j < N; j++) for (let i = 0; i < 3; i++) { let s = 0, n = 0; for (let q = -6; q <= 6; q++) { const e = ((j + 0.5) / N) * 2 - 1 + (q / 6) * w * 1.6, g = Math.exp((-q * q) / 9); s += at(e < -1 ? -2 - e : e > 1 ? 2 - e : e, i) * g; n += g; } EV[(r * N + j) * 3 + i] = s / n; } }
   };
   const tone = (r, g, b) => 0xff000000 | (TONE[b > 4 ? 16384 : (b * 4096) | 0] << 16) | (TONE[g > 4 ? 16384 : (g * 4096) | 0] << 8) | TONE[r > 4 ? 16384 : (r * 4096) | 0];
-  /** background: from T.bg at the top to T.bg2 at the bottom, without steps (4 x 4 pattern between two neighbouring values) */
-  const MIX = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], ground = () => {
-    const B = new Uint32Array(H * 4); for (let y = 0; y < H; y++) for (let i = 0; i < 4; i++) { const f = (y + 0.5) / H, d = (MIX[((y & 3) << 2) | i] + 0.5) / 16, v = [0, 1, 2].map((j) => Math.min(255, (T.bg[j] + (T.bg2[j] - T.bg[j]) * f) * 255 + d) | 0); B[(y << 2) | i] = 0xff000000 | (v[2] << 16) | (v[1] << 8) | v[0]; } return B;
+  /** background: from T.bg at the top to T.bg2 at the bottom with a soft light behind the model (T.spot), without steps (4 x 4 pattern between two neighbouring values). wd, xo = width of the whole picture and first column of this strip */
+  const MIX = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; let wd = 1, BG = null, bgk = '';
+  const ground = (xo) => {
+    const key = [W, H, wd, xo, T.id, T.spot, T.bg, T.bg2].join(); if (key === bgk) return BG; bgk = key; BG = new Uint32Array(W * H); const ex = Float32Array.from({ length: W }, (_, x) => { const q = ((x + xo + 0.5) / wd - 0.5) * 1.05; return Math.exp(-q * q * 5); });
+    for (let y = 0, q = 0; y < H; y++) { const f = (y + 0.5) / H, e = (0.54 - f) * 1.25, ey = Math.exp(-e * e * 5) * T.spot * 255, [r, g, b] = [0, 1, 2].map((j) => (T.bg[j] + (T.bg2[j] - T.bg[j]) * f - T.spot * 0.35) * 255); for (let x = 0; x < W; x++, q++) { const s = ex[x] * ey + (MIX[((y & 3) << 2) | ((x + xo) & 3)] + 0.5) / 16, u = r + s, v = g + s, w = b + s; BG[q] = 0xff000000 | ((w > 255 ? 255 : w) << 16) | ((v > 255 ? 255 : v) << 8) | (u > 255 ? 255 : u); } } return BG;
   };
-  /** colour of the visible surfaces, pixel by pixel. real = with the grain of the materials (E.look 2), fine = picture that stands still: light of the sky from the depth pictures */
+  /** the corners of the picture a little darker (T.vig) */
+  let VG = null, vgk = '';
+  const corners = (xo) => {
+    if (!T.vig || (E.look != null && E.look < 2)) return; const key = [W, H, wd, xo, T.vig].join(); if (key !== vgk) { vgk = key; VG = new Uint16Array(W * H); for (let y = 0, q = 0; y < H; y++) { const b = (y + 0.5) / H - 0.5; for (let x = 0; x < W; x++, q++) { const a = (x + xo + 0.5) / wd - 0.5, t = Math.min(1, Math.max(0, ((a * a + b * b) * 1.15 - 0.1) / 0.5)); VG[q] = 256 - 256 * T.vig * t * t * (3 - 2 * t); } } }
+    for (let q = 0, n = W * H; q < n; q++) { const k = VG[q]; if (k > 255) continue; const d = px[q]; px[q] = 0xff000000 | (((Math.imul(d & 0xff00ff, k) >>> 8) & 0xff00ff) | ((Math.imul(d & 0xff00, k) >>> 8) & 0xff00)); }
+  };
+  /** colour of the visible surfaces, pixel by pixel; in a picture that moves the neighbours on one surface (blocks of E.block pixels) get one colour, so that outlines stay as sharp as in the picture that stands still. real = with the grain of the materials (E.look 2), fine = picture that stands still: light of the sky from the depth pictures */
   const SD = new F32(SKN * 32), JT = new F32(8192);        // per direction of the sky: direction, colour, place in its two pictures; noise per pixel
   const surface = ([O, A, G], xo, fine) => {
+    const block = E.block || 2;
     const L = E.sun, lx = L[0], ly = L[1], lz = L[2], su = T.sun, sk = T.sky, gd = T.gnd, fl = T.fill, P0 = T.pal, M0 = T.mat, lk = E.look == null ? 2 : E.look, real = lk > 1, gr = real && fine, lp = E.lamp || 0, maps = deep && sky.ok, LS = suns[deep ? (pic - 1) % suns.length : 0], cf = [0, 1, 2].map((i) => P0[CUT + i] * (sk[i] * 0.75 + su[i] * 0.35));
-    const ax = A[0], ay = A[1], az = A[2], BK = ground();
+    const ax = A[0], ay = A[1], az = A[2], BK = ground(xo), film = real, RD = E.rim || [0, 0, 1], rk = film ? T.rimK : 0, RC = T.rim, GC = T.glow, gk = film ? T.glowK : 0, hz = film ? T.haze : 0, h0 = E.dist * 0.9, h1 = 1 / (h0 * 1.3 + 90), HC = [0, 1, 2].map((i) => (T.bg2[i] * 0.6 + T.bg[i] * 0.4) * 255);
     if (evT !== T) envs(); if (maps) for (let i = 0; i < SKN; i++) { const D = sky[i].d, up = i < 24, w = 8 * (up ? 2 / 24 : 2 / 8), g = up ? 0.86 + 0.28 * (D[0] * lx + D[1] * ly) : 1, C = up ? sk : gd; const K = sky[i], e = i * 32; SD.set(D, e); for (let j = 0; j < 3; j++) SD[e + 3 + j] = C[j] * w * g; SD.set(K.m, e + 6); if (K.n) SD.set(K.n, e + 18); }
     if (maps) for (let i = 0, y = 0; y < 64; y++) for (let x = 0; x < 64; x++, i += 2) { JT[i] = ((x * 0.7548777 + y * 0.5698403 + pic * 0.618034) % 1) - 0.5; JT[i + 1] = ((x * 0.5698403 + y * 0.7548777 + pic * 0.381966) % 1) - 0.5; }
     const Z1 = [], Z2 = [], two = maps && !!sky[0].n, WH = new Int32Array(SKN * 4); if (maps) for (let i = 0; i < SKN; i++) { const K = sky[i]; Z1.push(K.z); Z2.push(K.z2); WH[i * 4] = K.w; WH[i * 4 + 1] = K.h; WH[i * 4 + 2] = K.w2; WH[i * 4 + 3] = K.h2; }
@@ -198,10 +197,11 @@ export function renderer(E, mesh, S, mat, inv) {
     for (let y = 0, q = 0; y < H; y++) {
       const rx = O[0] + G[0] * y, ry = O[1] + G[1] * y, rz = O[2] + G[2] * y, yc = y + 0.5;
       let now = -1, e1 = 0, f1 = 0, e2 = 0, f2 = 0, a0 = 0, a1 = 0, a2 = 0, n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0, n8 = 0, flat = true, cr = 0, cg = 0, cb = 0, ro = 0, me = 0, pt = 0, dt = 0, mu = 1, ad = 0, ox = 0, oy = 0, oz = 0, face = false, self = false;
+      const ye = fine ? 0 : Math.min(H, y - (y % block) + block);
       for (let x = 0; x < W; x++, q++) {
-        const t = tb[q], dx = rx + x * ax, dy = ry + x * ay, dz = rz + x * az; if (!t) { px[q] = BK[(y << 2) | ((x + xo) & 3)]; continue; }
+        if (!fine && px[q]) continue; const t = tb[q], dx = rx + x * ax, dy = ry + x * ay, dz = rz + x * az; if (!t) { px[q] = BK[q]; continue; }
         if (t !== now) {                                     // next triangle: its corners and its material
-          now = t; const g = t * 3 - 3, i = ix[g], j = ix[g + 1], k = ix[g + 2], x0 = X[i], y0 = Y[i], x1 = X[j] - x0, y1 = Y[j] - y0, x2 = X[k] - x0, y2 = Y[k] - y0, cut = Z[i] < 0 || Z[j] < 0 || Z[k] < 0, ar = cut ? 0 : x1 * y2 - x2 * y1, bk = ar > 0, s = bk ? -1 / 127 : 1 / 127, i4 = i * 4, j4 = j * 4, k4 = k * 4;
+          now = t; seen[cn[t]] = F; const g = t * 3 - 3, i = ix[g], j = ix[g + 1], k = ix[g + 2], x0 = X[i], y0 = Y[i], x1 = X[j] - x0, y1 = Y[j] - y0, x2 = X[k] - x0, y2 = Y[k] - y0, cut = Z[i] < 0 || Z[j] < 0 || Z[k] < 0, ar = cut ? 0 : x1 * y2 - x2 * y1, bk = ar > 0, s = bk ? -1 / 127 : 1 / 127, i4 = i * 4, j4 = j * 4, k4 = k * 4;
           if (!ar) e1 = f1 = e2 = f2 = 0; else { const r = Z[j] / ar, s = Z[k] / ar; f1 = y2 * r; e1 = ((0.5 - x0) * y2 - x2 * (yc - y0)) * r; f2 = -y1 * s; e2 = (x1 * (yc - y0) - (0.5 - x0) * y1) * s; }
           n0 = n[i4] * s; n1 = n[i4 + 1] * s; n2 = n[i4 + 2] * s; n3 = n[j4] * s - n0; n4 = n[j4 + 1] * s - n1; n5 = n[j4 + 2] * s - n2; n6 = n[k4] * s - n0; n7 = n[k4 + 1] * s - n1; n8 = n[k4 + 2] * s - n2; flat = !(n3 || n4 || n5 || n6 || n7 || n8); if (flat) { const l = 1 / Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2); n0 *= l; n1 *= l; n2 *= l; }
           a0 = ao[i]; a1 = ao[j] - a0; a2 = ao[k] - a0; const o1 = o[i * 2] * 16, m = bk && c[i4] < 3 ? 25 : c[i4], sh = c[i4 + 1] / 255, ts = S[o1 + 3], hl = S[o1 + 6]; cr = P0[m * 3] * sh; cg = P0[m * 3 + 1] * sh; cb = P0[m * 3 + 2] * sh; ro = M0[m * 4]; me = M0[m * 4 + 1]; pt = M0[m * 4 + 2]; dt = M0[m * 4 + 3]; if (!lk) { cr = cg = cb = 0.82 * sh; me = 0; ro = 0.8; }
@@ -263,9 +263,12 @@ export function renderer(E, mesh, S, mat, inv) {
         /* what the surface sends to the eye: its colour, the sky it mirrors, the glint of the sun */
         const f = 1 - nv, f5 = f * f * f * f * f, di = 1 - me, sd = ln * sn, fr = f5 * (1 - rg) * (1 - rg * 0.5), rz1 = 2 * nv * nz - vz, e = ((rg < 0.12 ? 0 : rg < 0.36 ? 1 : rg < 0.62 ? 2 : 3) * 256 + (rz1 < -1 ? 0 : rz1 > 0.999 ? 255 : ((rz1 + 1) * 128) | 0)) * 3, ev = vs * (0.35 + 0.65 * vs) + 0.06; let gl = 0;
         if (sd > 0) { const hx = lx + vx, hy = ly + vy, hz = lz + vz, hn = (nx * hx + ny * hy + nz * hz) / Math.sqrt(hx * hx + hy * hy + hz * hz); if (hn > 0.8) { const al = rg < 0.12 ? 0.12 : rg, ex1 = 2 / (al * al * al * al) - 1.9; gl = Math.pow(hn, ex1) * (ex1 + 8) * 0.04 * sd; if (gl > 14) gl = 14; } }
-        const k1 = F0 * di + fr, sr = EV[e] * ev, sg = EV[e + 1] * ev, sb = EV[e + 2] * ev; let R = (r * di * (ir + su[0] * sd) + (k1 + r * me) * (sr + su[0] * gl)) * mu, Q = (g * di * (ig + su[1] * sd) + (k1 + g * me) * (sg + su[1] * gl)) * mu, K = (b * di * (ib + su[2] * sd) + (k1 + b * me) * (sb + su[2] * gl)) * mu;
+        let g1 = 0; if (gk) { const d = lx * (2 * nv * nx - vx) + ly * (2 * nv * ny - vy) + lz * rz1; if (d > 0.4) g1 = Math.pow(d, 24 - 21 * (rg < 1 ? rg : 1)) * gk; }
+        const k1 = F0 * di + fr, sr = (EV[e] + GC[0] * g1) * ev, sg = (EV[e + 1] + GC[1] * g1) * ev, sb = (EV[e + 2] + GC[2] * g1) * ev; let R = (r * di * (ir + su[0] * sd) + (k1 + r * me) * (sr + su[0] * gl)) * mu, Q = (g * di * (ig + su[1] * sd) + (k1 + g * me) * (sg + su[1] * gl)) * mu, K = (b * di * (ib + su[2] * sd) + (k1 + b * me) * (sb + su[2] * gl)) * mu;
+        if (rk) { const d = nx * RD[0] + ny * RD[1] + nz * RD[2]; if (d > 0) { const k = rk * f * f * d * (0.2 + 0.8 * vs); R += RC[0] * k * (0.3 + r); Q += RC[1] * k * (0.3 + g); K += RC[2] * k * (0.3 + b); } }
         if (ad) { R += ad * acc[0]; Q += ad * acc[1]; K += ad * acc[2]; }
-        px[q] = 0xff000000 | (TONE[K > 4 ? 16384 : (K * 4096) | 0] << 16) | (TONE[Q > 4 ? 16384 : (Q * 4096) | 0] << 8) | TONE[R > 4 ? 16384 : (R * 4096) | 0];
+        let v0 = TONE[R > 4 ? 16384 : (R * 4096) | 0], v1 = TONE[Q > 4 ? 16384 : (Q * 4096) | 0], v2 = TONE[K > 4 ? 16384 : (K * 4096) | 0]; if (hz && w > h0) { const t = (w - h0) * h1, k = (hz * t) / (1 + t); v0 += (HC[0] - v0) * k; v1 += (HC[1] - v1) * k; v2 += (HC[2] - v2) * k; }
+        const v = 0xff000000 | (v2 << 16) | (v1 << 8) | v0; px[q] = v; if (!fine) { const z = zb[q], z0 = z * 0.992, z1 = z * 1.008, i = ob[t], bx = x - (x % block), be = bx + block < W ? bx + block : W; for (let j = y, k = q + 1, e = y * W + be; j < ye; j++, e += W, k = e - be + bx) for (; k < e; k++) { if (px[k]) continue; const u = tb[k]; if (u === t || (ob[u] === i && zb[k] > z0 && zb[k] < z1)) px[k] = v; } }
       }
     }
   };
@@ -351,10 +354,11 @@ export function renderer(E, mesh, S, mat, inv) {
   B.paint = (w, h, x0, x1, u, no) => {
     const t0 = performance.now(), s = x1 - x0; deep = no > 100; no %= 100; const jx = no > 1 ? ((no * 0.7549 + 0.745) % 1) - 0.5 : 0, jy = no > 1 ? ((no * 0.5698 + 0.93) % 1) - 0.5 : 0; T = E.th; [ex, ey, ez] = E.eye; F++; NEAR = E.near || 0.5; CL = E.clip || null; pic = no; acc = T.acc.map((v) => Math.pow(v, 2.2));
     if (s !== w0 || h !== h0) { w0 = s; h0 = h; zb = new F32(s * h); tb = new Int32Array(s * h); img = new ImageData(s, h); px = new Uint32Array(img.data.buffer); gz = new F32(s * h); gt = new Int32Array(s * h); } else { zb.fill(0); tb.fill(0); }
-    W = s; H = h; J = E.vp.slice(); for (let i = 0; i < 16; i += 4) { J[i] = (J[i] * w + (w - s - 2 * (x0 - jx)) * J[i + 3]) / s; J[i + 1] += ((2 * jy) / h) * J[i + 3]; }
-    target(W, H, zb, tb); const G = rays(); ray = G; foot = 1 / (E.px * u); vis = inView(J, (E.px * u) / (no ? 0.5 : 1)); for (const k of vis) { const s = k.id * 16, f = S[s + 4]; put(k, J, S[s + 8], S[s + 9], S[s + 10]); if (S[s + 5] > 0.99 && f > 0) fill(k, upTo(f), J, S[s + 8], S[s + 9], S[s + 10], 0, f >= 0.9999 && one(k)); }
-    const lk = E.look == null ? 2 : E.look; surface(G, x0, no > 0); if (lk < 2) ink(G, false, u); lines(Math.min(1, u), false); gz.fill(0); gt.fill(0);
-    if (rest()) { paper(G); ink(G, true, u); lines(Math.min(1, u), true); } outline(u);
+    W = s; H = h; wd = w; J = E.vp.slice(); for (let i = 0; i < 16; i += 4) { J[i] = (J[i] * w + (w - s - 2 * (x0 - jx)) * J[i + 3]) / s; J[i + 1] += ((2 * jy) / h) * J[i + 3]; }
+    target(W, H, zb, tb); const G = rays(); ray = G; foot = 1 / (E.px * u); vis = inView(J, (E.px * u) / (no ? 0.5 : 1.5)); const late = [], draw = (k, s) => { const f = S[s + 4]; put(k, J, S[s + 8], S[s + 9], S[s + 10]); if (S[s + 5] > 0.99 && f > 0) fill(k, upTo(f), J, S[s + 8], S[s + 9], S[s + 10], 0, f >= 0.9999 && one(k)); };
+    for (const k of vis) { const s = k.id * 16; if (seen[k.no] !== F - 1 && S[s + 5] > 0.99 && S[s + 4] >= 0.9999) late.push(k); else draw(k, s); } if (late.length) { tiles(); for (const k of late) { const s = k.id * 16; if (!behind(k, J, S[s + 8], S[s + 9], S[s + 10])) draw(k, s); } }          // first what the last picture showed, then what is not hidden by it
+    const lk = E.look == null ? 2 : E.look; if (!no) px.fill(0); surface(G, x0, no > 0); if (lk < 2) ink(G, false, u); lines(Math.min(1, u), false); gz.fill(0); gt.fill(0);
+    if (rest()) { paper(G); ink(G, true, u); lines(Math.min(1, u), true); } corners(x0); outline(u);
     if (no) { const d = img.data, n = W * H * 3; if (!avg || avg.length !== n) avg = new Uint16Array(n); else if (no === 1) avg.fill(0); for (let i = 0, s = 0; s < n; i += 4, s += 3) { d[i] = (avg[s] += d[i]) / no; d[i + 1] = (avg[s + 1] += d[i + 1]) / no; d[i + 2] = (avg[s + 2] += d[i + 2]) / no; } }
     B.ms = performance.now() - t0; return img;
   };

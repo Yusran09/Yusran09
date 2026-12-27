@@ -17,7 +17,7 @@ const MAT = [
 /** at night the ground is dark, so that the lines of the field stand out on it */
 const NIGHT = { 21: '#565a59', 29: '#5b5f5e', 32: '#3b3e3d' }, N = 48;
 /** film curve of render.js turned round: screen value -> linear light */
-const CURVE = Array.from({ length: 1024 }, (_, i) => { const x = (i / 256) * 0.72, v = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14); return v > 1 ? 1 : v; });
+const CURVE = Array.from({ length: 1024 }, (_, i) => { const x = (i / 256) * 0.72, v = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), c = Math.pow(v > 1 ? 1 : v, 1 / 2.2); return Math.pow(c + (c * c * (3 - 2 * c) - c) * 0.22, 2.2); });
 const back = (v) => { let a = 0, b = 1023; while (b - a > 1) { const m = (a + b) >> 1; if (CURVE[m] < v) a = m; else b = m; } return (a + (v - CURVE[a]) / (CURVE[b] - CURVE[a] || 1)) / 256; };
 /** tint that comes out of the light of the scene as the colour of the key. In the shade it keeps its hue; without this, amber turns olive and orange turns yellow */
 export const tinted = (c, th) => c.map((v) => back(Math.min(0.94, v)) / (1.15 * th.lit));
@@ -26,9 +26,10 @@ export const theme = (dark) => {
   return {
     id: dark ? 1 : 0, lit: dark ? 0.6 : 1,
     pal: new Float32Array([].concat(...L.map((m, i) => lin((dark && NIGHT[i]) || m[0])))), mat: new Float32Array([].concat(...L.map((m) => [m[1], m[2], m[3], m[4] * 0.5]))),
-    sun: dark ? [0.62, 0.6, 0.55] : [1.8, 1.66, 1.42], sky: dark ? [0.3, 0.32, 0.33] : [0.6, 0.65, 0.68], gnd: dark ? [0.1, 0.1, 0.1] : [0.26, 0.26, 0.245], fill: dark ? [0.05, 0.05, 0.05] : [0.115, 0.112, 0.104],
+    sun: dark ? [1.02, 0.9, 0.72] : [2.3, 1.95, 1.48], sky: dark ? [0.24, 0.265, 0.28] : [0.5, 0.56, 0.6], gnd: dark ? [0.1, 0.095, 0.088] : [0.27, 0.255, 0.23], fill: dark ? [0.05, 0.05, 0.05] : [0.115, 0.112, 0.104],
     zenith: dark ? [0.05, 0.052, 0.053] : [0.46, 0.48, 0.49], horizon: dark ? [0.1, 0.103, 0.104] : [0.84, 0.84, 0.82], below: dark ? [0.05, 0.05, 0.05] : [0.27, 0.27, 0.26],          // what smooth surfaces mirror
     bg: srgb(dark ? '#171b1c' : '#aeb5b3'), bg2: srgb(dark ? '#343b3c' : '#eceeec'),                                                                                            // background: top, bottom
     paper: srgb(dark ? '#9aa5a2' : '#ffffff'), line: srgb(dark ? '#dbe2df' : '#5c6866'), lineA: dark ? 0.4 : 0.6, ink: srgb(dark ? '#0a0d0e' : '#151a1c'), late: srgb(dark ? '#7a140d' : '#8e130c'), late2: srgb(dark ? '#e0402f' : '#d9261a'), acc: srgb('#f5b700'),
+    haze: dark ? 0.3 : 0.2, spot: dark ? 0.05 : 0.06, rim: dark ? [0.75, 0.74, 0.7] : [1, 0.97, 0.9], rimK: 0.6, glow: dark ? [0.4, 0.35, 0.27] : [1, 0.9, 0.74], glowK: 0.55, vig: dark ? 0.24 : 0.15,          // a little of a film set: far things lose contrast, soft light behind the model, thin light along edges from behind, bright place of the sky around the sun, darker corners
   };
 };

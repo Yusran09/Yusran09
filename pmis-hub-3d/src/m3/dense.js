@@ -5,6 +5,7 @@ import { vessel } from './fpso.js';
 import { field } from './field.js';
 import { yard } from './yard.js';
 import { count } from './survey.js';
+import { split } from './split.js';
 
 /** which object of the light drawing stands for a part of the detailed one: the same item, else the part with the same name, else the one of its kind */
 const KIN = { str: ['str', 'out'], pip: ['pip', 'str'], ei: ['ei', 'str'], saf: ['pip', 'ei', 'str'], eq: ['eq', 'str'], moor: ['str'], lq: ['lq'] };
@@ -30,5 +31,15 @@ export function dense(sp, fs, top = 1) {
   return { p: p.slice(0, k * 3), n: N.slice(0, k * 4), c: c.slice(0, k * 4), o: o.slice(0, k * 2), ix, lp, lo, lc, nv: k, ni: j, nl: g, count: O.length };
 }
 
-/** as a thread: gets { sp, fs, top }, gives the mesh back; or { sp, test }, gives the quantities and clashes of the areas in the list, one after the other */
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = ({ data: q }) => { self.postMessage(0); if (q.test) { const sp = Object.assign({}, q.sp, { items: (u) => q.sp.list[u] || [] }); for (const u of q.test) self.postMessage(count(sp, u)); return; } const d = dense(q.sp, q.fs, q.top); self.postMessage(d, ['p', 'n', 'c', 'o', 'ix', 'lp', 'lo', 'lc'].map((k) => d[k].buffer)); };
+/** one area in full detail (page.js: load): sp = table of the vessel with the items as a function. d = its mesh in chunks, O = its objects, Q = its parts with their sizes, decks = its levels */
+export function detail(sp, u) { const V = vessel(Object.assign({}, sp, { only: u, q: 1, note: 1 })), d = V.M.sort().done(), W = {}; for (const k of BUF) W[k] = d[k].slice(); return { u, O: V.O, Q: V.M.Q, decks: V.decks, d: split(Object.assign(W, { box: d.box, nv: d.nv, ni: d.ni, nl: d.nl })) }; }
+const BUF = ['p', 'n', 'c', 'o', 'ix', 'lp', 'lo', 'lc'], ALL = BUF.concat('o0', 'o1');
+
+/** as a thread. { sp, fs, top }: gives the mesh of the whole vessel; { sp, test }: the quantities and clashes of the areas in the list, one after the other; { sp }: only keeps the tables; { area }: gives this area in full detail. The first answer, 0, tells that the thread is alive */
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
+  let sp = null; const send = (r, d) => self.postMessage(r, ALL.map((k) => d[k].buffer));
+  self.onmessage = ({ data: q }) => {
+    if (q.area) { const r = detail(sp, q.area); send(r, r.d); return; } self.postMessage(0); sp = Object.assign({}, q.sp, { items: (u) => q.sp.list[u] || [] });
+    if (q.test) for (const u of q.test) self.postMessage(count(sp, u)); else if (q.fs) { const d = split(dense(q.sp, q.fs, q.top)); send(d, d); }
+  };
+}
