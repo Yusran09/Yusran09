@@ -330,7 +330,7 @@ export function engine(cv, opt) {
       }
       ver++; if (sh) stale(); if (d) more = true; else E.trans = false;
     }
-    if (more) live = now + 60; if (now < live) rested = false; else if (!rested && !pts.size) { rested = true; if (E.cb.rest) E.cb.rest(); }
+    if (more) live = now + 60; if (now < live) rested = false; else if (!rested && !pts.size) { rested = true; if (E.cb.rest) E.cb.rest(); if (over && E.cb.hover) hoverSoon(); }          // the pointer may have come to rest on something while the scene still moved
     const on = G ? paint(now < live) : frame(now < live); told(); if (E.frames && !asked) court(); if (!P && !G && !gp && E.frames && !hired) { hired = true; hire(E.mesh); } if ((more || on || !rested) && !(P && P.on && P.left)) E.draw();
   };
   E.draw = () => { if (!raf && !dead) raf = requestAnimationFrame(tick); };
