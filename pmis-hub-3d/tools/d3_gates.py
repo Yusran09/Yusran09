@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory() as d:
 res = json.loads(r.stdout) if r.returncode == 0 else []; bad = ['%s %s' % (n, e or 'differs') for n, h, e in res if e or h != hashlib.sha256(MODS[n].encode()).hexdigest()]
 gate('page modules unpack exactly and are valid', len(res) == len(packs) >= 20 and not bad, ', '.join(bad)[:300] or r.stderr[:300] or '%d modules, %d B packed, %d B unpacked' % (len(packs), sum(len(p) for _, p in packs), sum(len(s.encode()) for s in MODS.values())))
 gate('3D module registers itself', 'register("model"' in js, '%d B packed, %d B unpacked' % (len(dict(packs).get('model', '')), len(js)))
-gate('3D page needs no graphics card', not re.search('webgl|webgpu', js, re.I))
+eng = (pathlib.Path(__file__).resolve().parent.parent / 'src/m3/engine.js').read_text(encoding='utf-8'); gate('3D page has the picture of the processor first and as reserve', all(x in eng for x in ('putImageData', "lose(G, 'lost')", "lose(C, 'slow')", 'R.paint(')))
 gate('3D page in the menu', b.count('["model","quantity","3D model","3D model"]') == 1)
 
 # 5. section buttons: every page has a map and every card named there exists

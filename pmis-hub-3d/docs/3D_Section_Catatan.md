@@ -510,4 +510,15 @@ Diuji di file final, dengan data sintetis:
 - 21 halaman dengan tombol section, 93 section. Section pertama berisi angka dan grafik utama, pas satu layar.
 - Cetak dan PDF di A4 landscape dengan semua section. Tabel panjang tercetak 60 baris pertama; isi lengkap ada di export Excel.
 - Ikon kubus di baris tabel dan "View in 3D" di drawer langsung zoom ke objeknya. Link bisa langsung ke section, misalnya `#/progress?s=variance-table`.
-- Model juga memuat subsea, sumur, pipa ekspor, ORF, dan LNG train. Semuanya digambar oleh prosesor, tanpa kartu grafis (WebGL).
+- Model juga memuat subsea, sumur, pipa ekspor, ORF, dan LNG train. Gambar pertama selalu dari prosesor; kartu grafis mengambil alih bila hasilnya benar dan cepat (lihat 1.15).
+
+## 1.15: 3D tajam saat bergerak, perpindahan lebih cepat
+
+- **Kartu grafis dipakai bila layak.** Gambar pertama tetap dari prosesor. Kartu grafis disiapkan di belakang, hasilnya dibandingkan dan diukur, baru mengambil alih. Saat itu model digambar ukuran penuh juga ketika diputar, digeser, atau di-zoom. Bila kartu gagal atau lambat, prosesor langsung meneruskan. Saklarnya ada di menu View: "Draw with the graphics card".
+- **Tanpa kartu grafis** gambar saat bergerak lebih besar daripada 1.14, dan cahaya halusnya melebur tanpa loncatan.
+- **Pencahayaan sinematik:** matahari rendah dan hangat dari sisi pandang, langit lebih dingin, tepi tipis yang terang, latar tetap netral. Tanpa air dan pemandangan.
+- **Perpindahan di halaman 3D:** gerak kamera maksimal 0,8 detik (sebelumnya 1,15 sampai 1,7 detik), pergantian warna sekitar dua kali lebih cepat, detail area dibuat di thread terpisah dan mulai disiapkan saat kursor berada di atas area.
+- **Halaman lain:** animasi masuk dari 1,6 menjadi sekitar 0,4 detik. Kode semua halaman dibuka di belakang, lalu tabel yang dipakai bersama dibaca saat server masih punya sisa kuota.
+- **Ikon** di tombol section, mode warna, dan tab panel 3D.
+- **Kuota server:** `RATE_LIMIT_PER_MIN` di tab `_Config` bernilai 60 per menit per pengguna. Halaman pertama memakai sekitar 44. Bila sering berpindah halaman cepat, naikkan ke 300.
+- Kecepatan pada kartu grafis asli belum bisa diukur di sini; yang diuji adalah kebenaran gambar dan perpindahan ke cadangan.

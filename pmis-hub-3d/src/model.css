@@ -254,3 +254,7 @@
 .m3-act{position:absolute;z-index:3;left:50%;bottom:14px;translate:-50% 0;display:flex;align-items:center;gap:var(--sp-2);width:min(540px,calc(100% - 24px));padding:var(--sp-2) var(--sp-2) var(--sp-3) var(--sp-3);overflow:hidden;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--surface);font-size:var(--fs-13)}.m3-act:after{content:"";position:absolute;left:0;bottom:0;width:calc(var(--w,0)*100%);height:3px;background:var(--accent)}.m3-act>div{flex:1;min-width:0}.m3-act b,.m3-act span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m3-act span{font-size:var(--fs-14)}.m3-act small{color:var(--text-2);font-size:var(--fs-12)}.m3-act .ui-iconbtn{flex:none;width:36px;height:36px}
 @media(max-width:759px){.m3-kit .m3-anim{top:-1px;bottom:auto;max-height:max(190px,calc(var(--m3-h,640px) - 240px))}}
 .m3[data-act] :is(.m3-lb,.m3-tip){visibility:hidden}.m3-sp .m3-link{display:block;margin:0 0 0 auto}@media print{.m3-act{display:none}}
+
+/* icons beside the names of the colours and tabs */
+.m3-mode button,.m3-tabs button{display:inline-flex;align-items:center;gap:6px}.m3-mode .ui-ico,.m3-tabs .ui-ico{flex:none;width:15px;height:15px;opacity:.72}.m3-mode [aria-pressed=true] .ui-ico,.m3-tabs [aria-pressed=true] .ui-ico{opacity:1}
+@media(max-width:1500px){.m3-mode .ui-ico{display:none}}

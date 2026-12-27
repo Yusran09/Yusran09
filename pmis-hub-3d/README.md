@@ -41,7 +41,8 @@ Source of the 1.14 layer of the ADH PMIS Hub, the single-file front end of the p
 | `src/look.css` | Menu, bars, buttons, tabs and indicator tiles |
 | `src/words.txt` | Wording: `text in the hub ⇒ text shown`, one per line, each must match exactly once |
 | `src/model.css` | Styles of the 3D page |
-| `src/m3/render.js` | Draws the picture on the processor: visible surfaces, materials with their grain, light of sun and sky per pixel, transparent parts, lines, outline, picking. No WebGL, no external library |
+| `src/m3/render.js` | Draws the picture on the processor: visible surfaces, materials with their grain, light of sun and sky per pixel, transparent parts, lines, outline, picking. No external library |
+| `src/m3/gpu.js`, `src/m3/split.js` | The same picture drawn by the graphics card; the mesh cut into chunks for both |
 | `src/m3/engine.js` | Camera, object states, pointer and keyboard, picture size and quality, helpers (web workers) |
 | `src/m3/geom.js`, `math.js` | Mesh builder and vector functions |
 | `src/m3/fpso.js` | The whole vessel in a light drawing: hull, living quarters, turret, topsides modules, equipment and piping |
@@ -323,10 +324,12 @@ The shape follows typical general arrangement drawings. It is a schematic model 
 
 ## How the picture is drawn
 
-Release 1.7 drew the model with WebGL. When the graphics process of a browser stops, Chrome restores a WebGL scene once and then blocks 3D for the whole site, so the scene stayed white. Since 1.7.1 the model does not use the graphics card at all:
+The first picture always comes from the processor. Behind it the graphics card gets ready (`gpu.js`, WebGL2, no library): programs, mesh and lights are sent in small steps, a trial picture is compared with the one of the processor and its time is measured. Only when it is right and fast does the card take over; then the model is drawn at full size, also while it moves. If the card is lost, slow, wrong or missing, the processor goes on at once, so the scene never stays empty (release 1.7 had that problem). The page remembers a failed card for some days; the View menu has a switch for it. Both ways use the same light: a low warm sun from the side the viewer looks from, a cooler sky, a thin rim of light and a neutral background.
+
+The processor:
 
 - `render.js` computes every pixel on the processor and puts the finished picture into a normal 2D canvas.
-- While something moves, the picture is only as large as the device can draw smoothly. When it stands still, it is drawn at full size and in real light: each pixel looks up how much of the sky it sees in 32 stored directions and how much of the sun, with the colour, roughness and grain of its material. 16 slightly shifted pictures are averaged for smooth edges and soft shadows. After that nothing runs until something changes. Pictures for a report take 8, and leave out what nobody sees in between.
+- While something moves, the picture is as large as the device can draw smoothly; neighbours on one surface share a colour and parts behind others are left out. When it stands still, the pictures melt into each other: it is drawn at full size and in real light: each pixel looks up how much of the sky it sees in 32 stored directions and how much of the sun, with the colour, roughness and grain of its material. 16 slightly shifted pictures are averaged for smooth edges and soft shadows. After that nothing runs until something changes. Pictures for a report take 8, and leave out what nobody sees in between.
 - A change of colour or a move to the site takes the same time on a slow device, in fewer pictures.
 - The background is a plain neutral grey. There is no water, sky or scenery.
 - Helpers (web workers) each draw one strip of the picture. They only make it faster. The first pictures, saved and printed pictures, and every picture of a browser that refuses helpers are drawn by the page itself. A helper that has an error or does not answer within some seconds is dropped, and the page goes on without helpers.

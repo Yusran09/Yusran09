@@ -134,3 +134,11 @@ body,.ui-app,.ui-main,.ui-content,#main{background:none!important}
 
 /* interface matrix: all contracts in view without a side scroll */
 #ifM :is(th,td){padding-inline:4px}#ifM :is(th,td):first-child{padding-left:8px}
+
+/* icons in the section buttons */
+.sx-tab{display:inline-flex;align-items:center;gap:7px}.sx-tab .ui-ico{flex:none;width:16px;height:16px;opacity:.75}.sx-tab[aria-selected=true] .ui-ico{opacity:1}
+@media(max-width:1180px){.sx-tab .ui-ico{display:none}}
+/* a page is there at once: short entrance, charts without a long wipe */
+.v2-enter>:not(.ui-state),.v2-enter .ui-kpis>*,.v2-enter .ui-grid>*{animation-duration:.2s;animation-delay:20ms}
+.v2-enter .ch-plot>svg{animation-duration:.3s;animation-delay:40ms}.v2-hero--enter .v2-track__fill{animation-duration:.4s;animation-delay:40ms}.v2-hero--enter .v2-glass{animation-duration:.24s}
+.v2-cb.is-new .v2-cb__act{animation-duration:.3s;animation-delay:0s}.v2-cb.is-new .v2-cb__gap,.v2-cb.is-new .v2-cb__pl{animation-duration:.2s;animation-delay:.16s}.v2-vm__t.is-new .v2-vm__c{animation-duration:.2s;animation-delay:calc(var(--c)*12ms)}

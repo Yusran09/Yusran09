@@ -227,6 +227,16 @@
 
   /* ---------- bar ---------- */
   function cur() { return S.list.filter(function (s) { return s.key === S.key; })[0] || null; }
+  /* one icon for each section button, found by the words of its name */
+  var PIC = [[/curve|trend|forecast|cumulative|burn/i, 'sx-curve'], [/risk|delay|variance|critical|alert|ncr|exception|late|issue/i, 'sx-alert'], [/cost|cash|value|budget|commit|payment|contract|change|claim|eac|cpi/i, 'sx-coin'], [/schedule|float|date|gantt|calendar|look|window|path|week/i, 'sx-clock'], [/mileston|gate/i, 'sx-flag'], [/people|manpower|manhour|trade|crew|resource|headcount/i, 'sx-people'], [/deliver|vendor|order|expedit|procure|logistic|lift|marine|vessel|material/i, 'sx-truck'], [/document|drawing|engineer|report|note|input/i, 'sx-doc'], [/quality|itr|punch|weld|test|complet|certif|approv/i, 'sx-check'], [/weight/i, 'm3-weight'], [/table|register|list|detail|record/i, 'sx-table'], [/product|perform|index|kpi|indicator/i, 'm3-spi'], [/progress|quantit|compare/i, 'm3-prog'], [/disciplin|system|package|scope/i, 'm3-disc']];
+  function pic(l) { for (var i = 0; i < PIC.length; i++) if (PIC[i][0].test(l)) return PIC[i][1]; return 'sx-grid'; }
+  Object.assign(A.icons.paths, {
+    'sx-curve': 'M4 4v16h16M7 16c5 0 5-9 12-10', 'sx-alert': 'M12 4l9 16H3zM12 10v4M12 17h.01', 'sx-coin': 'M4 7h16v10H4zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM7 12h.01M17 12h.01', 'sx-clock': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', 'sx-flag': 'M6 21V4h11l-2 4 2 4H6',
+    'sx-people': 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-3.500 2.700-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c1.900.9 3 2.900 3 5.500', 'sx-truck': 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'sx-doc': 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', 'sx-check': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.500l2.800 2.800L16 9.500',
+    'sx-table': 'M4 5h16v14H4zM4 10h16M10 10v9', 'sx-grid': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'm3-model': 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', 'm3-built': 'M6 21V4h13M6 9l5-5M15 4v6M13 10h4v4h-4zM3 21h7', 'm3-prog': 'M4 20h16M7 20v-6M12 20V5M17 20V10',
+    'm3-spi': 'M4 17a8 8 0 1 1 16 0M12 17l4-5M4 17h1.500M18.500 17H20', 'm3-delay': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', 'm3-cause': 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5zM12 14.500v2', 'm3-float': 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4', 'm3-weight': 'M12 4v16M8 20h8M5 7h14M5 7l-2.500 6h5zM19 7l-2.500 6h5z', 'm3-disc': 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'
+  });
+
   function bar() {
     var b = one(':scope>.sx-bar', main);
     if (S.list.length < 2) { if (b) b.remove(); main.removeAttribute('data-sx'); main.removeAttribute('data-sx-tight'); main.style.paddingBottom = ''; return; }
@@ -237,7 +247,7 @@
     }
     if (b.getAttribute('data-sig') !== sig) {
       b.setAttribute('data-sig', sig);
-      b.innerHTML = '<div class="sx-tabs" role="tablist" aria-label="Sections of this page">' + S.list.map(function (s) { return '<button type="button" role="tab" class="sx-tab" data-sx-key="' + esc(s.key) + '">' + esc(s.label) + '</button>'; }).join('') + '</div>' +
+      b.innerHTML = '<div class="sx-tabs" role="tablist" aria-label="Sections of this page">' + S.list.map(function (s) { return '<button type="button" role="tab" class="sx-tab" data-sx-key="' + esc(s.key) + '">' + A.icon(pic(s.label), { cls: 'sm' }) + '<span>' + esc(s.label) + '</span></button>'; }).join('') + '</div>' +
         (D3[S.mod] != null && one('script[data-mod="model"]') ? '<a class="ui-btn sx-3d" href="#/model' + (D3[S.mod] ? '?' + D3[S.mod] : '') + '" aria-label="3D model">' + A.icon('quantity', { cls: 'sm' }) + '<span>3D model</span></a>' : '') +
         (many() ? '<button type="button" class="ui-btn sx-flt" aria-label="Filters" aria-expanded="false">' + A.icon('filter', { cls: 'sm' }) + '<span>Filters</span></button>' : '');
       var fb = many(); if (fb) fb.classList.add('sx-many');
@@ -374,4 +384,14 @@
 
   H.sections = { show: show, get list() { return S.list.map(function (s) { return { key: s.key, label: s.label, n: s.it.length }; }); }, get current() { return S.key; }, fit: fit };
   if (main.getAttribute('data-ready')) { apply(); fit(); }
+
+  /* the code of the pages is unpacked while nobody waits, and the tables of the 3D model, which most pages share, are read in the background, so that the next page is there at once.
+     The server allows a number of requests a minute: the background only starts when enough of them are left for the person who works */
+  function ahead() {
+    var L = []; document.querySelectorAll('.ui-nav__a').forEach(function (a) { var n = (a.getAttribute('href') || '').replace('#/', '').split(/[/?]/)[0]; if (n && L.indexOf(n) < 0) L.push(n); }); try { performance.setResourceTimingBufferSize(3000); } catch (e) { /* older browser */ }
+    var idle = function () { var b = document.getElementById('hubLoad'); return !document.hidden && (!b || b.hidden); }, used = function () { var t = performance.now() - 61000; return performance.getEntriesByType('resource').filter(function (e) { return e.initiatorType === 'fetch' && e.startTime > t; }).length; };
+    (function next() { if (!L.length) return tables(); if (!idle()) return setTimeout(next, 700); var n = L.shift(); Promise.resolve(HUB.loadModule(n)).catch(function () {}).then(function () { setTimeout(next, 90); }); })();
+    function tables() { if (!HUB.session || !HUB.scope) return; if (!idle() || used() > 22) return setTimeout(tables, 3000); HUB.loadModule('model').then(function (m) { return m && m.prepare && m.prepare(HUB.scope); }).catch(function () {}); }
+  }
+  (function wait() { var m = document.getElementById('main'); if (m && m.getAttribute('data-ready') && HUB.session) setTimeout(ahead, 1200); else setTimeout(wait, 600); })();
 })();

@@ -10,7 +10,7 @@ P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 ARG = [a for a in sys.argv[1:] if not a.startswith('--')]; PACK = '--no-pack' not in sys.argv
 ESB = os.environ.get('ESBUILD', 'esbuild'); ENV = dict(os.environ)
 if os.environ.get('NODE'): ENV['PATH'] = str(pathlib.Path(os.environ['NODE']).parent) + ':' + ENV['PATH']
-VER = '1.14'
+VER = '1.15'
 
 
 def esbuild(args, text=None):
@@ -109,6 +109,8 @@ t = t[:a] + base + t[b:]
 
 # styles
 style = lambda *f: esbuild(['--loader=css', '--minify-whitespace'], ''.join((SRC / x).read_text(encoding='utf-8') for x in f)).strip()
+for a, c in (('a?2100:1600', 'a?760:480'), ('var n=null,r=900,i=t.textContent', 'var n=null,r=360,i=t.textContent')):          # entrance of a page: the classes and the counting numbers end early
+    assert t.count(a) == 1 or c in t, a; t = t.replace(a, c)
 css = style('sections.css', 'links.css', 'look.css'); at = t.rindex('</style>', 0, t.index('</head>')) + 8
 t = t[:at] + '\n<style id="x3-css">/* ADH PMIS Hub · View layer %s – section buttons, 3D model and question panel, Tideline tokens only */%s</style>' % (VER, css) + t[at:]
 
