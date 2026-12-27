@@ -72,13 +72,22 @@ Model digambar dari tabel proyek, bukan dari file desain. Nama, nomor, tanggal, 
 
 ## Hasil uji 1.14
 
+Diuji dengan data uji dan suara simulasi. Tes alat 3D, detail area, laporan PDF, dan perangkat terbatas dijalankan di file final. Tes yang lain dijalankan di file tepat sebelumnya, yang hanya berbeda dalam satu hal: cara halaman bekerja kalau browser tidak memberi proses latar belakang.
+
 | Yang diuji | Hasil |
 |---|---|
 | Next 4 weeks: poin, aktivitas, critical, lift-in, blok lambung | Sama dengan hitungan terpisah langsung dari tabel, untuk semua kontrak dan setiap kontrak |
-| Quantity: berat pipa dan baja, las, jumlah bagian | Sama dengan rumus berat baja dan hitungan dia-inch, juga setelah diekspor ke Excel |
+| Systems and certificates: sertifikat yang ditandatangani, sistem yang terlambat, hari terburuk | Sama dengan hitungan terpisah |
+| Quantity: berat pipa dan baja, las, jumlah bagian | Sama dengan rumus berat baja dan hitungan dia-inch, juga di Excel |
+| Klik equipment, valve, dan instrument | Semua item bertag di modul M04 membuka datanya, dengan ukuran dan berat kering dari register |
 | Clash: kelas waktu, jumlah per jenis, tanda di model, Excel, laporan XML contoh | Jumlahnya cocok di panel, di label, dan di Excel. Laporan XML contoh terbaca |
 | Measure, Walk, Animate, dan semuanya di layar HP | Lolos. Angka di HP sama dengan di desktop |
-| Laporan detail PDF | 2 sampai 3 detik per halaman |
+| Waktu membuat laporan PDF detail | 2,1 sampai 3,0 detik per halaman dengan dua laporan sekaligus; dengan empat laporan sekaligus sampai 6,2 detik |
+| Browser yang menolak, merusak, atau tidak menjawab proses latar belakang | Model, detail area, dan tes clash tetap selesai, hanya lebih lambat |
+| 22 halaman lain dibandingkan dengan rilis 1.13 | Tidak ada perbedaan |
+| Uji 1.9 sampai 1.13 | Diulang, semua lolos |
+
+Yang tidak bisa diuji di sini: laporan clash asli dari Navisworks, layanan suara Google yang sebenarnya, suara dan mic asli di laptop dan HP Anda, serta data asli di Google Sheets.
 
 # Catatan rilis 1.13: kondisi lapangan di model kedua, penyebab delay per blok, dan laporan detail
 
