@@ -370,7 +370,7 @@ python3 -I tools/d3_act_expo.py $H lists           # exposure: every row against
 python3 -I tools/d3_act_site.py $H cause            # what holds each area, delay by phase and discipline, against d3_cause.py; also: site (status, findings, workbook, places), back, phone, tags and small (name tags at six screen sizes), low (tools and menus on low phone screens)
 python3 -I tools/d3_act_book.py $H book            # the detailed report against d3_cause.py: figures, margins, links, pictures; also: stop, modes, dark, phone, and whole (every late area, about two minutes)
 python3 -I tools/d3_act_review.py $H change        # against a count from the tables; also: recover, decide, share, report, review, command, phone; D3_SCOPE for one contract
-python3 -I tools/d3_act_tools.py $H weeks          # the tools; also: take, clash, rule, walk, move, phone; D3_SCOPE for one contract
+python3 -I tools/d3_act_tools.py $H weeks          # the tools; also: take, item, clash, rule, walk, move, phone; D3_SCOPE for one contract
 python3 -I tools/d3_act_studio.py $H marks         # the studio voice with a simulated service; also: play, away, round
 node tools/d3_logic.js build/readable.html $D3_DS  # the schedule logic against an own calculation (readable.html: d3_build.py … --no-pack)
 node tools/d3_hub_gs.js                            # Hub.gs with stand-ins for Sheets, Drive, cache and the speech services

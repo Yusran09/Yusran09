@@ -50,7 +50,7 @@ export function scope(u, g) {
 }
 /** quantities of the chosen item for its record */
 export function quantity(o, u) {
-  const F = K.F; if (!o || !K.can.has(u)) return ''; if (!F || F.u !== u || !F.O.includes(o)) return '<p class="m3-card__n">Taking off the quantities…</p>'; const Q = F.V.M.Q, g = groupOf(o); let h = '', tk = null;
+  const A = K.F; if (!o || !K.can.has(u)) return ''; if (!A || A.u !== u || !A.O.includes(o)) return '<p class="m3-card__n">Taking off the quantities…</p>'; const Q = A.V.M.Q, g = groupOf(o); let h = '', tk = null;
   if (o.k === 'eq') {
     const b = o.core || o.box, fl = Q.filter((q) => q.o === o.i && q.t === 'flg').length, d = b[0] < 1e8 && [b[3] - b[0], b[4] - b[1], b[5] - b[2]], w = o.tag && C.n((K.B.d.tag[o.tag] || {}).dry_weight_t); if (d) h = block('Quantity', [['Size', F.num(d[0], 1) + ' × ' + F.num(d[1], 1) + ' × ' + F.num(d[2], 1) + ' m'], ['Footprint', m2(d[0] * d[1])], ['Base', F.num(b[2] - DIM.KZ, 1) + ' m above keel'], ['Connections', fl ? n0(fl) : ''], ['Dry weight', w ? F.num(w, 1) + ' t, from the register' : '']]); tk = d && { s: F.num(d[0], 1) + ' × ' + F.num(d[1], 1) + ' × ' + F.num(d[2], 1) + ' m', n: 1, t: w || 0 };
   } else if (o.it) {
