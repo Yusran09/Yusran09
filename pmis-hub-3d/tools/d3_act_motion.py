@@ -49,13 +49,15 @@ with sync_playwright() as p:
     if part == 'icons':
         g.evaluate("HUB.loadModule('model')"); n, out = g.evaluate(TABLE); say(n > 100 and not out, '%d icons have a movement; each uses strokes that exist, ends where it began and is over in 0.7 s %s' % (n, out[:8]))
         n, most, names = g.evaluate(LOOK); say(n > 130 and not names, '%d icons drawn stroke by stroke look like the old ones, greatest difference %d of 255 %s' % (n, most, names[:8]))
-        miss = set(); same = 0; routes = g.evaluate("[...document.querySelectorAll('.ui-nav__a')].map((a) => a.getAttribute('href')).filter((h) => /^#/.test(h || ''))")
+        miss = set(); same = 0; tw = set(); routes = g.evaluate("[...document.querySelectorAll('.ui-nav__a')].map((a) => a.getAttribute('href')).filter((h) => /^#/.test(h || ''))")
         for h in routes:
             g.evaluate("(h) => { if (location.hash === h) return; document.querySelector('#main').removeAttribute('data-ready'); location.hash = h }", h)
             try: g.wait_for_selector('#main[data-ready]', timeout=25000); g.wait_for_timeout(150)
             except Exception: miss.add('page ' + h)
             miss |= set(g.evaluate(USED)); same += g.evaluate("document.querySelectorAll('svg.ui-ico[data-i]').length")          # data-i belongs to the charts and tables
-        say(len(routes) > 15 and not miss, 'every icon in a button of %d pages has a movement %s' % (len(routes), sorted(miss))); say(not same, '%d icons carry the marker of charts and tables' % same)
+            tw |= set(g.evaluate("[...document.querySelectorAll('.sx-tab')].map((t) => t.querySelector('svg')?.getAttribute('data-ic')).filter((n, i, L) => !n || n === 'info' || L.indexOf(n) < i).map((n) => location.hash.slice(2) + ' ' + n)"))
+        say(len(routes) > 15 and not miss, 'every icon in a button of %d pages has a movement %s' % (len(routes), sorted(miss))); say(not same, '%d icons carry the marker of charts and tables' % same); say(not tw, 'every tab of a page has an icon of its own %s' % sorted(tw))
+        g.evaluate("location.hash = '#/model/F20-M04'"); g.wait_for_selector('.m3-tabs [data-t=wgt]', timeout=60000); g.wait_for_timeout(500); w = g.evaluate("(() => { const t = document.querySelector('.m3-tabs'); return [t.scrollWidth - t.clientWidth, t.children.length] })()"); say(w[0] <= 0 and w[1] > 4, 'the %d tabs of an area fit in the panel, %d px too wide' % (w[1], w[0]))
     if part == 'exec':
         g.wait_for_timeout(1500); L = g.evaluate("(() => ({ rang: LOG.rang, digits: LOG.digits, many: Object.entries(LOG.text).filter((x) => x[1].size > 1).map((x) => x[0] + ': ' + [...x[1]].join(' > ')), n: Object.keys(LOG.text).length, badge: document.querySelector('#hubBell .ui-badge').hidden ? 0 : +document.querySelector('#hubBell .ui-badge').textContent }))()")
         say(L['badge'] > 0 and L['rang'] > 1, 'the bell rang once with %d items to attend to' % L['badge']); say(L['digits'] > 4 and not L['many'], '%d numbers rolled in, and none of the %d ever read anything but its value %s' % (L['digits'], L['n'], L['many'][:3])); say(clean(), 'afterwards plain text again'); say(g.evaluate('LOG.jump') <= 1, 'the size of a number while it rolls and at rest: %s px apart' % g.evaluate('LOG.jump'))

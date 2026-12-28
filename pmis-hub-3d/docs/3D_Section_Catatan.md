@@ -523,6 +523,12 @@ Diuji di file final, dengan data sintetis:
 - **Kuota server:** `RATE_LIMIT_PER_MIN` di tab `_Config` bernilai 60 per menit per pengguna. Halaman pertama memakai sekitar 44. Bila sering berpindah halaman cepat, naikkan ke 300.
 - Kecepatan pada kartu grafis asli belum bisa diukur di sini; yang diuji adalah kebenaran gambar dan perpindahan ke cadangan.
 
+## 1.17: ikon tiap tab
+
+- **Setiap tab punya ikon sendiri.** Sebelumnya 27 tab di 14 halaman memakai ikon kotak yang sama. Contoh: lampu lalu lintas untuk Traffic lights, jam pasir untuk Long-lead tracker, perisai untuk Contingency, helikopter untuk Offshore & mobilisation. Ikonnya ikut bergerak seperti ikon lain.
+- **Panel area di 3D:** kelima tab (Progress sampai Weight) muat utuh di lebar panel.
+- Aturan ikon ada di tabel `PIC` di `src/sections.js`, dicari dari kata pada nama tab.
+
 ## 1.16: gerak kecil pada ikon, tombol, dan angka
 
 - **Ikon bergerak sesuai fungsinya** saat kursor masuk atau jari menekan, di semua halaman: lonceng berdering, printer menarik kertas, panah unduh turun, jarum meter berayun, hook crane turun, truk maju, orang berjalan, lapisan material terbuka. 140 ikon, masing-masing selesai dalam 0,7 detik.
