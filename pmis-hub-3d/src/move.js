@@ -114,12 +114,14 @@
 
   /* ---------------- buttons ---------------- */
   var LIST = '.sx-tabs,.m3-mode,.m3-tabs,.ui-seg', ON = '[aria-selected=true],[aria-pressed=true]';
+  /** changes something on an element without its transitions: the final look is there at once */
+  function calm(o, f) { o.style.transition = 'none'; f(getComputedStyle(o)); void o.offsetWidth; o.style.transition = ''; }
   /** the mark of the chosen tab glides from the old one (r = its place on the screen) to the new one */
   function glide(l, r) {
     var o = l && l.isConnected && one(ON, l); if (!o) return; var q = o.getBoundingClientRect(); if (!q.width || !r.width || Math.abs(q.left - r.left) < 2 || Math.abs(q.top - r.top) > 4) return;
-    var s = getComputedStyle(o), g = tag('mv-g'); if (getComputedStyle(l).position === 'static') l.style.position = 'relative'; l.style.isolation = 'isolate'; g.setAttribute('aria-hidden', 'true');
-    g.style.cssText = 'left:' + o.offsetLeft + 'px;top:' + o.offsetTop + 'px;width:' + o.offsetWidth + 'px;height:' + o.offsetHeight + 'px;background:' + s.backgroundColor + ';box-shadow:' + s.boxShadow + ';border-radius:' + s.borderRadius; o.classList.add('mv-h'); l.appendChild(g);
-    g.end = function () { g.end = function () {}; g.remove(); o.classList.remove('mv-h'); }; var a = g.animate([{ transform: 'translateX(' + (r.left - q.left) + 'px) scaleX(' + r.width / q.width + ')' }, { transform: 'none' }], { duration: 240, easing: OUT }); a.onfinish = a.oncancel = function () { g.end(); };
+    var g = tag('mv-g'); if (getComputedStyle(l).position === 'static') l.style.position = 'relative'; l.style.isolation = 'isolate'; g.setAttribute('aria-hidden', 'true');
+    calm(o, function (s) { g.style.cssText = 'left:' + o.offsetLeft + 'px;top:' + o.offsetTop + 'px;width:' + o.offsetWidth + 'px;height:' + o.offsetHeight + 'px;background:' + s.backgroundColor + ';box-shadow:' + s.boxShadow + ';border-radius:' + s.borderRadius; o.classList.add('mv-h'); }); l.appendChild(g);
+    g.end = function () { g.end = function () {}; calm(o, function () { g.remove(); o.classList.remove('mv-h'); }); }; var a = g.animate([{ transform: 'translateX(' + (r.left - q.left) + 'px) scaleX(' + r.width / q.width + ')' }, { transform: 'none' }], { duration: 240, easing: OUT }); a.onfinish = a.oncancel = function () { g.end(); };
   }
   D.addEventListener('click', function (e) {
     var b = hit(e); if (!b || b.hasAttribute('download')) return; last = b; lastT = now(); if (!e.detail) return;          // keys: nothing moves
@@ -132,8 +134,9 @@
       if (l && l.classList.contains('sx-tabs')) look(true);
     });
   }, true);
-  /* a file was made: the button that asked for it shows a tick, or the printer in the header when its dialog has closed */
-  window.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[download]'); if (!a || e.isTrusted) return; var b = last && last.isConnected && last.offsetWidth && now() - lastT < 9e4 ? last : /\.pdf$/i.test(a.download) ? D.getElementById('hubPrint') : null; if (b) done(b); }, true);
+  /* a file was made: the button that asked for it shows a tick (never another one that was pressed meanwhile), or the printer in the header when its dialog has closed */
+  var FILE = /^(download|print|reports|table|save|m3-cam)$/;
+  window.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[download]'); if (!a || e.isTrusted) return; var b = last && last.nodeName === 'BUTTON' && last.isConnected && last.offsetWidth && ico(last) && FILE.test(ico(last).getAttribute('data-i')) && now() - lastT < 9e4 ? last : /\.pdf$/i.test(a.download) ? D.getElementById('hubPrint') : null; if (b) done(b); }, true);
   if (A.toast) A.toast = (function (f) { return function (text) { var v = f.apply(this, arguments), L = D.querySelectorAll('.ui-toasts .ui-toast'); if (L.length) play(ico(L[L.length - 1]), 90); if (/copied|disalin/.test(text) && last && last.isConnected && now() - lastT < 5e3) done(last); return v; }; })(A.toast);
   /* the bell rings when there is more to attend to than before */
   (function () { var b = D.getElementById('hubBell'), n = b && one('.ui-badge', b), was = 0; if (!n) return; function count() { var v = n.hidden ? 0 : parseInt(n.textContent, 10) || 0; if (v > was) { play(ico(b), 350); pop(n, 350); } was = v; } new MutationObserver(count).observe(n, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); count(); })();
@@ -152,7 +155,7 @@
     return L;
   }
   function roll(q) {
-    var n = q.n, a = q.a, b = n.nodeValue, W = q.w, down, w, L = [], run = '', len = 0, z; if (!W || !n.parentNode) return; down = num(b) < num(a); w = tag('mv-n');
+    var n = q.n, a = q.a, b = n.nodeValue, W = q.w, down, w, L = [], run = '', len = 0, z; if (!W || !n.parentNode) return; down = num(b) < num(a); w = tag('mv-n'); w.setAttribute('aria-hidden', 'true');
     function box(c, x) { var s = tag(c); s.style.width = x + 'px'; w.appendChild(s); return s; }
     function rest() { if (run) box('mv-s', len).textContent = run; run = ''; len = 0; }
     b.split('').forEach(function (c, i) {
