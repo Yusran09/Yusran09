@@ -39,7 +39,7 @@ Source of the 1.14 layer of the ADH PMIS Hub, the single-file front end of the p
 | `src/links.js` | The cube in table rows and "View in 3D" in the detail drawer |
 | `src/palette.css` | Colour values and corner sizes, light and dark. The build writes them into every token block of the hub |
 | `src/look.css` | Menu, bars, buttons, tabs and indicator tiles |
-| `src/move.js`, `move.css` | Small motions on every page: icons (table icon → strokes → movement), press, gliding tab mark, tick after a saved file, bell, rolling digits. The build splits every icon into its strokes and writes its name on it (`data-i`). Nothing moves with "reduce motion" or on keys. Test: `tools/d3_act_motion.py` |
+| `src/move.js`, `move.css` | Small motions on every page: icons (table icon → strokes → movement), press, gliding tab mark, tick after a saved file, bell, rolling digits. The build splits every icon into its strokes and writes its name on it (`data-ic`). Nothing moves with "reduce motion" or on keys. Test: `tools/d3_act_motion.py` |
 | `src/words.txt` | Wording: `text in the hub ⇒ text shown`, one per line, each must match exactly once |
 | `src/model.css` | Styles of the 3D page |
 | `src/m3/render.js` | Draws the picture on the processor: visible surfaces, materials with their grain, light of sun and sky per pixel, transparent parts, lines, outline, picking. No external library |

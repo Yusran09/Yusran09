@@ -80,7 +80,7 @@
 
   /** plays the movement of an icon once; one that is under way is not started again. Gives its length in ms */
   function play(svg, wait) {
-    var m = svg && M[svg.getAttribute('data-i')], end = 0; if (!m || still.matches || svg.mv > now()) return 0;
+    var m = svg && M[svg.getAttribute('data-ic')], end = 0; if (!m || still.matches || svg.mv > now()) return 0;
     m.forEach(function (q) {
       (q[0] === ALL ? Array.prototype.slice.call(svg.children) : [].concat(q[0]).map(function (i) { return svg.children[i]; })).forEach(function (p, n) {
         if (!p || !p.getTotalLength) return; var F, at = (wait || 0) + n * (q[6] || 0), x = q[4] == null ? 12 : q[4], y = q[5] == null ? 12 : q[5], L, b;
@@ -105,8 +105,8 @@
   }
   /** the icon of a button turns into a tick for a moment: the file is there, the text is copied */
   function done(b) {
-    var s = ico(b); if (!s || s.mvOld) return; s.mvOld = [s.innerHTML, s.getAttribute('data-i')]; s.innerHTML = '<path d="' + A.icons.paths.check + '"/>'; s.setAttribute('data-i', 'check'); s.mv = 0; play(s);
-    setTimeout(function () { var o = s.mvOld; s.mvOld = null; s.innerHTML = o[0]; s.setAttribute('data-i', o[1]); if (!still.matches) s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: OUT }); }, 1400);
+    var s = ico(b); if (!s || s.mvOld) return; s.mvOld = [s.innerHTML, s.getAttribute('data-ic')]; s.innerHTML = '<path d="' + A.icons.paths.check + '"/>'; s.setAttribute('data-ic', 'check'); s.mv = 0; play(s);
+    setTimeout(function () { var o = s.mvOld; s.mvOld = null; s.innerHTML = o[0]; s.setAttribute('data-ic', o[1]); if (!still.matches) s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: OUT }); }, 1400);
   }
   function swap(z, turn) { z.animate([{ transform: turn ? 'rotate(-70deg) scale(.6)' : 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: turn ? 420 : 240, easing: OUT }); }
   D.addEventListener('adh:theme', function () { var z = last && last.isConnected && last.getAttribute('data-action') === 'theme' && now() - lastT < 3e3 && ico(last); if (z && !still.matches) swap(z, true); });          // the sun rises, the moon sets
@@ -125,18 +125,18 @@
   }
   D.addEventListener('click', function (e) {
     var b = hit(e); if (!b || b.hasAttribute('download')) return; last = b; lastT = now(); if (!e.detail) return;          // keys: nothing moves
-    var s = ico(b), n = s && s.getAttribute('data-i'), l = b.closest(LIST), r = null, cls, at; if (touch) play(s);
+    var s = ico(b), n = s && s.getAttribute('data-ic'), l = b.closest(LIST), r = null, cls, at; if (touch) play(s);
     if (l && !still.matches) { var o = one(ON, l), g = one('mv-g', l); if (o && o !== b) { r = (g || o).getBoundingClientRect(); if (g) g.end(); cls = '.' + l.classList[0]; if (l.classList.contains('m3-tabs')) cls = '.m3-tabs'; at = Array.prototype.indexOf.call(D.querySelectorAll(cls), l); } }
     requestAnimationFrame(function () {
       if (r) glide(l.isConnected ? l : D.querySelectorAll(cls)[at], r); if (!b.isConnected || still.matches) return; var z = ico(b);
-      if (z && n && z.getAttribute('data-i') !== n && !z.mvOld) swap(z);          // play and pause
+      if (z && n && z.getAttribute('data-ic') !== n && !z.mvOld) swap(z);          // play and pause
       if (b.getAttribute('data-x') === 'expo' && b.getAttribute('aria-pressed') === 'true') ping(b);
       if (l && l.classList.contains('sx-tabs')) look(true);
     });
   }, true);
   /* a file was made: the button that asked for it shows a tick (never another one that was pressed meanwhile), or the printer in the header when its dialog has closed */
   var FILE = /^(download|print|reports|table|save|m3-cam)$/;
-  window.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[download]'); if (!a || e.isTrusted) return; var b = last && last.nodeName === 'BUTTON' && last.isConnected && last.offsetWidth && ico(last) && FILE.test(ico(last).getAttribute('data-i')) && now() - lastT < 9e4 ? last : /\.pdf$/i.test(a.download) ? D.getElementById('hubPrint') : null; if (b) done(b); }, true);
+  window.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[download]'); if (!a || e.isTrusted) return; var b = last && last.nodeName === 'BUTTON' && last.isConnected && last.offsetWidth && ico(last) && FILE.test(ico(last).getAttribute('data-ic')) && now() - lastT < 9e4 ? last : /\.pdf$/i.test(a.download) ? D.getElementById('hubPrint') : null; if (b) done(b); }, true);
   if (A.toast) A.toast = (function (f) { return function (text) { var v = f.apply(this, arguments), L = D.querySelectorAll('.ui-toasts .ui-toast'); if (L.length) play(ico(L[L.length - 1]), 90); if (/copied|disalin/.test(text) && last && last.isConnected && now() - lastT < 5e3) done(last); return v; }; })(A.toast);
   /* the bell rings when there is more to attend to than before */
   (function () { var b = D.getElementById('hubBell'), n = b && one('.ui-badge', b), was = 0; if (!n) return; function count() { var v = n.hidden ? 0 : parseInt(n.textContent, 10) || 0; if (v > was) { play(ico(b), 350); pop(n, 350); } was = v; } new MutationObserver(count).observe(n, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); count(); })();

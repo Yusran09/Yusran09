@@ -112,7 +112,7 @@ style = lambda *f: esbuild(['--loader=css', '--minify-whitespace'], ''.join((SRC
 for a, c in (('a?2100:1600', 'a?760:480'), ('var n=null,r=900,i=t.textContent', 'var n=null,r=360,i=t.textContent')):          # entrance of a page: the classes and the counting numbers end early
     assert t.count(a) == 1 or c in t, a; t = t.replace(a, c)
 # icons: every stroke becomes a path of its own and the drawing carries its name, so that a stroke can move (src/move.js); the look stays the same
-for a, c in (("""+'><path d="'+n+'"/></svg>'}""", """+' data-i="'+(a[t]?t:"info")+'">'+n.split(/(?=M)/).map(function(d){return'<path d="'+d+'"/>'}).join("")+'</svg>'}"""),
+for a, c in (("""+'><path d="'+n+'"/></svg>'}""", """+' data-ic="'+(a[t]?t:"info")+'">'+n.split(/(?=M)/).map(function(d){return'<path d="'+d+'"/>'}).join("")+'</svg>'}"""),
              ('if(Mt.matches||!t||!isFinite(e))return;', 'if(Mt.matches||!t||!isFinite(e)||ADH.move)return;')):          # digits roll instead of counting up
     assert t.count(a) == 1 or c in t, a; t = t.replace(a, c)
 css = style('sections.css', 'links.css', 'look.css', 'move.css'); at = t.rindex('</style>', 0, t.index('</head>')) + 8

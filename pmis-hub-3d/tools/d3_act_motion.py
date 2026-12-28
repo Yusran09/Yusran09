@@ -25,7 +25,7 @@ LOOK = r"""async () => { const P = ADH.icons.paths, N = Object.keys(P), S = 96, 
   const box = document.createElement('div'), a = await sheet((n) => '<path d="' + P[n] + '"/>'), b = await sheet((n) => { box.innerHTML = ADH.icon(n); return [...box.firstChild.children].map((p) => '<path d="' + p.getAttribute('d') + '"/>').join(''); });
   let most = 0; const names = new Set(); for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { let d = 0; for (let k = 0; k < 16; k++) { const i = ((y + (k >> 2)) * W + x + k % 4) * 4; d += a[i] - b[i]; } d = Math.abs(d) / 16; if (d > most) most = d; if (d > 32) names.add(N[Math.floor(y / S) * 16 + Math.floor(x / S)]); } return [N.length, Math.round(most), [...names]]; }"""
 # every icon inside something that can be pressed, visible or not
-USED = "() => [...new Set([...document.querySelectorAll('a svg.ui-ico,button svg.ui-ico,summary svg.ui-ico,label svg.ui-ico,[role=tab] svg.ui-ico,[role=button] svg.ui-ico')].map((s) => s.getAttribute('data-i')))].filter((n) => !ADH.move.icons[n])"
+USED = "() => [...new Set([...document.querySelectorAll('a svg.ui-ico,button svg.ui-ico,summary svg.ui-ico,label svg.ui-ico,[role=tab] svg.ui-ico,[role=button] svg.ui-ico')].map((s) => s.getAttribute('data-ic')))].filter((n) => !ADH.move.icons[n])"
 WATCH = r"""(() => { window.LOG = { text: {}, rang: 0, ghosts: 0, blank: 0, blink: 0, digits: 0, moved: 0, swap: 0, jump: 0, font: [], W: new Map() }; const A = Element.prototype.animate; Element.prototype.animate = function () { LOG.moved++; if (this.matches('svg')) LOG.swap++; if (this.closest && this.closest('#hubBell svg')) LOG.rang++; return A.apply(this, arguments); };
   const on = (l) => l.querySelector('[aria-selected=true],[aria-pressed=true]'), css = (e) => getComputedStyle(e);
   new MutationObserver((L) => { for (const m of L) {
@@ -49,13 +49,13 @@ with sync_playwright() as p:
     if part == 'icons':
         g.evaluate("HUB.loadModule('model')"); n, out = g.evaluate(TABLE); say(n > 100 and not out, '%d icons have a movement; each uses strokes that exist, ends where it began and is over in 0.7 s %s' % (n, out[:8]))
         n, most, names = g.evaluate(LOOK); say(n > 130 and not names, '%d icons drawn stroke by stroke look like the old ones, greatest difference %d of 255 %s' % (n, most, names[:8]))
-        miss = set(); routes = g.evaluate("[...document.querySelectorAll('.ui-nav__a')].map((a) => a.getAttribute('href')).filter((h) => /^#/.test(h || ''))")
+        miss = set(); same = 0; routes = g.evaluate("[...document.querySelectorAll('.ui-nav__a')].map((a) => a.getAttribute('href')).filter((h) => /^#/.test(h || ''))")
         for h in routes:
             g.evaluate("(h) => { if (location.hash === h) return; document.querySelector('#main').removeAttribute('data-ready'); location.hash = h }", h)
             try: g.wait_for_selector('#main[data-ready]', timeout=25000); g.wait_for_timeout(150)
             except Exception: miss.add('page ' + h)
-            miss |= set(g.evaluate(USED))
-        say(len(routes) > 15 and not miss, 'every icon in a button of %d pages has a movement %s' % (len(routes), sorted(miss)))
+            miss |= set(g.evaluate(USED)); same += g.evaluate("document.querySelectorAll('svg.ui-ico[data-i]').length")          # data-i belongs to the charts and tables
+        say(len(routes) > 15 and not miss, 'every icon in a button of %d pages has a movement %s' % (len(routes), sorted(miss))); say(not same, '%d icons carry the marker of charts and tables' % same)
     if part == 'exec':
         g.wait_for_timeout(1500); L = g.evaluate("(() => ({ rang: LOG.rang, digits: LOG.digits, many: Object.entries(LOG.text).filter((x) => x[1].size > 1).map((x) => x[0] + ': ' + [...x[1]].join(' > ')), n: Object.keys(LOG.text).length, badge: document.querySelector('#hubBell .ui-badge').hidden ? 0 : +document.querySelector('#hubBell .ui-badge').textContent }))()")
         say(L['badge'] > 0 and L['rang'] > 1, 'the bell rang once with %d items to attend to' % L['badge']); say(L['digits'] > 4 and not L['many'], '%d numbers rolled in, and none of the %d ever read anything but its value %s' % (L['digits'], L['n'], L['many'][:3])); say(clean(), 'afterwards plain text again'); say(g.evaluate('LOG.jump') <= 1, 'the size of a number while it rolls and at rest: %s px apart' % g.evaluate('LOG.jump'))
@@ -66,8 +66,8 @@ with sync_playwright() as p:
         T.nth(2).click(); g.wait_for_timeout(30); T.nth(0).click(); g.wait_for_timeout(30); say(g.evaluate("document.querySelectorAll('mv-g').length") <= 1, 'a quick change keeps one mark'); say(clean(500) and g.evaluate("document.querySelector('.sx-tab[aria-selected=true]').innerText") == one, 'the mark is gone and the first tab is chosen')
         a = g.evaluate("document.querySelector('#exX svg').outerHTML")
         with g.expect_download(timeout=30000) as d: g.click('#exX')
-        g.wait_for_timeout(250); say(g.evaluate("document.querySelector('#exX svg').getAttribute('data-i')") == 'check', 'the file is saved (%s): tick on the button' % d.value.suggested_filename[:40]); g.wait_for_timeout(1700); say(g.evaluate("document.querySelector('#exX svg').outerHTML") == a, 'then its own icon again')
-        s = '[data-action="theme"]'; i = lambda: g.evaluate("(s) => document.querySelector(s + ' svg').getAttribute('data-i')", s); a = i(); n = g.evaluate('LOG.swap'); g.click(s); g.wait_for_function('(n) => LOG.swap > n', arg=n, timeout=8000); say(i() != a and g.evaluate('LOG.swap') == n + 1, 'day and night: %s turns into %s' % (a, i())); g.wait_for_timeout(400); g.click(s)
+        g.wait_for_timeout(250); say(g.evaluate("document.querySelector('#exX svg').getAttribute('data-ic')") == 'check', 'the file is saved (%s): tick on the button' % d.value.suggested_filename[:40]); g.wait_for_timeout(1700); say(g.evaluate("document.querySelector('#exX svg').outerHTML") == a, 'then its own icon again')
+        s = '[data-action="theme"]'; i = lambda: g.evaluate("(s) => document.querySelector(s + ' svg').getAttribute('data-ic')", s); a = i(); n = g.evaluate('LOG.swap'); g.click(s); g.wait_for_function('(n) => LOG.swap > n', arg=n, timeout=8000); say(i() != a and g.evaluate('LOG.swap') == n + 1, 'day and night: %s turns into %s' % (a, i())); g.wait_for_timeout(400); g.click(s)
         g.evaluate("(() => { const b = document.querySelector('#hubBell .ui-badge'); LOG.rang = 0; b.textContent = String(+b.textContent + 1); })()"); g.wait_for_timeout(900); n = g.evaluate('LOG.rang'); g.evaluate("(() => { const b = document.querySelector('#hubBell .ui-badge'); LOG.rang = 0; b.textContent = String(+b.textContent - 1); })()"); g.wait_for_timeout(700); say(n == 2 and g.evaluate('LOG.rang') == 0, 'the bell rings when the number rises, not when it falls')
     if part == 'model':
         C.scope(g); model('F20-M04'); g.wait_for_timeout(700); L = lambda: g.evaluate("[...(LOG.text['|'] || [])]"); a = L(); say(len(a) == 1 and clean(300), 'the progress of the area rolls in and always reads %s' % a); n = g.evaluate('LOG.digits'); model('F20-M05'); k = g.evaluate('LOG.digits') - n; g.wait_for_timeout(700)
@@ -90,7 +90,7 @@ with sync_playwright() as p:
         g.wait_for_timeout(800); g.hover('#hubBell'); g.wait_for_timeout(150); g.locator('.sx-tab:visible').nth(1).click(); g.wait_for_timeout(150); g.click('[data-action="theme"]'); g.wait_for_timeout(200); model('F20-M04'); g.hover('.m3 [data-x=rule]'); g.wait_for_timeout(200)
         n = g.evaluate("[LOG.rang, LOG.digits, LOG.ghosts, document.querySelectorAll('mv-n,mv-g,mv-p').length]"); say(n == [0, 0, 0, 0], 'reduce motion: nothing rings, rolls or glides %s' % n)
         with g.expect_download(timeout=30000): g.evaluate("location.hash = '#/executive'"); g.wait_for_selector('#exX', state='visible', timeout=30000); g.click('#exX')
-        say(g.evaluate("document.querySelector('#exX svg').getAttribute('data-i')") == 'check', 'the tick for a saved file is still shown')
+        say(g.evaluate("document.querySelector('#exX svg').getAttribute('data-ic')") == 'check', 'the tick for a saved file is still shown')
     if part in ('exec', 'model', 'touch'): k = g.evaluate('[LOG.ghosts, LOG.blank, LOG.blink]'); say(k[0] > 0 and k[1:] == [0, 0], '%d gliding marks: %d look different from their button, %d blink at the end' % tuple(k)); k = g.evaluate('LOG.font.slice(0, 4)'); say(not k, 'a digit on its way has the font and the colour of its number %s' % k)
     say(not err, 'no errors on the page %s' % err[:2]); b.close()
 print('failed: %d' % bad); sys.exit(1 if bad else 0)
