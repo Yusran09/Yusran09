@@ -129,7 +129,7 @@ export function boxOf(k, one) { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], add
 export function clear() { const r = K.root; if (!small() || r.getAttribute('data-panel') === 'off') return; r.setAttribute('data-panel', 'off'); K.E.go(Object.assign({}, K.E.cam, { pad: pads() }), 0); state(); }
 export function pads() { if (K.std && K.pd) return K.pd; const h = K.cv.clientHeight, p = K.root.getAttribute('data-panel') !== 'off', y = strip(), q = K.yd && !S.u ? 1 : 0; return small() ? [0, q ? 92 : 30, 54, p ? Math.max(0, K.root.clientHeight * 0.56 - $('.m3-tl', K.root).offsetHeight) : Math.max(60, y + 12)] : [14, q ? Math.min(112, h * 0.17) : Math.min(64, h * 0.1), 14, Math.min(84, h * 0.12) + y]; }
 /** too little height for seven tools with their names: only the icons stay, then two beside each other */
-export function low() { const h = $('.m3-scene', K.root).clientHeight - strip() - 114, r = K.root; if (small() || h >= 262) r.removeAttribute('data-low'); else r.setAttribute('data-low', h >= 198 ? 1 : 2); }
+export function few() { const h = $('.m3-scene', K.root).clientHeight - strip() - 114, r = K.root; if (small() || h >= 262) r.removeAttribute('data-few'); else r.setAttribute('data-few', h >= 198 ? 1 : 2); }
 const strip = () => { const e = !K.std && $('.m3-say', K.root); return e ? e.offsetHeight : 0; };
 function place(p) {
   if (S.place !== p) { S.place = p; paint(); }
@@ -585,7 +585,7 @@ async function build(main, ctx) {
   const D = V.M.done(); D.n1 = n1; const cv = $('canvas', root), E = engine(cv, Object.assign({ mem }, lo ? { px: 1.1e6, smooth: 6, shade: 28, near: 16, sun: 1024, help: 3, gpx: 2.4e6, gsun: 1536, gsky: 512 } : {})); D.shut = shut(V.O); V.O.forEach((o) => { o.id = o.i; o.box = D.box[o.i]; o.gone = o.yd ? 1 : 0; });
   K = { root, cv, E, V, D, B, scope: ctx.scope, tok: tok(), un: B.spec.unit, pop: {}, mod: {}, has: {}, lb: null, lo, F: null, want: '', mesh: new Map(), job: new Map(), can: drawable(B), in: null, cs: '' }; B.mods.forEach((x) => { K.mod[x.u] = x; }); V.O.forEach((o) => { if (o.u) K.has[o.u] = 1; }); K.fl = B.mods.find((x) => x.k === 'flare'); K.lastKp = Math.max(...V.O.filter((o) => o.k === 'pipe' && o.kp != null).map((o) => o.kp), 0);
   (HUB.out || (HUB.out = {})).model = K; K.hand = hand(K);
-  E.still = calm(); E.th = theme(dark()); colours(); E.load(D, V.O.length); wire(); const k = K, ro = window.ResizeObserver && new ResizeObserver(() => { if (K !== k || !root.isConnected) return ro.disconnect(); low(); if (cv.clientWidth && k.sz && sized(cv) !== k.sz && !k.rz) k.rz = setTimeout(() => { k.rz = 0; if (K === k) resized(); }, 40); }); if (ro) ro.observe(cv); k.sz = sized(cv); setTimeout(denser, 500, k);
+  E.still = calm(); E.th = theme(dark()); colours(); E.load(D, V.O.length); wire(); const k = K, ro = window.ResizeObserver && new ResizeObserver(() => { if (K !== k || !root.isConnected) return ro.disconnect(); few(); if (cv.clientWidth && k.sz && sized(cv) !== k.sz && !k.rz) k.rz = setTimeout(() => { k.rz = 0; if (K === k) resized(); }, 40); }); if (ro) ro.observe(cv); k.sz = sized(cv); setTimeout(denser, 500, k);
   return wait;
 }
 /** the plant of every area for the picture of the whole vessel (dense.js). It is drawn in a thread of its own while the light drawing is on the screen; without threads the light drawing stays */
