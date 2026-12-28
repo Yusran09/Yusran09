@@ -10,7 +10,7 @@ P = pathlib.Path(__file__).resolve().parent.parent; SRC = P / 'src'
 ARG = [a for a in sys.argv[1:] if not a.startswith('--')]; PACK = '--no-pack' not in sys.argv
 ESB = os.environ.get('ESBUILD', 'esbuild'); ENV = dict(os.environ)
 if os.environ.get('NODE'): ENV['PATH'] = str(pathlib.Path(os.environ['NODE']).parent) + ':' + ENV['PATH']
-VER = '1.15'
+VER = '1.16'
 
 
 def esbuild(args, text=None):
@@ -111,11 +111,15 @@ t = t[:a] + base + t[b:]
 style = lambda *f: esbuild(['--loader=css', '--minify-whitespace'], ''.join((SRC / x).read_text(encoding='utf-8') for x in f)).strip()
 for a, c in (('a?2100:1600', 'a?760:480'), ('var n=null,r=900,i=t.textContent', 'var n=null,r=360,i=t.textContent')):          # entrance of a page: the classes and the counting numbers end early
     assert t.count(a) == 1 or c in t, a; t = t.replace(a, c)
-css = style('sections.css', 'links.css', 'look.css'); at = t.rindex('</style>', 0, t.index('</head>')) + 8
+# icons: every stroke becomes a path of its own and the drawing carries its name, so that a stroke can move (src/move.js); the look stays the same
+for a, c in (("""+'><path d="'+n+'"/></svg>'}""", """+' data-i="'+(a[t]?t:"info")+'">'+n.split(/(?=M)/).map(function(d){return'<path d="'+d+'"/>'}).join("")+'</svg>'}"""),
+             ('if(Mt.matches||!t||!isFinite(e))return;', 'if(Mt.matches||!t||!isFinite(e)||ADH.move)return;')):          # digits roll instead of counting up
+    assert t.count(a) == 1 or c in t, a; t = t.replace(a, c)
+css = style('sections.css', 'links.css', 'look.css', 'move.css'); at = t.rindex('</style>', 0, t.index('</head>')) + 8
 t = t[:at] + '\n<style id="x3-css">/* ADH PMIS Hub · View layer %s – section buttons, 3D model and question panel, Tideline tokens only */%s</style>' % (VER, css) + t[at:]
 
 # always-on layer: section buttons, links to the 3D page, the microphone in the header
-lay = [f for f in ('unzip.js', 'sections.js', 'links.js', 'mic.js') if (SRC / f).exists()]
+lay = [f for f in ('unzip.js', 'sections.js', 'links.js', 'mic.js', 'move.js') if (SRC / f).exists()]
 if lay:
     js = safe(esbuild(['--loader=js', '--minify'], ''.join((SRC / f).read_text(encoding='utf-8') for f in lay)))
     at = t.index('<script type="text/x-adh-module"'); t = t[:at] + '<script id="x3-layer">/* ADH PMIS Hub View layer %s – page modules, section buttons, 3D links, microphone */%s</script>\n' % (VER, js) + t[at:]

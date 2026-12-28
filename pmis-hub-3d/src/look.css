@@ -68,3 +68,5 @@
 @media (hover:hover){.sx-tab:not([aria-selected=true]):hover{background:none;color:var(--text)}}
 /* title and tools stand above the edges of the content */
 @media screen and (min-width:901px){.ui-topbar{padding-inline:max(clamp(16px,1.8vw,28px),calc((100% - var(--content-max))/2 + clamp(16px,1.8vw,28px)))}}
+.v2-track__plan i{padding:0 4px;background:var(--surface)}          /* the label interrupts the line below it */
+.ui-iconbtn .ui-badge--alert{top:-3px;right:-5px}          /* the bell stays in sight beside its number */

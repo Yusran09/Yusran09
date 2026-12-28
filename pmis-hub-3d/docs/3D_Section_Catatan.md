@@ -522,3 +522,15 @@ Diuji di file final, dengan data sintetis:
 - **Ikon** di tombol section, mode warna, dan tab panel 3D.
 - **Kuota server:** `RATE_LIMIT_PER_MIN` di tab `_Config` bernilai 60 per menit per pengguna. Halaman pertama memakai sekitar 44. Bila sering berpindah halaman cepat, naikkan ke 300.
 - Kecepatan pada kartu grafis asli belum bisa diukur di sini; yang diuji adalah kebenaran gambar dan perpindahan ke cadangan.
+
+## 1.16: gerak kecil pada ikon, tombol, dan angka
+
+- **Ikon bergerak sesuai fungsinya** saat kursor masuk atau jari menekan, di semua halaman: lonceng berdering, printer menarik kertas, panah unduh turun, jarum meter berayun, hook crane turun, truk maju, orang berjalan, lapisan material terbuka. 140 ikon, masing-masing selesai dalam 0,7 detik.
+- **Lonceng** berdering satu kali setelah masuk bila ada item yang perlu perhatian, dan setiap kali jumlahnya naik. Angkanya digeser sedikit supaya loncengnya terlihat utuh.
+- **Tombol:** mengecil sedikit saat ditekan. Setelah file tersimpan (Excel, PDF, gambar) ikonnya menjadi tanda centang 1,4 detik.
+- **Tab dan mode warna:** garis kuning meluncur dari tab lama ke tab baru.
+- **Angka** di Executive Summary dan panel 3D bergulir per digit: ke atas bila naik, ke bawah bila turun. Teks di halaman selalu nilai akhir, jadi tidak pernah ada angka antara yang bisa terbaca keliru.
+- **3D:** tombol Exposure memberi satu lingkaran merah saat dinyalakan. Tujuh alat di kanan tetap utuh saat status dibacakan dan di layar pendek.
+- **PIN salah:** formulir masuk bergeser singkat ke kiri dan kanan.
+- Tidak ada gerakan saat memakai keyboard, saat jadwal diputar, dan bila perangkat diatur "kurangi gerakan".
+- Aturan ada di satu tabel di `src/move.js`. Menghapus satu baris menghentikan gerakan ikon itu.

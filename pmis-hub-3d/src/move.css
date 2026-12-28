@@ -1,0 +1,11 @@
+/* Small motions: pressed buttons, the gliding mark of a tab, rolling digits (Tideline tokens only) */
+.ui-ico{overflow:visible}
+mv-n{white-space:nowrap}mv-s,mv-c{display:inline-block;white-space:pre}mv-d{position:relative;display:inline-block;clip-path:inset(0 -.05em)}
+mv-c::before{content:attr(data-o);position:absolute;left:-.3em;right:-.3em;top:-100%;text-align:center}.mv-down::before{top:100%}
+mv-g{position:absolute;z-index:-1;pointer-events:none;transform-origin:0 50%}.mv-h{background:none!important;box-shadow:none!important}
+mv-p{position:absolute;inset:0;border:2px solid var(--crit);border-radius:var(--r-ctl);pointer-events:none}
+.m3-mode button,.m3-tabs button,.m3-kit button,.m3-leg button{transition:color var(--dur) var(--ease-out),background-color var(--dur) var(--ease-out),transform var(--dur-press) var(--ease-out)}
+.ui-seg button{transition:background-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out),transform var(--dur-press) var(--ease-out)}
+.m3-mode button:active,.m3-tabs button:active,.m3-kit button:active,.m3-leg button:active,.ui-seg button:active{transform:scale(.96)}
+.m3-row,.v2-cb__row{transition:background-color var(--dur) var(--ease-out),transform var(--dur-press) var(--ease-out)}.m3-row:active:not(:disabled),.v2-cb__row:active{transform:scale(.99)}
+@media (prefers-reduced-motion:reduce){.m3-mode button:active,.m3-tabs button:active,.m3-kit button:active,.m3-leg button:active,.ui-seg button:active,.m3-row:active,.v2-cb__row:active{transform:none}}

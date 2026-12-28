@@ -1,7 +1,7 @@
 /* The spoken status on the 3D page: a strip below the model with the sentence that is read, the figure it is about and the controls.
    While it speaks the model takes the colours of the sentence, and in a round the camera goes from area to area.
    Text: brief.js. Voice, words and settings are the ones of the question panel, so both speak alike and only one of them at a time. */
-import { S, K, $, $$, esc, ic, calm, small, bar, select, view, flyTo, front, tint, paint, mark, clock, pads, state, curve } from './page.js';
+import { S, K, $, $$, esc, ic, calm, small, bar, select, view, flyTo, front, tint, paint, mark, clock, pads, low, state, curve } from './page.js';
 import { words, text, title, here, worst, areas, sections, whole } from './brief.js';
 import { now, round, kind, hide, stage } from './expo.js';
 import { review } from './review.js';
@@ -44,7 +44,7 @@ function done() { V.over = true; V.n++; K.news = null; V.i = V.stops.length - 1;
 /** silence; colours, date and panel are again as they were before */
 export function stop() {
   if (!V) return false; const v = V; V = null; clearTimeout(v.tm); if (v.p) v.p.stop(); if (!K) return true; if (v.rv) v.rv.end(v.i); K.news = null; S.cue = null;
-  const r = K.root, f = v.el.contains(document.activeElement); v.el.remove(); r.style.removeProperty('--m3-y'); if (small() && v.was.panel !== r.getAttribute('data-panel') && !v.hand) { r.setAttribute('data-panel', v.was.panel); curve(); }
+  const r = K.root, f = v.el.contains(document.activeElement); v.el.remove(); r.style.removeProperty('--m3-y'); if (r.isConnected) low(); if (small() && v.was.panel !== r.getAttribute('data-panel') && !v.hand) { r.setAttribute('data-panel', v.was.panel); curve(); }
   tint(v.free ? S.mode : v.was.mode, v.free ? S.pick : v.was.pick); if (v.was.T != null || v.was.plan) clock(v.was.T, v.was.plan); mark(); state(); if (f && r.isConnected) $('[data-x=say]', r).focus({ preventScroll: true }); if (r.isConnected) frame(); return true;
 }
 /** something was chosen: by hand it ends the round, or it is read itself */
@@ -71,7 +71,7 @@ function open() {
   e.onclick = onStrip; if (small()) r.setAttribute('data-panel', 'off'); $('.m3-scene', r).appendChild(e); mark(); state(); requestAnimationFrame(grown);
 }
 /** the strip has a new height: the picture keeps clear of it */
-function grown() { if (!V) return; K.root.style.setProperty('--m3-y', V.el.offsetHeight + 'px'); if (!V.round) frame(); }
+function grown() { if (!V) return; K.root.style.setProperty('--m3-y', V.el.offsetHeight + 'px'); low(); if (!V.round) frame(); }
 /** the same view beside the strip; a move to the chosen place that has just begun goes on */
 const frame = () => scene((ms) => { const g = K.E.goal(); if (g && S.u) flyTo(S.u, S.o); else K.E.go(Object.assign({}, g || K.E.cam, { pad: pads() }), ms); }, 380);
 function heading(q) { const rv = V.rv, t = rv && q.step ? [T(...rv.title) + ', ' + title({ x: 'all' })[0], T(...q.step)] : title(q), n = rv ? V.i + 1 + ' / ' + V.stops.length : V.round && V.i && V.i < V.stops.length - 1 ? V.i + ' / ' + (V.stops.length - 2) : '', h = $('.m3-say__h', V.el); h.innerHTML = '<b>' + esc(t[1]) + '</b><span>' + esc(t[0]) + '</span>' + (n ? '<i>' + n + '</i>' : ''); V.el.setAttribute('aria-label', T('Spoken status', 'Status yang dibacakan')); $$('[data-g]', V.el).forEach((b) => b.setAttribute('aria-pressed', b.dataset.g === set().lang)); }
